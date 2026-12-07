@@ -189,6 +189,22 @@ Nhánh `main` được bảo vệ:
 
 CI hiện kiểm tra cú pháp và khả năng biên dịch; chưa bao gồm kiểm thử tích hợp cơ sở dữ liệu, kiểm thử nghiệp vụ hoặc triển khai ứng dụng.
 
+### Thông báo công việc và review
+
+[Workflow thông báo review](<.github/workflows/review-notification.yml>) xử lý PR đang mở, không phải bản nháp và hướng vào `main`, sau khi **cả hai check CI của commit mới nhất** thành công:
+
+| Tác giả PR | Người được yêu cầu review |
+|---|---|
+| A — `tuan-hoang-le` | B — `Snowyn-856` |
+| B — `Snowyn-856` | C — `Nanromii` |
+| C — `Nanromii` | A — `tuan-hoang-le` |
+
+Workflow tạo yêu cầu review và bình luận trên PR để thông báo cho tác giả/người review. Thông báo được đánh dấu theo commit để hạn chế lặp khi chạy lại CI; nếu reviewer đã review commit hiện tại thì không yêu cầu lại. PR chuyển từ Draft sang Ready for review sẽ chạy CI trước khi thông báo. Nếu chưa tạo được yêu cầu chính thức, bình luận ghi rõ trạng thái; sau khi người review có quyền phù hợp, có thể chạy lại CI để thử lại.
+
+Issue được giao qua mục **Assignees**; GitHub sử dụng thông báo sẵn có để báo cho người nhận. Không cần workflow gửi email riêng cho issue.
+
+Mỗi thành viên cần chấp nhận lời mời cộng tác và tự bật **Email** cho thông báo tham gia/được nhắc tên/yêu cầu review tại [Settings → Notifications](https://github.com/settings/notifications), dùng địa chỉ đã xác minh tại [Settings → Emails](https://github.com/settings/emails). Email được GitHub gửi theo cài đặt cá nhân, không lấy địa chỉ từ bảng thành viên. Yêu cầu review và bình luận có thể tạo các thông báo riêng; repository không kiểm soát số lượng hoặc việc giao email vào hộp thư.
+
 ## 7. Tài liệu dự án
 
 | Tài liệu | Nội dung |
