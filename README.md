@@ -4,9 +4,9 @@ Bộ khung ban đầu cho **nhóm 16, gồm 3 thành viên**, quản lý mã ngu
 
 | Vai trò | Họ và tên | MSSV | Email đã cung cấp | Tên tài khoản GitHub |
 |---|---|---|---|---|
-| **A** | Hoàng Lê Tuấn | `22001653` | GitHub email: `hoangletuan031004@gmail.com` | Chưa cung cấp |
-| **B** | Vũ Thu Hằng | `24001998` | Email: `yukialie2006@gmail.com` | Chưa cung cấp |
-| **C** | Vũ Quang Nam | `23001908` | Chưa cung cấp | `Nanromii` |
+| **A** | Hoàng Lê Tuấn | `22001653` | Email: `hoangletuan031004@gmail.com` | tuan-hoang-le |
+| **B** | Vũ Thu Hằng | `24001998` | Email: `yukialie2006@gmail.com` | Snowyn-856 |
+| **C** | Vũ Quang Nam | `23001908` | Email: `vuquangnam2005@gmail.com` | `Nanromii` |
 
 Repository: [**Nanromii/team_16_no_1**](https://github.com/Nanromii/team_16_no_1) — chủ sở hữu **Nanromii**, nhánh chính **`main`**, chế độ **private**. Cần cấp quyền cho thành viên và giảng viên trước khi họ truy cập; chưa tự động gửi lời mời hoặc công khai repository. Không suy ra username GitHub từ email. Phân công chi tiết giữ ký hiệu **A/B/C** để đối chiếu tài liệu giảng viên trong [PROGRESS](<PROGRESS.md>).
 
