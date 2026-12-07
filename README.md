@@ -60,7 +60,9 @@ Model phụ trách truy cập dữ liệu; Controller tiếp nhận yêu cầu, 
 
 ```text
 team_16_no_1/
-├── .github/workflows/ci.yml       # Kiểm tra tự động
+├── .github/workflows/
+│   ├── ci.yml                    # Kiểm tra PHP và build Vue
+│   └── review-notification.yml   # Yêu cầu review sau khi CI thành công
 ├── .gitattributes
 ├── .gitignore
 ├── database/                     # Tài nguyên cơ sở dữ liệu
@@ -173,8 +175,8 @@ Sau khi hoàn thành và kiểm thử cục bộ, tạo commit, push nhánh và 
 Nhánh `main` được bảo vệ:
 
 - Thay đổi phải qua PR; không push trực tiếp, force-push hoặc xóa nhánh, kể cả quản trị viên.
-- Cần ít nhất **một approval** từ thành viên khác có quyền phù hợp; thay đổi mới cần được review lại.
-- PR phải cập nhật với `main`, giải quyết các trao đổi review và vượt qua hai check bắt buộc **`PHP lint`**, **`Frontend build`**.
+- **Không bắt buộc approval** để merge. Review chéo được duy trì để kiểm tra chất lượng nhưng không khóa việc tích hợp.
+- PR phải cập nhật với `main`, giải quyết các trao đổi review và vượt qua hai check bắt buộc **`PHP lint`**, **`Frontend build`**. Người có quyền chủ động merge; không tự động merge khi CI thành công.
 
 ### GitHub Actions
 
