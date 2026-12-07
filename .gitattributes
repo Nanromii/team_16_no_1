@@ -1,0 +1,12 @@
+# Preserve the instructor's PHP files byte-for-byte on every platform.
+/final-api/** -text
+# Keep new project text files portable.
+*.md text eol=lf
+*.json text eol=lf
+*.js text eol=lf
+*.vue text eol=lf
+*.html text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.npmrc text eol=lf
+.nvmrc text eol=lf

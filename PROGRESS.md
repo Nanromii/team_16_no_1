@@ -1,0 +1,216 @@
+# PROGRESS — Nhóm 16 — No1: Quản lý mượn và trả thiết bị
+
+## 1. Tổng quan và nguồn yêu cầu
+
+- **Nhóm 16**, gồm 3 thành viên: **A — Hoàng Lê Tuấn**, **B — Vũ Thu Hằng**, **C — Vũ Quang Nam**. Họ tên, MSSV và thông tin email/GitHub đã cung cấp được ghi ở bảng phân công; còn thiếu username GitHub của A/B và email của C.
+- Repository: [**Nanromii/team_16_no_1**](https://github.com/Nanromii/team_16_no_1), chủ sở hữu **Nanromii**, nhánh chính **`main`**. Đã tạo ở chế độ **private** theo phạm vi bàn giao ban đầu; cần cấp quyền cho thành viên/giảng viên trước khi họ truy cập.
+- Nhận đề: **tối 06/12/2026**. Thực hiện trong **5 tuần**, từ **07/12/2026 đến hết Chủ nhật 10/01/2027**. Nhóm chọn cuối tuần ngay trước ngày thi làm mốc nộp cuối T5.
+- Thi vấn đáp: **14/01/2027** theo thông tin nhóm cung cấp; giờ và phòng thi cụ thể theo thông báo giảng viên.
+- Mục tiêu nghiệp vụ: admin quản lý phòng học, loại thiết bị, thiết bị, user và lịch sử; user là giáo viên tự đăng ký, tìm thiết bị khả dụng, mượn và trả thiết bị.
+- Công nghệ theo yêu cầu: PHP **8.6.0** / Model–Controller, Vue **3.5.47** / Vite, Node.js **26.14.0 LTS**, MySQL / PDO, JSON API, Git. Đã đối chiếu nguồn chính thức có đủ ba phiên bản mốc; việc cài đặt môi trường của từng thành viên vẫn chưa được xác nhận. Xem kết quả trong [README](<README.md>); không tự thay phiên bản để vượt vướng mắc môi trường.
+- Tài liệu này là **kế hoạch**, không phải xác nhận chức năng đã có. Bộ khung ban đầu không chứa thiết kế DB, SQL, dữ liệu mẫu hay nghiệp vụ mới.
+
+### Thứ tự đối chiếu
+
+1. [Bảng phân công — yêu cầu chung và No1](<docs/requirements/assigne_list.md#L1-L92>): nguồn xác định **BB / NC**, chủ sở hữu, checkpoint và hồ sơ nộp.
+2. [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>): điều kiện nghiệp vụ, kiểm tra đầu vào và thao tác chi tiết.
+3. [HTML minh họa](<docs/requirements/No1_muon_tra_thiet_bi.html>): tham khảo giao diện, không bắt buộc sao chép bố cục.
+
+Quy ước bàn giao của nhóm: checkpoint đầu gửi link repository và nhánh chính `main`; các checkpoint sau tiếp tục dùng cùng repository.
+
+Nếu đặc tả/HTML minh họa nhiều ảnh, popup hoặc CSV nhưng bảng phân công xếp NC, dùng phạm vi BB/NC của bảng phân công. Điểm cần diễn giải khác phải hỏi giảng viên, không tự nâng phạm vi.
+
+## 2. Cách cập nhật trạng thái
+
+| Trạng thái | Cách thể hiện |
+|---|---|
+| **Chưa bắt đầu** | Checkbox chưa chọn, nhãn trạng thái `Chưa bắt đầu` |
+| **Đang thực hiện** | Giữ checkbox chưa chọn, đổi nhãn thành `Đang thực hiện`; thêm link issue / PR |
+| **Hoàn thành** | Chỉ người phụ trách cập nhật sau khi có kết quả chạy, review và ghép nhánh chung; chọn checkbox và đổi nhãn thành `Hoàn thành` |
+
+- Tất cả checkbox bên dưới được khởi tạo **chưa chọn**. Không suy ra hoàn thành từ việc đã có thư mục hoặc tài liệu.
+- Mỗi chức năng là một lát cắt **DB → PHP → Vue**, không chia A chỉ backend / B chỉ frontend.
+- Một việc BB chỉ hoàn thành khi chạy từ Vue qua PHP xuống MySQL, kiểm tra quyền phía server, validate và xử lý lỗi theo đặc tả; không dùng dữ liệu viết cứng trên giao diện thay cho chức năng.
+- Mốc **T2 / T4 / T5 là cộng dồn**. Không đẩy nghiệp vụ khó từ T4 sang T5.
+- Chỉ làm NC sau khi phần BB của mình đã hoàn thành và ghép nhánh chung, ưu tiên ổn định BB cả nhóm.
+
+## 3. Bảng phân công thành viên
+
+| Thành viên | Họ tên / MSSV / Email / GitHub | Mảng phụ trách trọn luồng | Điểm BB | Điểm NC | Review chéo | Trạng thái nghiệp vụ |
+|---|---|---|---:|---:|---|---|
+| **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>GitHub email: `hoangletuan031004@gmail.com`<br>Username GitHub: chưa cung cấp | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | Chưa bắt đầu |
+| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>Username GitHub: chưa cung cấp | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Chưa bắt đầu |
+| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: chưa cung cấp | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | Chưa bắt đầu |
+| **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | Chưa bắt đầu |
+
+Thông tin thành viên được điền theo nội dung nhóm cung cấp ngày **07/12/2026**; email không thay thế username GitHub. Giữ nguyên ký hiệu A/B/C trong mã việc, điểm khối lượng và review chéo; việc điền thông tin không đánh dấu hoàn thành nghiệp vụ.
+
+Điểm là **điểm khối lượng theo tài liệu**, tổng 35; không phải phần trăm tiến độ hoặc cam kết điểm thi. No1 của A có tổng 3 điểm BB cho cả Login + Home + quên mật khẩu, được tách checklist T2/T4 dưới đây để theo dõi, không tính điểm hai lần.
+
+### Việc chung và phụ thuộc — chỉ phân công, chưa triển khai
+
+Mỗi thành viên làm DB/PHP/Vue cho mảng của mình. Phân công **đề xuất nội bộ** cho các phần dùng chung chưa được giảng viên gán người cụ thể:
+
+| Phần dùng chung cần làm sau | Người phụ trách đề xuất | Phụ thuộc / thời điểm |
+|---|---|---|
+| SQL chung và dữ liệu mẫu của từng mảng | A/B/C cùng thống nhất, mỗi người chuẩn bị mảng mình | 1–2 buổi đầu; phải có bản dùng được ở T2 |
+| Loại thiết bị mẫu và giới hạn giờ mượn | **C** (theo tài liệu) | C cung cấp cấu trúc/dữ liệu loại trong 1–2 buổi đầu để B/C không chờ nhau; chưa cần hoàn tất màn hình |
+| Kiểm tra quyền admin/user (`auth.php`) | **A** | Có ở T2 để B/C tích hợp; không viết lại phần chung giảng viên đã có |
+| Gửi email thật (`mail.php`) | **A** (theo tài liệu) | T4; batch nhắc trả của C chỉ dùng nếu chọn NC T5 |
+| Header Vue: avatar, menu con, logout / hồ sơ | **A** | T2: khung theo quyền; T5: ghép hồ sơ; C gắn tổng quan vào trang chủ admin |
+| Upload ảnh | **B** | Thống nhất nhu cầu avatar của A, thiết bị của B, mượn/trả của C; phạm vi BB chỉ 1 ảnh |
+| Lớp gọi JSON API phía Vue (`src/services/api.js`) | **C** | Thống nhất cách gọi/nhận lỗi cho cả nhóm trước khi tích hợp T2 |
+
+Chỉ tên và trách nhiệm được ghi nhận ở đây; chưa tạo các tệp nghiệp vụ dùng chung nêu trên.
+
+- [ ] **CH-01 — A/B/C**: xác nhận thông tin nhóm 16 và phân công dùng chung; bổ sung username GitHub của A/B, email C nếu cần; chủ sở hữu cấp quyền đúng tài khoản để nhóm truy cập repository private — **Chưa bắt đầu** — trước T2.
+- [ ] **CH-02 — A/B/C**: cài và xác minh đúng các phiên bản mốc trên máy từng thành viên; nếu gặp vấn đề cài đặt thì báo giảng viên trước khi chọn phiên bản khác — **Chưa bắt đầu** — đầu tuần 1.
+- [ ] **CH-03 — A/B/C**: thống nhất SQL và dữ liệu mẫu cho các mảng, để mỗi người kiểm thử độc lập — **Chưa bắt đầu** — 1–2 buổi đầu, nộp T2.
+- [ ] **CH-04 — C**: bàn giao cấu trúc/dữ liệu mẫu loại thiết bị và giới hạn giờ cho B/C — **Chưa bắt đầu** — 1–2 buổi đầu.
+- [ ] **CH-05 — A/B/C**: thống nhất đường dẫn API, định dạng JSON theo bộ khung, cách tích hợp Vue và chủ sở hữu từng tệp dùng chung — **Chưa bắt đầu** — trước tích hợp T2.
+- [ ] **CH-06 — A/B/C**: tạo và cập nhật hồ sơ bàn giao trong thư mục `docs/`, SQL trong `database/` khi thực hiện nghiệp vụ ở các giai đoạn sau — **Chưa bắt đầu** — T2/T4/T5.
+
+## 4. Checklist A — Hoàng Lê Tuấn — Tài khoản & phân quyền
+
+### Bắt buộc (10 điểm)
+
+- [ ] **A-BB-01 — No1, T2**: đăng nhập chung admin/user bằng tài khoản mẫu, đăng xuất, kiểm tra quyền phía server và khung hai trang chủ; dùng bộ khung API, ghép Vue → PHP → DB — **Chưa bắt đầu**.
+- [ ] **A-BB-02 — No1, T4**: khối quên mật khẩu chỉ ghi nhận yêu cầu; thông báo không lộ tài khoản, chống gửi liên tục; không tự gửi email ở bước yêu cầu — **Chưa bắt đầu**.
+- [ ] **A-BB-03 — No12, T4**: admin tìm kiếm/lọc/phân trang user, khóa/mở khóa/xóa đúng ràng buộc; reset khi có yêu cầu, gửi email thật và xử lý gửi lỗi — **Chưa bắt đầu**.
+- [ ] **A-BB-04 — No13, T4**: user đăng ký theo luồng nhập → xác nhận → hoàn tất, gửi email kích hoạt thật; xử lý lỗi gửi và đăng ký lại theo đặc tả — **Chưa bắt đầu**.
+- [ ] **A-BB-05 — No14, T4**: kích hoạt qua token một lần có hạn 24 giờ; hiển thị thành công/không hợp lệ/hết hạn — **Chưa bắt đầu**.
+- [ ] **A-BB-06 — No15, T5**: hồ sơ chính user: tên, avatar, tự giới thiệu, đổi mật khẩu; không nhận ID người khác để sửa hồ sơ — **Chưa bắt đầu**.
+- [ ] **A-CH-01 — T2**: phụ trách phần kiểm tra quyền và khung header được nhóm thống nhất; chặn sai vai trò, user bị khóa mất phiên ở request kế tiếp — **Chưa bắt đầu**.
+- [ ] **A-CH-02 — T4**: bàn giao hàm email dùng chung và bằng chứng gửi email thật; không đưa thông tin SMTP thật lên Git — **Chưa bắt đầu**.
+- [ ] **A-RV — T2/T4/T5**: review phần C, ghi lỗi và kết quả kiểm tra; cùng nhóm kiểm thử tích hợp — **Chưa bắt đầu**.
+
+Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm điểm ngoài bảng phân công.
+
+### Nâng cao (1 điểm, T5 tùy chọn)
+
+- [ ] **A-NC-01**: batch/cron xóa user chưa kích hoạt quá 1 ngày, chỉ chạy CLI, xóa avatar và ghi nhật ký theo đặc tả — **Chưa bắt đầu**.
+
+## 5. Checklist B — Vũ Thu Hằng — Phòng học, thiết bị & lịch sử admin
+
+### Bắt buộc (8 điểm)
+
+- [ ] **B-BB-01 — No2, T2 (1 điểm)**: tìm kiếm/phân trang phòng học theo tòa nhà/từ khóa; xóa có xác nhận, không xóa phòng có lịch sử mượn — **Chưa bắt đầu**.
+- [ ] **B-BB-02 — No3, T2 (1 điểm)**: đăng ký phòng học theo ba bước, validate và 1 avatar theo đặc tả — **Chưa bắt đầu**.
+- [ ] **B-BB-03 — No4, T4 (1 điểm)**: sửa phòng học theo ba bước, giữ ảnh cũ khi không chọn ảnh mới, xử lý ID không tồn tại — **Chưa bắt đầu**.
+- [ ] **B-BB-04 — No8, T4 (2 điểm)**: tìm kiếm/phân trang thiết bị, lọc loại/khả dụng/tình trạng mượn; chỉ sửa/xóa khi rảnh, không xóa thiết bị có lịch sử — **Chưa bắt đầu**.
+- [ ] **B-BB-05 — No9, T4 (1 điểm)**: đăng ký thiết bị, mã 6 ký tự đúng tiền tố loại và không trùng, 1 ảnh, validate và luồng xác nhận — **Chưa bắt đầu**.
+- [ ] **B-BB-06 — No10, T4 (1 điểm)**: sửa thiết bị và đổi/giữ 1 ảnh đúng điều kiện; kiểm tra lại trạng thái phía server — **Chưa bắt đầu**.
+- [ ] **B-BB-07 — No11, T4 (1 điểm)**: lịch sử mượn, lọc theo thiết bị/người mượn, phân trang; hiển thị đúng ảnh/thời điểm mượn-trả — **Chưa bắt đầu**.
+- [ ] **B-CH-01 — T2/T4**: phụ trách upload dùng chung nếu nhóm chốt phân công đề xuất; kiểm tra loại ảnh/MIME/dung lượng theo từng mảng, phối hợp A/C — **Chưa bắt đầu**.
+- [ ] **B-RV — T2/T4/T5**: review phần A, đối chiếu quyền và email; cung cấp dữ liệu phòng/thiết bị để C kiểm thử mượn/trả — **Chưa bắt đầu**.
+
+### Nâng cao (3 điểm, T5 tùy chọn)
+
+- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký nhiều ảnh thiết bị theo giới hạn trong đặc tả — **Chưa bắt đầu**.
+- [ ] **B-NC-02 — No10 (1 điểm)**: thêm/xóa riêng từng ảnh khi sửa, bảo đảm còn ảnh và thứ tự ảnh — **Chưa bắt đầu**.
+- [ ] **B-NC-03 — No11 (1 điểm)**: export CSV toàn bộ kết quả đúng bộ lọc, UTF-8/BOM và chống CSV injection theo đặc tả — **Chưa bắt đầu**.
+
+## 6. Checklist C — Vũ Quang Nam — Loại thiết bị & mượn/trả
+
+### Bắt buộc (9 điểm)
+
+- [ ] **C-BB-01 — No5, T2 (1 điểm)**: tìm kiếm/phân trang loại thiết bị; không xóa loại còn thiết bị — **Chưa bắt đầu**.
+- [ ] **C-BB-02 — No6, T2 (1 điểm)**: đăng ký loại thiết bị, mã 2 chữ in hoa, tên không trùng, giờ mượn tối đa 1–168, luồng ba bước — **Chưa bắt đầu**.
+- [ ] **C-BB-03 — No7, T4 (1 điểm)**: sửa loại thiết bị, không đổi mã khi đã có thiết bị — **Chưa bắt đầu**.
+- [ ] **C-BB-04 — No16, T4 (2 điểm)**: user tìm kiếm/phân trang chỉ thiết bị khả dụng; lọc tình trạng và “tôi đang mượn”; thao tác theo chủ sở hữu lượt mượn — **Chưa bắt đầu**.
+- [ ] **C-BB-05 — No17, T4 (2 điểm)**: mượn bằng trang/route Vue riêng nếu chưa chọn NC popup; chọn phòng, giờ kết thúc sau bắt đầu và không vượt giờ theo loại, ghi chú và 1 ảnh; transaction/khóa chống hai người cùng mượn — **Chưa bắt đầu**.
+- [ ] **C-BB-06 — No18, T4 (1 điểm)**: trả bằng trang/route Vue riêng nếu chưa chọn NC popup; chỉ trả lượt của mình chưa trả, ghi chú và 1 ảnh, chặn trả hộ/trả lặp — **Chưa bắt đầu**.
+- [ ] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: 4 thẻ thiết bị/đang mượn/quá hạn/lượt hôm nay và bảng tối đa 5 lượt quá hạn; ghép vào trang chủ do A phụ trách — **Chưa bắt đầu**.
+- [ ] **C-CH-01 — T2**: phụ trách lớp gọi API Vue nếu nhóm chốt phân công đề xuất; thống nhất với A/B theo JSON của bộ khung — **Chưa bắt đầu**.
+- [ ] **C-RV — T2/T4/T5**: review phần B; phối hợp B đối chiếu lịch sử và A đối chiếu tổng quan/quyền — **Chưa bắt đầu**.
+
+### Nâng cao (4 điểm, T5 tùy chọn)
+
+- [ ] **C-NC-01 — No17 (1 điểm)**: popup mượn và nhiều ảnh, cập nhật lại danh sách sau thành công — **Chưa bắt đầu**.
+- [ ] **C-NC-02 — No18 (1 điểm)**: popup trả — **Chưa bắt đầu**.
+- [ ] **C-NC-03 — Batch (2 điểm)**: nhắc trả quá hạn bằng email thật, chạy CLI/cron, gộp theo user, chống gửi lặp và nhật ký; dùng hàm mail của A — **Chưa bắt đầu**.
+
+## 7. Ranh giới bắt buộc / nâng cao
+
+| Bắt buộc cần có | Nâng cao, không làm trước BB |
+|---|---|
+| Đăng nhập/phân quyền phía server, đủ màn hình/luồng BB, Vue gọi PHP xuống DB | Không có ngoại lệ cho phép bỏ quyền/DB ở BB |
+| Gửi email kích hoạt và email reset thật | Cron xóa tài khoản chưa kích hoạt; cron email nhắc trả |
+| 1 ảnh theo từng chức năng cần ảnh | Nhiều ảnh; thao tác riêng từng ảnh |
+| Trang/route Vue riêng thực hiện đúng nghiệp vụ mượn/trả | Popup mượn/trả |
+| Ảnh thường trong trang | Popup xem ảnh lớn |
+| Lịch sử có lọc/phân trang | Export CSV |
+| Thẻ số liệu + bảng tổng quan của No1 | Không tự thêm biểu đồ/Chart.js; không có mục điểm biểu đồ No1 trong phân công |
+
+Popup xem ảnh lớn được nêu là NC trong quy tắc chung, không có điểm riêng trong bảng No1; không tự cộng điểm hoặc biến thành đầu việc bắt buộc. Bảng dữ liệu trong đặc tả là tài liệu tham chiếu, không đồng nghĩa đã có thiết kế/SQL triển khai trong repository.
+
+## 8. Timeline 5 tuần
+
+**Lịch nhóm 16: làm đủ 5 tuần từ 07/12/2026 đến hết Chủ nhật 10/01/2027; chọn 10/01/2027 làm mốc nộp cuối T5, tức cuối tuần ngay trước ngày thi 14/01/2027.** T2 (20/12/2026) và T4 (03/01/2027) giữ theo cuối tuần 2 và 4. Đây là kế hoạch của nhóm theo thông tin bổ sung ngày 07/12/2026, **chưa ghi nhận là hạn nộp chính thức được giảng viên xác nhận và chưa có giờ chốt nộp**. Múi giờ theo lịch Việt Nam (UTC+7). Tỷ lệ 20%–55%–25% là khối lượng dự kiến, không phải điểm chấm hoặc tiến độ đã đạt.
+
+| Mốc | Thời gian | A | B | C | Đầu ra dự kiến | Trạng thái |
+|---|---|---|---|---|---|---|
+| Nhận đề | Tối 06/12/2026 | Đọc đề | Đọc đề | Đọc đề | Nguồn yêu cầu của nhóm | Mốc tham chiếu, không xác nhận đã làm |
+| Tuần 1 | 07/12–13/12/2026 | Môi trường, bắt đầu Login/quyền | Phòng học tìm kiếm/đăng ký | Loại thiết bị mẫu, tìm kiếm/đăng ký | Chốt A/B/C, thống nhất SQL/dữ liệu mẫu và tệp chung trong 1–2 buổi đầu; cài đúng phiên bản | Chưa bắt đầu |
+| Tuần 2 | 14/12–20/12/2026 | Đủ Login/logout/quyền/khung Home T2 | Đủ No2/No3 T2 | Đủ No5/No6 T2 | **T2: 20/12/2026**, khoảng 20% đầu; bản demo Vue → PHP → DB và hồ sơ T2 | Chưa bắt đầu |
+| Tuần 3 | 21/12–27/12/2026 | User, đăng ký/kích hoạt, quên/reset, email thật | Sửa phòng, thiết bị và lịch sử | Sửa loại, tìm kiếm user, mượn/trả | Tích hợp tăng dần các mục T4, review chéo, thử ca khó | Chưa bắt đầu |
+| Tuần 4 | 28/12/2026–03/01/2027 | Hoàn tất A-BB-02…05, email thật | Hoàn tất No4/No8…11 BB | Hoàn tất No7/No16…18 BB | **T4: 03/01/2027**, thêm khoảng 55%; nghiệp vụ chính/khó đã chạy, SQL và danh sách lỗi cập nhật | Chưa bắt đầu |
+| Tuần 5 | 04/01–10/01/2027 | Hồ sơ No15, sửa lỗi | Ổn định phần B | Tổng quan admin, sửa lỗi | **T5: Chủ nhật 10/01/2027**, mốc nộp cuối nhóm chọn trước ngày thi; khoảng 25% còn lại; toàn bộ BB, kiểm thử/hồ sơ cuối; NC chỉ tùy chọn sau BB | Chưa bắt đầu |
+| Vấn đáp | 14/01/2027 (theo thông tin nhóm) | Giải thích phần A | Giải thích phần B | Giải thích phần C | Demo và trả lời vấn đáp; giờ/phòng thi theo thông báo giảng viên | Chưa bắt đầu |
+
+## 9. Checkpoint và sản phẩm nộp
+
+### T2 — Cuối tuần 2, ngày tính theo kế hoạch 20/12/2026
+
+**Phạm vi:** chia nhóm/chốt A/B/C, môi trường PHP/Vue, SQL và dữ liệu mẫu cho các chức năng đầu. A chỉ cần tài khoản mẫu + đăng nhập/đăng xuất/quyền/khung Home; **chưa yêu cầu** đăng ký, email, quên mật khẩu hoặc hồ sơ ở T2.
+
+- [ ] **T2-01**: xác nhận môi trường đúng phiên bản hoặc quyết định điều chỉnh có xác nhận của giảng viên — **Chưa bắt đầu**.
+- [ ] **T2-02**: demo A No1 phần T2; B No2/No3; C No5/No6 từ Vue qua PHP xuống DB, có quyền phía server — **Chưa bắt đầu**.
+- [ ] **T2-03**: nộp mã nguồn PHP + Vue của các chức năng T2, giữ nguyên phần chung giảng viên, kèm hướng dẫn chạy — **Chưa bắt đầu**.
+- [ ] **T2-04**: nộp SQL + dữ liệu mẫu đủ chạy độc lập các chức năng T2 — **Chưa bắt đầu**.
+- [ ] **T2-05**: nộp bảng phân công A/B/C có danh tính, cập nhật checklist theo kết quả thực tế và demo — **Chưa bắt đầu**.
+- [ ] **T2-06**: gửi [**link repository**](https://github.com/Nanromii/team_16_no_1) và nhánh chính **`main`** cho giảng viên; bảo đảm giảng viên có quyền truy cập repo private và lưu bằng chứng đã gửi — **Chưa bắt đầu**. Việc tạo repo không đồng nghĩa đã nộp checkpoint.
+
+### T4 — Cuối tuần 4, ngày tính theo kế hoạch 03/01/2027
+
+**Phạm vi cộng dồn:** giữ chức năng T2; A hoàn thiện quên/reset mật khẩu, quản lý user, đăng ký/kích hoạt và email thật; B đủ phòng/thiết bị/lịch sử BB; C đủ loại thiết bị và tìm/mượn/trả BB. Các ca khó phải chạy được T4.
+
+- [ ] **T4-01**: tích hợp A-BB-01…05, B-BB-01…07 và C-BB-01…06; kiểm tra lại quyền phía server, validate và lỗi — **Chưa bắt đầu**.
+- [ ] **T4-02**: chứng minh gửi email kích hoạt/reset thật; chỉ gửi reset khi admin xác nhận yêu cầu — **Chưa bắt đầu**.
+- [ ] **T4-03**: demo mượn đồng thời chỉ một lượt thành công, vượt giờ tối đa bị chặn, trả hộ/trả lặp bị chặn — **Chưa bắt đầu**.
+- [ ] **T4-04**: nộp bản PHP + Vue đã ghép nhánh chung và SQL/dữ liệu mẫu cập nhật trên **cùng repo** — **Chưa bắt đầu**.
+- [ ] **T4-05**: nộp checklist A/B/C, kết quả review và danh sách lỗi còn lại (người phụ trách, mức ảnh hưởng, kế hoạch sửa) — **Chưa bắt đầu**.
+
+### T5 — Mốc nộp cuối nhóm 16: Chủ nhật 10/01/2027
+
+Nhóm chọn cuối tuần 5, ngay trước ngày thi **14/01/2027**, làm mốc nộp cuối. Chưa có giờ chốt nộp và chưa coi đây là hạn chính thức đã được giảng viên xác nhận.
+
+**Phạm vi cộng dồn:** toàn bộ BB; thêm hồ sơ user (A) và tổng quan admin (C), sửa lỗi/kiểm thử toàn hệ thống. NC không bắt buộc, không dùng thay cho BB chưa hoàn thiện.
+
+- [ ] **T5-01**: hoàn tất toàn bộ 27 điểm khối lượng BB, gồm No15 và tổng quan admin; đối chiếu từng checkbox A/B/C — **Chưa bắt đầu**.
+- [ ] **T5-02**: nộp mã nguồn cuối PHP + Vue, SQL/dữ liệu mẫu và hướng dẫn cài/chạy, cấu hình và tài khoản demo (không dùng bí mật thật) — **Chưa bắt đầu**.
+- [ ] **T5-03**: nộp checklist BB/NC rõ mục đã làm/chưa làm, kết quả kiểm thử và lỗi còn lại nếu có — **Chưa bắt đầu**.
+- [ ] **T5-04**: nộp báo cáo cuối kỳ và đóng góp từng thành viên, dẫn chứng issue/PR/commit do nhóm thực hiện — **Chưa bắt đầu**.
+- [ ] **T5-05**: demo nghiệm thu **thiết bị → mượn → trả → lịch sử/tổng quan** — **Chưa bắt đầu**.
+- [ ] **T5-06**: nghiệm thu các ca bắt buộc: cùng thiết bị mượn đồng thời, vượt giờ tối đa, trả hộ người khác, trả lặp — **Chưa bắt đầu**.
+- [ ] **T5-07**: review chéo cuối A → C, B → A, C → B; xác minh clone mới cài/chạy được theo README — **Chưa bắt đầu**.
+
+## 10. Sổ kiểm thử và vướng mắc để nhóm cập nhật
+
+Các dòng bên dưới là kế hoạch kiểm thử, chưa thực hiện trong lần tạo scaffolding.
+
+- [ ] **KT-01 — A/B/C, T2/T4/T5**: truy cập trực tiếp API sai vai trò/chưa đăng nhập phải bị chặn; user bị khóa mất phiên ở request kế tiếp — **Chưa bắt đầu**.
+- [ ] **KT-02 — B/C, T4/T5**: thiết bị hỏng không cho user mượn; phòng/loại/thiết bị có ràng buộc không bị xóa sai — **Chưa bắt đầu**.
+- [ ] **KT-03 — C, A review, T4/T5**: hai phiên mượn cùng thiết bị đồng thời chỉ một lần thành công; kiểm tra giới hạn thời gian và lỗi lưu ảnh — **Chưa bắt đầu**.
+- [ ] **KT-04 — C, A review, T4/T5**: trả hộ/trả lại lượt đã trả bị chặn, không tạo thay đổi trùng — **Chưa bắt đầu**.
+- [ ] **KT-05 — B/C, T4/T5**: lịch sử và tổng quan phản ánh đúng sau mượn/trả; lọc/phân trang không sai dữ liệu — **Chưa bắt đầu**.
+- [ ] **KT-06 — A, B review, T4/T5**: token kích hoạt sai/hết hạn/đã dùng, quên/reset và gửi email thất bại được xử lý đúng — **Chưa bắt đầu**.
+- [ ] **KT-07 — A/B/C, T2/T4/T5**: kiểm tra ảnh/validate theo đặc tả, thông báo lỗi và giữ giá trị; không đưa mật khẩu/token/bí mật thật vào log/Git — **Chưa bắt đầu**.
+
+| Vấn đề cần theo dõi | Người xử lý | Hướng xử lý / bằng chứng | Trạng thái |
+|---|---|---|---|
+| Cài đặt môi trường trên máy của từng thành viên | A/B/C | Các phiên bản mốc đã có trên nguồn chính thức; xem [README](<README.md>), cài đúng phiên bản và xác minh PHP/PDO/MySQL; không tự hạ/nâng phiên bản | Chưa bắt đầu |
+| Hạn nộp checkpoint chính thức và giờ chốt nộp | A/B/C | Nhóm chọn T5 vào Chủ nhật 10/01/2027 trước ngày thi 14/01/2027; T2/T4 theo lịch tuần; chờ thông báo giảng viên nếu có điều chỉnh hoặc giờ nộp cụ thể | Chưa bắt đầu |
+| Thông tin GitHub và quyền truy cập repo | A/B/C | Repository [Nanromii/team_16_no_1](https://github.com/Nanromii/team_16_no_1) đã được tạo ở chế độ private; bổ sung username GitHub A/B, email C nếu cần và cấp quyền cho thành viên/giảng viên trước T2 | Chưa bắt đầu |
+
+Khi phát sinh lỗi, thêm dòng có mã việc liên quan, bước tái hiện, chủ sở hữu, mốc xử lý và link PR. Không đổi checkbox thành hoàn thành khi chỉ mới tạo nhánh hoặc bắt đầu viết mã.
