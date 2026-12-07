@@ -8,7 +8,7 @@ Bộ khung ban đầu cho **nhóm 16, gồm 3 thành viên**, quản lý mã ngu
 | **B** | Vũ Thu Hằng | `24001998` | Email: `yukialie2006@gmail.com` | Snowyn-856 |
 | **C** | Vũ Quang Nam | `23001908` | Email: `vuquangnam2005@gmail.com` | `Nanromii` |
 
-Repository: [**Nanromii/team_16_no_1**](https://github.com/Nanromii/team_16_no_1) — chủ sở hữu **Nanromii**, nhánh chính **`main`**, chế độ **private**. Cần cấp quyền cho thành viên và giảng viên trước khi họ truy cập; chưa tự động gửi lời mời hoặc công khai repository. Không suy ra username GitHub từ email. Phân công chi tiết giữ ký hiệu **A/B/C** để đối chiếu tài liệu giảng viên trong [PROGRESS](<PROGRESS.md>).
+Repository: [**Nanromii/team_16_no_1**](https://github.com/Nanromii/team_16_no_1) — chủ sở hữu **Nanromii**, nhánh chính **`main`**. Tại thời điểm cấu hình CI ngày 07/12/2026, repository đang ở chế độ **public**; tác vụ CI không thay đổi chế độ này hoặc tự gửi lời mời cộng tác. Quyền đọc repo không đồng nghĩa quyền push hoặc duyệt PR: chủ sở hữu cần cấp quyền phù hợp cho thành viên. Không suy ra username GitHub từ email. Phân công chi tiết giữ ký hiệu **A/B/C** để đối chiếu tài liệu giảng viên trong [PROGRESS](<PROGRESS.md>).
 
 **Chưa triển khai nghiệp vụ.** Không có thiết kế database, SQL, dữ liệu mẫu, đăng nhập/phân quyền, API/Model/Controller mới, màn hình chức năng, upload ảnh, gửi email hoặc tiện ích dùng chung mới. Các chức năng trong [PROGRESS](<PROGRESS.md>) chỉ là công việc để A/B/C thực hiện sau, tất cả mặc định **Chưa bắt đầu**.
 
@@ -52,6 +52,7 @@ Kết quả kiểm tra ngày **07/12/2026 (UTC+7)**: **cả ba phiên bản mố
 
 ```text
 finalterm/                         # gốc repo độc lập, nhánh main
+├── .github/workflows/ci.yml        # CI trên PR và sau merge vào main
 ├── .gitignore
 ├── .gitattributes                 # giữ byte gốc của backend khi Git checkout
 ├── README.md
@@ -161,10 +162,11 @@ php -S 127.0.0.1:8000 -t final-api
 
 Repository riêng ở **gốc `finalterm`**, nhánh chính **`main`**, remote **`origin`** là `https://github.com/Nanromii/team_16_no_1.git`. Thư mục cha đang có một repository khác; không đổi nhánh/cấu hình repo cha, không chạy lệnh Git ở thư mục cha cho dự án này.
 
-Phạm vi theo dõi mã nguồn ban đầu chỉ gồm:
+Phạm vi theo dõi mã nguồn và cấu hình gồm:
 
 - `database/`, `docs/`, `final-api/`, `final-frontend/`.
 - [.gitattributes](<.gitattributes>), [.gitignore](<.gitignore>), [PROGRESS](<PROGRESS.md>) và [README](<README.md>).
+- [Workflow CI](<.github/workflows/ci.yml>) trong `.github/workflows/`.
 
 Các tệp chỉ dùng local, tài liệu nhận ban đầu không thuộc phạm vi bàn giao, phụ thuộc cài đặt và output build được bỏ qua. Không đưa thư mục metadata `.git/` lên GitHub như tệp dự án, không dùng `git add -f` để thêm tệp bị bỏ qua.
 
@@ -196,7 +198,28 @@ git commit -m "docs: update project progress"
 git push -u origin docs/update-progress
 ```
 
-Ví dụ trên chỉ hướng dẫn cho thay đổi ở các giai đoạn sau, không phải lệnh để chạy lại khi vừa clone. Tệp dùng chung chốt một chủ sở hữu, trao đổi trước khi sửa để tránh xung đột. Chủ sở hữu tự cấp quyền cộng tác khi đã xác nhận đúng tài khoản; không tự gửi lời mời từ email hoặc thay đổi chế độ private. Không tự đặt CI, bảo vệ nhánh hoặc cấu hình GitHub khi nhóm chưa yêu cầu.
+Ví dụ trên chỉ hướng dẫn cho thay đổi ở các giai đoạn sau, không phải lệnh để chạy lại khi vừa clone. Tệp dùng chung chốt một chủ sở hữu, trao đổi trước khi sửa để tránh xung đột. Chủ sở hữu tự cấp quyền cộng tác khi đã xác nhận đúng tài khoản; không tự gửi lời mời từ email hoặc đổi chế độ hiển thị repository.
+
+### Bảo vệ `main` và CI
+
+Theo yêu cầu bổ sung của nhóm, `main` chỉ nhận thay đổi qua Pull Request:
+
+- Chặn push trực tiếp, force-push và xóa `main`; áp dụng cả quản trị viên, không đặt tài khoản bypass.
+- PR cần **ít nhất 1 approval** của người khác có quyền phù hợp; khi commit nội dung mới được đẩy lên, approval cũ bị vô hiệu và cần review lại.
+- Phải giải quyết các trao đổi review, cập nhật nhánh với `main` mới nhất và có hai check **`PHP lint`**, **`Frontend build`** thành công trước khi merge.
+- GitHub không cho tác giả tự approve PR của mình. Khi chưa có thành viên khác được cấp quyền write, PR phải chờ; không tắt bảo vệ chỉ để tự merge.
+- Cấu hình bảo vệ nằm trong GitHub Settings, không tự áp dụng khi clone/fork. Người có quyền quản lý vẫn có thể sửa chính sách; yêu cầu không push trực tiếp có hiệu lực khi chính sách còn bật.
+
+[Workflow CI](<.github/workflows/ci.yml>) chạy khi mở/cập nhật/mở lại PR hướng vào `main`, khi chuyển PR sang sẵn sàng review, và trên **`push` vào `main` do merge PR**. Chạy `push` trên `main` là cách kiểm tra chính commit sau merge; không dùng `pull_request_target` hoặc tự merge PR. Không lọc đường dẫn để PR chỉ sửa tài liệu vẫn tạo đủ required checks. Sau khi workflow đã vào `main`, cũng có thể dùng **Run workflow** trong tab Actions.
+
+| Check | Nội dung |
+|---|---|
+| `PHP lint` | Tải binary PHP **8.6.0** chính thức, đối chiếu SHA-256 và version trước khi lint mọi tệp PHP trong backend bằng `php -n -l`; không thực thi API |
+| `Frontend build` | Cài Node **26.14.0** theo cấu hình phiên bản đã ghim, kiểm tra version, chạy `npm ci`, `npm ls --depth=0` và `npm run build` |
+
+CI chỉ có quyền `contents: read`, checkout không giữ credential; action được ghim bằng commit SHA. Không thêm thư viện vào ứng dụng, không triển khai/deploy, không chạy MySQL, không tạo SQL/dữ liệu mẫu và chưa kiểm thử nghiệp vụ. Nếu không lấy được **đúng phiên bản** hoặc checksum không khớp, CI phải báo lỗi, không tự dùng bản khác. Không đổi tên hai job hoặc xóa workflow mà không cập nhật required checks tương ứng.
+
+Quy trình mỗi việc: cập nhật `main` → tạo nhánh công việc → commit/push nhánh → mở PR → chờ CI và review chéo → merge trên GitHub → CI tự chạy lại trên `main`.
 
 ## 8. Bàn giao và checkpoint
 

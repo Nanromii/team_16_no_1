@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    name: PHP lint
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download and verify exact PHP 8.6.0
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'php-8.6.0.zip'
+          $runtime = Join-Path $env:RUNNER_TEMP 'php-8.6.0'
+          $file = 'php-8.6.0-nts-Win32-vs18-x64.zip'
+          $url = "https://downloads.php.net/~windows/releases/archives/$file"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $expected = 'd4783fffe1f4ab072600daff1622a7a2df936957a787a338c59e3dbd4d846d98'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'PHP archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $runtime
+          $php = Join-Path $runtime 'php.exe'
+          $version = & $php -n -r 'echo PHP_VERSION;'
+          if ($LASTEXITCODE -ne 0 -or $version -ne '8.6.0') {
+            throw 'Expected PHP 8.6.0; no fallback version is allowed.'
+          }
+          Write-Output "PHP version: $version"
+          "PHP_EXECUTABLE=$php" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Check PHP syntax without executing the application
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem -LiteralPath 'final-api' -Filter '*.php' -Recurse -File)
+          if ($files.Count -eq 0) { throw 'No PHP source files found.' }
+          foreach ($file in $files) {
+            & $env:PHP_EXECUTABLE -n -l $file.FullName
+            if ($LASTEXITCODE -ne 0) { throw "PHP syntax error: $($file.FullName)" }
+          }
+
+  frontend-build:
+    name: Frontend build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: final-frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from the pinned project version
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: final-frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: final-frontend/package-lock.json
+
+      - name: Verify exact Node.js version
+        run: |
+          node --version
+          node -e "if (process.version !== 'v26.14.0') process.exit(1)"
+          npm --version
+
+      - name: Install dependencies from lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify dependencies
+        run: npm ls --depth=0
+
+      - name: Build Vue frontend
+        run: npm run build
