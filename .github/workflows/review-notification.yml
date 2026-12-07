@@ -1,0 +1,195 @@
+name: Review notification
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: review-notification-${{ github.repository }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  request-review:
+    name: Notify assigned reviewer
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      # This privileged workflow uses the GitHub API only. Never check out PR code
+      # or download artifacts produced by the unprivileged CI workflow here.
+      - name: Request review after successful CI
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const repository = `${owner}/${repo}`.toLowerCase();
+            const sameRepo = (value) => value?.toLowerCase() === repository;
+            const rateLimited = (error) => error.status === 429 ||
+              error.response?.headers?.['retry-after'] ||
+              error.response?.headers?.['x-ratelimit-remaining'] === '0';
+            const reviewerFor = new Map([
+              ['tuan-hoang-le', 'Snowyn-856'],
+              ['snowyn-856', 'Nanromii'],
+              ['nanromii', 'tuan-hoang-le'],
+            ]);
+
+            const { data: run } = await github.rest.actions.getWorkflowRun({
+              owner, repo, run_id: context.payload.workflow_run.id,
+            });
+            if (run.event !== 'pull_request' || run.status !== 'completed' ||
+                run.conclusion !== 'success' || run.path !== '.github/workflows/ci.yml' ||
+                !sameRepo(run.repository?.full_name) || !sameRepo(run.head_repository?.full_name) ||
+                !/^[a-f0-9]{40}$/.test(run.head_sha)) {
+              core.info('Skip: not a successful pull-request run of the expected CI workflow.');
+              return;
+            }
+
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner, repo, run_id: run.id, filter: 'latest', per_page: 100,
+            });
+            if (!['PHP lint', 'Frontend build'].every((name) =>
+              jobs.some((job) => job.name === name && job.conclusion === 'success'))) {
+              core.info('Skip: both required CI jobs must succeed.');
+              return;
+            }
+
+            const workflowRuns = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner, repo, workflow_id: run.workflow_id, event: 'pull_request',
+              head_sha: run.head_sha, per_page: 100,
+            });
+            const newest = workflowRuns.filter((value) =>
+              sameRepo(value.head_repository?.full_name) && value.head_branch === run.head_branch)
+              .sort((a, b) => b.run_number - a.run_number)[0];
+            if (!newest || newest.id !== run.id) {
+              core.info('Skip: a newer CI run exists for this commit.');
+              return;
+            }
+            const runStillSuccessful = async () => {
+              const { data: value } = await github.rest.actions.getWorkflowRun({
+                owner, repo, run_id: run.id,
+              });
+              return value.head_sha === run.head_sha && value.run_attempt === run.run_attempt &&
+                value.status === 'completed' && value.conclusion === 'success';
+            };
+
+            let candidates = run.pull_requests || [];
+            if (candidates.length === 0) {
+              candidates = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
+                owner, repo, commit_sha: run.head_sha, per_page: 100,
+              });
+            }
+            const numbers = [...new Set(candidates.map((pr) => pr.number))]
+              .filter((number) => Number.isSafeInteger(number) && number > 0);
+
+            for (const pull_number of numbers) {
+              const params = { owner, repo, pull_number };
+              const { data: pr } = await github.rest.pulls.get(params);
+              // Use run.head_sha, not run.pull_requests[].head.sha: the latter
+              // can reflect a newer PR revision than the commit actually tested.
+              const current = (value) => value.state === 'open' && !value.draft &&
+                value.base.ref === 'main' && sameRepo(value.base.repo?.full_name) &&
+                value.head.sha === run.head_sha && value.head.ref === run.head_branch &&
+                sameRepo(value.head.repo?.full_name);
+              if (!current(pr)) {
+                core.info(`Skip PR #${pull_number}: closed, draft, wrong base or stale CI commit.`);
+                continue;
+              }
+              const reviewer = reviewerFor.get(pr.user.login.toLowerCase());
+              if (!reviewer) {
+                core.info(`Skip PR #${pull_number}: author is outside the team review map.`);
+                continue;
+              }
+
+              const marker = `<!-- no1-ci-review:${pr.head.sha} -->`;
+              const requestedMarker = `<!-- no1-review-requested:${reviewer.toLowerCase()} -->`;
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: pull_number, per_page: 100,
+              });
+              const previous = comments.find((comment) =>
+                comment.user?.login === 'github-actions[bot]' && comment.user?.type === 'Bot' &&
+                comment.body?.includes(marker));
+              if (previous?.body.includes(requestedMarker)) {
+                core.info(`Skip PR #${pull_number}: this commit has already been notified.`);
+                continue;
+              }
+
+              const reviews = await github.paginate(github.rest.pulls.listReviews, {
+                ...params, per_page: 100,
+              });
+              const reviewed = reviews.some((review) => review.user?.login.toLowerCase() ===
+                reviewer.toLowerCase() && review.commit_id === run.head_sha &&
+                ['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED'].includes(review.state));
+              if (reviewed && !previous) {
+                core.info(`Skip PR #${pull_number}: reviewer has already reviewed this commit.`);
+                continue;
+              }
+              let canRequest = false;
+              try {
+                const { data: access } = await github.rest.repos.getCollaboratorPermissionLevel({
+                  owner, repo, username: reviewer,
+                });
+                canRequest = ['write', 'maintain', 'admin'].includes(access.permission);
+              } catch (error) {
+                if (rateLimited(error) || ![403, 404].includes(error.status)) throw error;
+                core.warning(`Cannot confirm write access for @${reviewer} (HTTP ${error.status}).`);
+              }
+              const { data: latest } = await github.rest.pulls.get(params);
+              if (!current(latest) || !await runStillSuccessful()) {
+                core.info(`Skip PR #${pull_number}: PR or CI changed while preparing notification.`);
+                continue;
+              }
+              let requested = reviewed || latest.requested_reviewers.some((user) =>
+                user.login.toLowerCase() === reviewer.toLowerCase());
+              if (!requested && canRequest) {
+                try {
+                  const previouslyReviewed = reviews.some((review) =>
+                    review.user?.login.toLowerCase() === reviewer.toLowerCase());
+                  if (previouslyReviewed) {
+                    await github.request('POST /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers/rerequest', {
+                      ...params, reviewers: [reviewer],
+                    });
+                  } else {
+                    await github.rest.pulls.requestReviewers({ ...params, reviewers: [reviewer] });
+                  }
+                  requested = true;
+                } catch (error) {
+                  if (rateLimited(error) || ![403, 404, 422].includes(error.status)) throw error;
+                  core.warning(`Cannot request @${reviewer} for PR #${pull_number} (HTTP ${error.status}). Check collaborator access and workflow permissions.`);
+                }
+              } else if (!requested) {
+                core.warning(`Write access for @${reviewer} is not confirmed; posting a mention only.`);
+              }
+              const { data: beforeComment } = await github.rest.pulls.get(params);
+              if (!current(beforeComment) || !await runStillSuccessful()) {
+                core.info(`Skip comment for PR #${pull_number}: PR or CI is no longer current.`);
+                continue;
+              }
+
+              const shortSha = pr.head.sha.slice(0, 7);
+              const body = [
+                marker,
+                ...(requested ? [requestedMarker] : []),
+                `CI đã thành công cho commit \`${shortSha}\`.`,
+                '',
+                `@${reviewer} vui lòng review PR của @${pr.user.login}.`,
+                `[Kết quả CI](${run.html_url})`,
+                '',
+                reviewed
+                  ? 'Người được phân công đã review commit này trên GitHub.'
+                  : requested
+                    ? 'Đã ghi nhận yêu cầu review trên GitHub. Review không phải điều kiện bắt buộc để merge.'
+                    : 'Chưa tạo được yêu cầu review chính thức: chưa xác nhận được quyền write hoặc API từ chối. Kiểm tra lời mời cộng tác và cảnh báo workflow. Thông báo @mention vẫn được đăng.',
+              ].join('\n');
+              if (!previous) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: pull_number, body });
+              } else if (previous.body !== body) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+              }
+              core.info(`PR #${pull_number}: notified @${reviewer}; formal review requested: ${requested}.`);
+            }
