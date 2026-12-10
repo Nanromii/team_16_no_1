@@ -1,0 +1,125 @@
+# Cơ sở dữ liệu dùng chung No1
+
+## 1. Phạm vi và nguyên tắc
+
+Bộ SQL chuẩn bị dữ liệu cho A/B/C phát triển độc lập, bám [đặc tả DB](<../docs/requirements/No1_muon_tra_thiet_bi.md#L43-L171>) và [phân công BB/NC](<../docs/requirements/assigne_list.md#L48-L92>). Có 8 bảng nghiệp vụ và bảng `announcements` để chạy **API mẫu gốc**. Không có bảng `teachers`, không framework/ORM, không trigger triển khai nghiệp vụ, không batch/email/upload mới.
+
+- Đã kiểm tra bằng **MariaDB 10.4.32 của XAMPP**. SQL dùng cú pháp chung hướng tới MySQL **8.0.16+** (cần CHECK được thực thi); chưa coi là đã kiểm thử Oracle MySQL chỉ vì dùng PDO driver `mysql`.
+- InnoDB, `utf8mb4_unicode_ci`; mã thiết bị/loại dùng `ascii_bin` để phân biệt hoa/thường khi kiểm tra định dạng. Không dùng collation riêng MySQL 8 `utf8mb4_0900_ai_ci`.
+- Ngày giờ lưu `DATETIME`, quy ước **Asia/Ho_Chi_Minh / UTC+7**, không kèm timezone trong giá trị. Mỗi kết nối ứng dụng phải đặt SQL session `time_zone = '+07:00'`. Lệnh trong file import không đặt timezone cho các kết nối PDO mở sau đó.
+- SQL không có `DROP`, `TRUNCATE`, tắt foreign key, user/grant hoặc thay đổi database khác. Không tự import lên database có dữ liệu thật.
+
+| Tệp | Vai trò |
+|---|---|
+| [schema.sql](<schema.sql>) | Tạo bảng/khóa/index; chỉ import vào database trống |
+| [seed.sql](<seed.sql>) | Dữ liệu giả, import một lần sau schema |
+| [verify.sql](<verify.sql>) | Truy vấn đọc kiểm tra số lượng và tính nhất quán seed |
+| [fixtures](<fixtures/README.md>) | Ảnh PNG giả dùng cho bản ghi mẫu; không phải ảnh upload thật |
+
+## 2. Import an toàn trên XAMPP
+
+Cách khuyến nghị cho nhóm: dùng phpMyAdmin, tạo **database mới/trống** tên `final_course`, collation `utf8mb4_unicode_ci`, chọn database đó rồi Import **schema → seed → verify** theo thứ tự. Nếu `final_course` đã có dữ liệu, **dừng lại**, sao lưu và chọn database phát triển khác; không xóa dữ liệu để nhập lại.
+
+CLI PowerShell, từ gốc repository:
+
+```powershell
+$mysql = 'D:\Tools\xampp\data\mysql\bin\mysql.exe' # thay theo máy
+# Kiểm tra trước; nếu tên đã tồn tại thì xem dữ liệu, KHÔNG tạo lại/ghi đè.
+& $mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --password --execute="SHOW DATABASES LIKE 'final_course';"
+# Chỉ chạy khi đã xác nhận chưa có database cùng tên:
+& $mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --password --execute="CREATE DATABASE final_course CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+# Mở client và nhập mật khẩu tương tác:
+& $mysql --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --password --default-character-set=utf8mb4 final_course
+```
+
+Trong client, dùng đường dẫn tuyệt đối theo máy, dùng dấu `/` (đường dẫn chứa khoảng trắng vẫn được lệnh `source` đọc):
+
+```sql
+source D:/duong-dan/team_16_no_1/database/schema.sql
+source D:/duong-dan/team_16_no_1/database/seed.sql
+source D:/duong-dan/team_16_no_1/database/verify.sql
+```
+
+Không chạy seed lần hai: khóa trùng phải gây lỗi thay vì âm thầm ghi đè. Import schema dùng DDL có implicit commit; seed có transaction DML nhưng công cụ import có thể tiếp tục sau lỗi. Vì vậy **nếu có lỗi, dừng ngay**, kiểm tra lại; không coi lần import lỗi là thành công và không chạy `--force`. Không viết hướng dẫn reset phá hủy dữ liệu tự động.
+
+Starter [db.php](<../final-api/app/common/db.php#L12-L19>) giữ nguyên: `127.0.0.1:3306`, `final_course`, `root`, mật khẩu rỗng. Cấu hình này chỉ dùng local loopback. Nếu máy có cấu hình khác, chỉnh **cấu hình local** có kiểm soát và không commit mật khẩu; starter chưa hỗ trợ `.env`.
+
+## 3. Quan hệ và trách nhiệm
+
+```text
+admins                            (tài khoản admin độc lập)
+users          1 ── n transactions n ── 1 classrooms
+device_types   1 ── n devices      1 ── n transactions
+devices        1 ── n device_images
+transactions   1 ── n transaction_images
+announcements                     (chỉ tương thích API mẫu)
+```
+
+| Bảng / phần | Chủ mảng | Quy tắc chính |
+|---|---|---|
+| `admins`, `users` | A | Admin cấp bằng SQL; email user unique; status 0/1/2; reset_requested 0/1 |
+| `classrooms` | B | Tòa A5/T3/T4/T5; không tự thêm UNIQUE tên phòng mà đề không yêu cầu |
+| `device_types` | C | Mã 2 chữ in hoa unique; tên unique; max_hours 1–168, mặc định 8 |
+| `devices`, `device_images` | B | Mã 6 chữ in hoa/số unique; FK loại; available_flag 0/1; thứ tự ảnh unique trong thiết bị |
+| `transactions`, `transaction_images` | C ghi, B đọc lịch sử | FK người/phòng/thiết bị; thời điểm kết thúc sau bắt đầu; loại ảnh 1/2 |
+| `announcements` | Bộ khung | `created_at`/`updated_at` có default để INSERT gốc hoạt động; không dùng thay bảng nghiệp vụ |
+
+Các FK từ lịch sử tới user/phòng/thiết bị đều **RESTRICT** khi xóa; loại còn thiết bị cũng RESTRICT. Chỉ các bản ghi ảnh dùng **CASCADE** khi xóa bản ghi cha. Database không xóa tệp trên đĩa; người phụ trách upload/nghiệp vụ vẫn phải dọn tệp đúng lúc và xử lý rollback.
+
+`open_device_id` là cột **generated kỹ thuật**, bằng `device_id` khi `returned_date IS NULL`, ngược lại NULL; UNIQUE trên cột này bảo vệ một thiết bị chỉ có một lượt đang mở, vẫn cho nhiều lượt đã trả. Không gửi/ghi cột này qua API. Ràng buộc bổ sung **không thay** transaction + `SELECT devices ... FOR UPDATE` mà C phải triển khai.
+
+## 4. Những quyết định đã chốt cho bộ nền
+
+1. `id int(10)` / mặc định 1 trong bảng mô tả được hiện thực thành `INT UNSIGNED AUTO_INCREMENT` bắt đầu từ 1; không đặt tất cả id mặc định là 1. Tất cả FK cùng kiểu.
+2. Giữ tên trường của đặc tả. `updated`/`created` có default timestamp; riêng API mẫu dùng `created_at`/`updated_at`. Không yêu cầu client tự gửi trường audit.
+3. `admins.password` giữ VARCHAR(64). Đặc tả chỉ nói “cơ chế cũ” nhưng không cung cấp thuật toán; **nhóm chọn bcrypt (`PASSWORD_BCRYPT`, 60 ký tự) + `password_verify()` cho admin demo**. Đây là quyết định mới được ghi rõ, không suy đoán SHA-256/MD5 là yêu cầu gốc. Không đổi sang `PASSWORD_DEFAULT` khi cột vẫn giới hạn 64. A triển khai sau; bộ nền không có endpoint đăng nhập.
+4. User dùng bcrypt seed tương thích `password_verify()`; khi triển khai, A dùng `password_hash()` theo đề, cột user đã đủ VARCHAR(255). Không lưu mật khẩu gốc vào cột DB.
+5. Token kích hoạt dùng chuỗi 64 hex cho user chưa kích hoạt, rỗng sau kích hoạt theo đề; **không UNIQUE token** vì nhiều user đã kích hoạt cùng chuỗi rỗng. Có index `(activation_token, status)`.
+6. Unique email/tên loại theo `utf8mb4_unicode_ci` (không phân biệt hoa/thường, collation có thể coi một số dấu là tương đương). API chuẩn hóa email/trim và kiểm tra cùng quy tắc DB; không thêm các luật unique ngoài đề.
+7. Bảng phòng/thiết bị giữ VARCHAR(250) theo DB mẫu, nhưng **form/API giới hạn tên 100 ký tự**; TEXT không đồng nghĩa input không giới hạn. Mô tả/giới thiệu/ghi chú vẫn theo giới hạn 1000 ký tự của màn hình.
+8. Một ảnh/đối tượng hoặc một ảnh/lần mượn–trả là BB; bảng ảnh đã có trong đặc tả để không phải đổi schema khi chọn NC. Seed chỉ dùng một ảnh mỗi loại, không triển khai NC.
+
+## 5. Quy tắc phải kiểm tra trong PHP sau này
+
+CHECK/FK không làm thay tất cả nghiệp vụ:
+
+- Tiền tố `devices.code` phải khớp `device_types.code`; FK loại **không tự kiểm tra tiền tố**. B kiểm tra trước ghi; C không cho đổi mã loại khi đã có thiết bị. B/C khóa cùng hàng loại trong transaction để tránh C đổi mã ngay khi B vừa đọc tiền tố để thêm thiết bị; thứ tự khóa cụ thể ở [hợp đồng API](<../docs/api-contract.md>). Bốn ký tự cuối không bị ép chỉ là số: đặc tả cho A–Z/0–9; mã số tăng dần chỉ là gợi ý.
+- C kiểm tra thời lượng chính xác theo giây `end - start <= max_hours * 3600` **tại thời điểm mượn**, không dùng số giờ bị làm tròn/truncation. Không thêm luật bắt đầu >= hiện tại mà đề không nêu. Đổi max_hours không làm lịch sử cũ thành sai.
+- Thiết bị đang hỏng không được mượn/không hiển thị user; thiết bị đang mượn không được sửa/xóa; user phải hoạt động. Mỗi request user đọc lại status.
+- Chỉ người mượn lấy từ session được trả; UPDATE có điều kiện `user_id` và `returned_date IS NULL`; `returned_date` do server tạo. Không thêm CHECK trả >= giờ bắt đầu dự kiến vì đề không cấm mượn có kế hoạch tương lai/trả sớm.
+- Upload MIME/đuôi/dung lượng, tối thiểu một ảnh, xóa ảnh/vết tệp khi thất bại; trạng thái gửi mail/token/lock/reset; CSRF và quyền. Không dùng SQL constraint như bằng chứng các endpoint này đã hoạt động.
+
+## 6. Dữ liệu mẫu và tài khoản
+
+**Chỉ dùng local, không public deployment. Không gửi thư tới địa chỉ giả và không bật cron/email thật với seed.**
+
+| Dữ liệu | Số lượng / tình huống |
+|---|---|
+| Admin | 2: `admin001` hoạt động, `admin_inactive` không hoạt động |
+| User | 21: 01–17 hoạt động; 18 hoạt động + yêu cầu reset; 19 khóa; 20 chưa kích hoạt còn hạn; 21 chưa kích hoạt đã quá 24 giờ |
+| Phòng / loại | 21 mỗi bảng; loại id 21 chưa có thiết bị để thử xóa hợp lệ |
+| Thiết bị / ảnh | 24 / 24; 23 khả dụng, 1 hỏng (id 24); đủ hơn 20 thiết bị user nhìn thấy |
+| Lượt mượn | 21: id 1 đang mượn chưa quá hạn; id 2 đang mượn quá hạn; 19 đã trả |
+| Ảnh mượn–trả | 40: 21 ảnh mượn + 19 ảnh trả; ảnh riêng từng bản ghi |
+| Announcement | 12 để thử phân trang mặc định 5 của API mẫu |
+
+Mật khẩu giả công khai dành riêng seed: **admin `AdminDemo123`**, **user `UserDemo123`**. Email đăng nhập user: `user01@example.invalid` … `user21@example.invalid`. Hash được tạo bằng PHP bcrypt, không phải tài khoản GitHub/thành viên hoặc bí mật thật.
+
+Seed chụp `@seed_now = NOW()` một lần ở UTC+7; thời gian tương đối quanh lúc import. Sau thời gian, lượt chưa quá hạn cũng có thể trở thành quá hạn; token hợp lệ có thể hết hạn. Không yêu cầu số quá hạn luôn bằng 1 sau nhiều ngày. [verify.sql](<verify.sql>) kiểm tra nhất quán seed, không phải kiểm thử nghiệp vụ endpoint.
+
+## 7. Kiểm tra ràng buộc bằng PHP CLI
+
+[check.php](<check.php>) chỉ chạy CLI, từ chối HTTP; yêu cầu DSN local rõ ràng và bộ seed chưa bị thay đổi. Không có test framework/phụ thuộc mới. Script kiểm tra số lượng/hash/ảnh, thử UNIQUE/FK/CHECK và một lượt đang mở, rồi rollback toàn bộ dữ liệu thử.
+
+```powershell
+$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4'
+$env:NO1_TEST_USER = 'root'
+# Nếu cần, nhập mật khẩu qua môi trường terminal riêng; không commit/lưu vào lệnh dùng chung.
+& "$xampp\php\php.exe" database/check.php
+```
+
+Chỉ chạy trên database phát triển riêng. Các INSERT rollback vẫn có thể làm tăng bộ đếm AUTO_INCREMENT; id không cần liên tục. Script không đổi schema hoặc dữ liệu thật, không mô phỏng rằng auth/mượn–trả API đã hoàn thành.
+
+## 8. Bàn giao và thay đổi tiếp theo
+
+A/B dùng SQL chung, không tự tạo bảng cùng tên với cấu trúc khác. Nếu cần thay đổi, cập nhật schema/tài liệu và thảo luận trong PR trước khi ghép; không sửa trực tiếp dữ liệu mẫu để che lỗi ứng dụng. Người mới clone phải import vào database riêng và kiểm tra bằng [verify.sql](<verify.sql>), sau đó cài ảnh fixture theo hướng dẫn.

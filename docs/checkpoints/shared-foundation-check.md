@@ -32,7 +32,7 @@ Không cài framework/dependency mới. Bộ nền giữ nguyên 5 PHP gốc the
 | CORS | Origin frontend 5173 được cho phép với credentials, OPTIONS 204/body rỗng |
 | PHP 8.6 HTTP | GET page2/per_page10 đọc đúng 2 bản ghi còn lại trên tổng12 |
 | Ảnh fixture | PNG local tải HTTP200, không upload/gọi dịch vụ ảnh |
-| [CLI check SQL](<../../database/check.php>) | **121 kiểm tra đạt** trên cả PHP 8.2/8.6, gồm số lượng/hash/ảnh, UNIQUE/FK/CHECK, chữ thường bị chặn, 1 lượt mở và rollback |
+| [CLI check SQL](<../../database/check.php>) | **122 kiểm tra đạt** trên cả PHP 8.2/8.6, gồm số lượng/hash/ảnh, UNIQUE/FK/CHECK, chữ thường bị chặn, 1 lượt mở và rollback |
 
 Seed sau kiểm tra vẫn có 2 admin, 21 user, 21 phòng, 21 loại, 24 thiết bị/24 ảnh, 21 lượt mượn/40 ảnh, 12 announcement. Các INSERT kiểm thử đã rollback/xóa nhưng AUTO_INCREMENT có thể có khoảng trống; không reset bộ đếm để làm đẹp id.
 
