@@ -22,11 +22,14 @@ Nếu đặc tả/HTML minh họa nhiều ảnh, popup hoặc CSV nhưng bảng 
 
 ## 2. Cách cập nhật trạng thái
 
-| Trạng thái | Cách thể hiện |
+| Trạng thái T2 | Điều kiện và cách thể hiện |
 |---|---|
-| **Chưa bắt đầu** | Checkbox chưa chọn, nhãn trạng thái `Chưa bắt đầu` |
-| **Đang thực hiện** | Giữ checkbox chưa chọn, đổi nhãn thành `Đang thực hiện`; thêm link issue / PR |
-| **Hoàn thành** | Chỉ người phụ trách cập nhật sau khi có kết quả chạy, review và ghép nhánh chung; chọn checkbox và đổi nhãn thành `Hoàn thành` |
+| **Ready** | Có thể bắt đầu vì không có phụ thuộc hoặc mọi tiên quyết đã đủ bốn điều kiện bên dưới; checkbox nghiệp vụ vẫn chưa chọn. |
+| **Blocked** | Chưa đủ phụ thuộc; giữ label `blocked`, không tạo branch hoặc bắt đầu triển khai, kể cả chỉ làm Model/form/validate. |
+| **In Progress** | Người phụ trách đang triển khai sau khi đủ điều kiện bắt đầu; giữ checkbox chưa hoàn thành, thêm link branch / PR và kết quả thử hiện có. |
+| **Completed** | Checklist đã hoàn tất, đã kiểm thử, PR liên kết đã merge vào `main` và Issue đã Closed; mới được chọn checkbox hoàn thành. |
+
+Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được giữ để không thay đổi kế hoạch T4/T5: `Chưa bắt đầu` chưa phân biệt Ready/Blocked (xem bảng Issues T2); `Đang thực hiện` tương ứng In Progress; `Hoàn thành` chỉ tương ứng Completed khi đủ bằng chứng. Việc tạo Issue, push branch, mở PR hoặc CI xanh **không** chứng minh chức năng đã hoàn thành.
 
 - Tất cả checkbox bên dưới được khởi tạo **chưa chọn**. Không suy ra hoàn thành từ việc đã có thư mục hoặc tài liệu.
 - Mỗi chức năng là một lát cắt **DB → PHP → Vue**, không chia A chỉ backend / B chỉ frontend.
@@ -170,6 +173,66 @@ Popup xem ảnh lớn được nêu là NC trong quy tắc chung, không có đi
 - [ ] **T2-04**: nộp SQL + dữ liệu mẫu đủ chạy độc lập các chức năng T2 — **Chưa bắt đầu**.
 - [ ] **T2-05**: nộp bảng phân công A/B/C có danh tính, cập nhật checklist theo kết quả thực tế và demo — **Chưa bắt đầu**.
 - [ ] **T2-06**: gửi [**link repository**](https://github.com/Nanromii/team_16_no_1) và nhánh chính **`main`** cho giảng viên; bảo đảm giảng viên mở được repository public và đúng nhánh và lưu bằng chứng đã gửi — **Chưa bắt đầu**. Việc tạo repo không đồng nghĩa đã nộp checkpoint.
+
+### Danh sách GitHub Issues T2 — tổ chức ngày 10/12/2026
+
+Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_16_no_1/pull/3). Đã đọc lại tài liệu và kiểm tra GitHub: A (`tuan-hoang-le`) và B (`Snowyn-856`) có quyền write, C (`Nanromii`) có quyền admin; cả ba đều nhận được assignment. **Đây chỉ là tổ chức và phân công; chưa bắt đầu hay nghiệm thu bất kỳ chức năng nghiệp vụ nào.**
+
+- Milestone: [**T2 — 20/12/2026**](https://github.com/Nanromii/team_16_no_1/milestone/1), mô tả “Hoàn thành các chức năng bắt buộc thuộc checkpoint cuối tuần 2.” Ngày theo kế hoạch nhóm, UTC+7; chưa có giờ chốt nộp chính thức của giảng viên.
+- Labels: `T2`, `member-A`, `member-B`, `member-C`, `shared`, `blocked`, `priority: high`, `priority: normal`, `integration`.
+- Review chéo không đổi: **B review A, C review B, A review C**. ALL01 phối hợp cả ba, C điều phối PR tích hợp và A review PR của C. Không thay CI, bảo vệ `main` hoặc workflow thông báo; approval vẫn không bắt buộc.
+
+| Issue / công việc | Assignee | Branch dự kiến — chưa tạo | Dependencies — phải đủ bốn điều kiện | Trạng thái | Milestone |
+|---|---|---|---|---|---|
+| [T2-A01 · #4 — Auth, Session, CSRF và phân quyền](https://github.com/Nanromii/team_16_no_1/issues/4) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a01-auth-session` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-A03 · #6 — Header, menu và khung trang chủ](https://github.com/Nanromii/team_16_no_1/issues/6) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a03-header-home` | [A02 #5](https://github.com/Nanromii/team_16_no_1/issues/5) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-B02 · #8 — No2: Tìm kiếm và quản lý danh sách phòng học](https://github.com/Nanromii/team_16_no_1/issues/8) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b02-classroom-search` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-B03 · #9 — No3: Đăng ký phòng học](https://github.com/Nanromii/team_16_no_1/issues/9) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b03-classroom-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [B01 #7](https://github.com/Nanromii/team_16_no_1/issues/7), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-C01 · #10 — API client Vue dùng chung](https://github.com/Nanromii/team_16_no_1/issues/10) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c01-api-client` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-C02 · #11 — No5: Tìm kiếm và quản lý danh sách loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/11) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c02-device-type-search` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-C03 · #12 — No6: Đăng ký loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/12) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c03-device-type-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-ALL01 · #13 — Tích hợp, kiểm thử và nghiệm thu T2](https://github.com/Nanromii/team_16_no_1/issues/13) | [tuan-hoang-le](https://github.com/tuan-hoang-le), [Snowyn-856](https://github.com/Snowyn-856), [Nanromii](https://github.com/Nanromii) | `test/t2-integration` | Toàn bộ chín Issue: [#4](https://github.com/Nanromii/team_16_no_1/issues/4), [#5](https://github.com/Nanromii/team_16_no_1/issues/5), [#6](https://github.com/Nanromii/team_16_no_1/issues/6), [#7](https://github.com/Nanromii/team_16_no_1/issues/7), [#8](https://github.com/Nanromii/team_16_no_1/issues/8), [#9](https://github.com/Nanromii/team_16_no_1/issues/9), [#10](https://github.com/Nanromii/team_16_no_1/issues/10), [#11](https://github.com/Nanromii/team_16_no_1/issues/11), [#12](https://github.com/Nanromii/team_16_no_1/issues/12) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+
+**Điều kiện bắt đầu bắt buộc cho từng tiên quyết:** (1) hoàn tất checklist, (2) đã kiểm thử và có bằng chứng, (3) PR liên kết đã merge vào `main`, (4) Issue đã Closed trên GitHub. Phải đạt **cả bốn** cho **tất cả** tiên quyết trước khi tạo branch và bắt đầu triển khai Issue phụ thuộc. Push branch, mở PR, CI xanh hoặc chỉ đóng Issue thủ công không đủ.
+
+Quy tắc T2 này ưu tiên hơn gợi ý làm Model/form trước khi auth bàn giao ở [hướng dẫn cũ](<docs/team-handoff.md#L28>). Không sửa hợp đồng API, database hoặc kiến trúc để né phụ thuộc. C01 kiểm thử client bằng API mẫu và fetch mocks theo hợp đồng để không chờ A01/A02; không làm Auth/Login giả. B02/B03 và C02/C03 phối hợp phần model/controller chung khi tích hợp nhưng không tự thêm gate ngoài bảng.
+
+- Hiện chỉ **A01, B01, C01 Ready**; các branch trong bảng là tên dành cho người nhận **sau khi đủ điều kiện**, chưa được tạo trong lần lập kế hoạch này.
+- Khi hoàn thành một Issue, xác nhận checklist/test/PR merge/Closed, kiểm tra lại **mọi** tiên quyết của Issue kế tiếp rồi mới cập nhật checklist phụ thuộc và gỡ `blocked` thủ công.
+- Có quan hệ **Issue Dependencies gốc của GitHub** cùng các liên kết/checklist và label `blocked` (21 quan hệ tiên quyết). Quan hệ gốc không tự kiểm tra đủ bốn điều kiện hoặc khóa thao tác tạo branch; không thêm GitHub Actions quản lý phụ thuộc.
+- Mỗi Issue đã có 15 mục thống nhất: người nhận/reviewer, phạm vi/ngoài phạm vi, tài liệu, gate, checklist triển khai/kiểm thử, nghiệm thu, ảnh hưởng và quy trình Git/PR. Mỗi PR nghiệp vụ sau này dùng `Closes #<số-Issue>`, kết quả test, hai check CI xanh và review theo quy trình hiện tại.
+- Không chọn checkbox BB/checkpoint chỉ vì đã tạo Issue. T2-06 vẫn cần bằng chứng nhóm đã gửi link repository + `main` cho giảng viên; việc tổ chức này không thực hiện thay việc nộp.
+
+#### Sơ đồ phụ thuộc T2
+
+Mũi tên đi từ **tiên quyết → công việc chờ**; ALL01 yêu cầu đủ cả chín Issue cá nhân, không chỉ các nút cuối.
+
+```mermaid
+flowchart LR
+  A01["T2-A01 · #4 · Ready"] --> A02["T2-A02 · #5 · Blocked"]
+  C01["T2-C01 · #10 · Ready"] --> A02
+  A02 --> A03["T2-A03 · #6 · Blocked"]
+  A01 --> B02["T2-B02 · #8 · Blocked"]
+  C01 --> B02
+  A01 --> B03["T2-B03 · #9 · Blocked"]
+  B01["T2-B01 · #7 · Ready"] --> B03
+  C01 --> B03
+  A01 --> C02["T2-C02 · #11 · Blocked"]
+  C01 --> C02
+  A01 --> C03["T2-C03 · #12 · Blocked"]
+  C01 --> C03
+  A01 --> ALL["T2-ALL01 · #13 · Blocked"]
+  A02 --> ALL
+  A03 --> ALL
+  B01 --> ALL
+  B02 --> ALL
+  B03 --> ALL
+  C01 --> ALL
+  C02 --> ALL
+  C03 --> ALL
+```
 
 ### T4 — Cuối tuần 4, ngày tính theo kế hoạch 03/01/2027
 
