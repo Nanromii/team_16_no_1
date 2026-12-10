@@ -1,0 +1,101 @@
+# API client Vue dùng chung — T2-C01
+
+Client: [api.js](<../final-frontend/src/services/api.js>), native `fetch`, không thêm dependency. Dùng singleton mặc định để A/B/C chia sẻ CSRF token trong bộ nhớ. Không tạo wrapper riêng, không lưu token/cookie/mật khẩu vào localStorage hoặc log.
+
+## 1. Base URL, GET và query
+
+Mặc định `http://127.0.0.1:8000/app/controller`. Có thể đặt `VITE_API_BASE_URL` trong môi trường Vite hiện tại rồi khởi động lại/build lại; giá trị là URL đầy đủ, kết thúc ở `/app/controller`, không phải một endpoint. Local dùng frontend `http://127.0.0.1:5173` và backend cùng host `127.0.0.1`, không trộn `localhost`; không đổi CORS.
+
+```js
+import api, { ApiError } from './services/api.js' // Điều chỉnh đường dẫn theo component.
+
+const result = await api.get('announcement.php')
+// result giữ đủ success, code, message, data, errors.
+const { items, pagination } = result.data // Sample mặc định 5, client không tự đặt per_page.
+
+await api.get('devices.php', {
+  q: 'máy chiếu', page: 1, per_page: 10, available_flags: [1, 0],
+  loan_statuses: ['free', 'borrowed'],
+})
+// available_flags[]=1&available_flags[]=0; loan_statuses[]=free&loan_statuses[]=borrowed
+```
+
+Tên endpoint là tên tệp `.php`, không có `/` đầu, URL ngoài hoặc `?query` gắn sẵn. Truyền query bằng object riêng; giữ `snake_case`, dùng string/number hoặc array string/number; flag là `0`/`1`, không boolean. `null`/`undefined` được bỏ qua, chuỗi rỗng được giữ. GET không có body/CSRF và không tự mở session; module import không gọi mạng. Các endpoint ngoài announcement ở ví dụ chỉ là cách tích hợp **sau khi người phụ trách triển khai**, không phải endpoint đã chạy.
+
+## 2. JSON, FormData và xóa
+
+```js
+const input = { step: 'create', code: 'MC', name: 'Máy chiếu', max_hours: 8, description: '' }
+await api.post('device_types.php', input)
+await api.put('device_types.php', { ...input, step: 'update' }, { id: 21 })
+await api.delete('device_types.php', { id: 21 })
+
+const form = new FormData()
+form.set('step', 'create')
+form.set('name', name)
+form.set('building', building)
+form.set('description', description)
+form.set('avatar', selectedFile) // File do form của B giữ, không phải upload giả.
+await api.post('classrooms.php', form)
+form.set('step', 'update')
+await api.post('classrooms.php', form, { id: 21 }) // Multipart sửa vẫn POST, không PUT.
+```
+
+- JSON body phải là object; client đặt `Content-Type: application/json`, không tự đổi kiểu field.
+- FormData chỉ nhận ở POST; client không đặt `Content-Type` để browser tự tạo boundary. Không method override/PATCH.
+- Tất cả request gửi `credentials: 'include'`. DELETE không có body. POST không truyền body dùng `{}` (ví dụ logout).
+- Tạo trả envelope 201, cập nhật/đọc trả 200, xóa có thể trả 200 + `data: null`. Body rỗng/204 của nghiệp vụ là lỗi, không giả thành công; OPTIONS 204 do browser/PHP xử lý.
+
+## 3. Session/CSRF — A tích hợp
+
+`api.refreshSession()` gọi GET `session.php`, giữ `data.csrf_token` trong bộ nhớ và trả **nguyên envelope** để tầng gọi dùng `authenticated`, `role`, `account`. Cookie HttpOnly do browser quản lý; CSRF không phải token xác thực. Nếu chưa có token, request ghi đầu tiên tự đọc session trước; GET bình thường không làm việc này.
+
+Sau khi A có endpoint, luồng dùng trong phần login/logout của A:
+
+```js
+const session = await api.refreshSession() // Có thể chưa login: account/role null, vẫn có token.
+// Sau khi người dùng nhập form:
+await api.post('login.php', { login, password }) // Dùng token guest; login không phải trả token.
+const signedIn = await api.refreshSession() // Đọc token mới sau login thành công.
+// Khi người dùng yêu cầu logout:
+await api.post('logout.php') // Dùng token hiện tại.
+const signedOut = await api.refreshSession() // Đọc token guest mới sau logout thành công.
+```
+
+Đây là hướng dẫn, **không triển khai Auth/Login**. Tầng gọi phải `await refreshSession()` sau login/logout trước khi gửi thao tác ghi tiếp theo; không lấy token từ response login. Reload trang làm mất token trong bộ nhớ; lần ghi tiếp theo sẽ đọc session lại. Refresh thất bại không giữ token cũ và không cho request ghi đang chờ đi tiếp. Lỗi login không tự đọc lại session, logout hoặc retry.
+
+## 4. Lỗi cho UI
+
+```js
+try {
+  await api.post('device_types.php', input)
+} catch (error) {
+  if (!(error instanceof ApiError)) throw error // Sai cách gọi client: TypeError.
+  message.value = error.message
+  fieldErrors.value = error.errors // Luôn object; 422 dùng đúng tên field.
+  // error.status: HTTP thực tế (0 khi lỗi mạng); code/data giữ theo envelope hợp lệ.
+  // error.kind: 'http', 'network' hoặc 'response' (JSON rỗng/hỏng/sai contract).
+}
+```
+
+Client giữ message/field errors của HTTP 403/404/405/409/413/415/422/500 và các lỗi envelope hợp lệ khác. Tầng gọi phân biệt bằng status/field, **không so sánh câu thông báo để quyết định quyền**. Không tự logout mọi 403: đó có thể là sai quyền, phiên hết hiệu lực, CSRF hoặc sai thông tin login. Nếu cần xác minh phiên/token, tầng gọi chủ động `await api.refreshSession()`, dùng trạng thái session và lỗi theo contract; yêu cầu người dùng xác nhận lại thao tác ghi. Client **không retry** request ghi, không điều hướng hay thay đổi quyền.
+
+## 5. Kiểm thử và bàn giao
+
+Dùng Node **26.14.0** theo [môi trường](<development-setup.md>), từ thư mục frontend:
+
+```bash
+node --test tests/api.test.js
+npm ci --no-audit --no-fund
+npm run build
+```
+
+[Tests](<../final-frontend/tests/api.test.js>) dùng native Node test runner, fetch mock và [response fixtures](<../final-frontend/tests/fixtures/api.js>) guest/admin/user đúng public account theo [contract](<api-contract.md#L101-L139>). Dữ liệu fixture không được gắn vào UI, không phải auth/server giả. `createApiClient({ baseUrl, fetchImpl })` chỉ giúp test cô lập; ứng dụng dùng singleton mặc định.
+
+[Smoke announcement](<../final-frontend/tests/announcement.smoke.js>) chỉ GET, chạy với PHP local và DB seed 12 announcement có sẵn theo [thiết lập](<development-setup.md#L91-L113>):
+
+```bash
+node tests/announcement.smoke.js
+```
+
+Không gọi session trong smoke, không import lại/ghi DB, không đổi sample/default5 hoặc bỏ quyền để thử. Kết quả thực tế và checklist còn chờ người review ở [bằng chứng T2-C01](<checkpoints/t2-c01-api-client.md>). A review cách dùng/lifecycle/fixtures; B kiểm tra hướng dẫn JSON/FormData và phản hồi trên PR. Có tài liệu chưa đồng nghĩa A/B đã xác nhận tiếp nhận.

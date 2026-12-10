@@ -64,7 +64,7 @@ C chuẩn bị bộ nền chung theo ủy quyền của nhóm ngày 10/12/2026; 
 | Upload ảnh | **B** | Thống nhất nhu cầu avatar của A, thiết bị của B, mượn/trả của C; phạm vi BB chỉ 1 ảnh |
 | Lớp gọi JSON API phía Vue (`src/services/api.js`) | **C** | Thống nhất cách gọi/nhận lỗi cho cả nhóm trước khi tích hợp T2 |
 
-Chưa tạo auth/mail/upload/header/lớp API Vue. Chuẩn bị SQL/hợp đồng không đánh dấu hoàn thành bất kỳ chức năng No1 hoặc checkpoint nào.
+Chưa tạo auth/mail/upload/header. Lớp API Vue đang triển khai ở T2-C01, xem [hướng dẫn](<docs/api-client.md>) và [bằng chứng kiểm thử](<docs/checkpoints/t2-c01-api-client.md>); chưa nghiệm thu/merge. Chuẩn bị SQL/hợp đồng không đánh dấu hoàn thành bất kỳ chức năng No1 hoặc checkpoint nào.
 
 - [ ] **CH-01 — A/B/C**: thông tin và quyền truy cập đã có; phân công dùng chung đã chốt trong bàn giao, chờ nhóm tiếp nhận trên nhánh chung — **Đang thực hiện** — trước T2.
 - [ ] **CH-02 — A/B/C**: đã kiểm tra máy chuẩn bị/XAMPP và runtime portable đúng mốc; chờ xác nhận môi trường A/B, XAMPP PHP hiện tại chưa đủ mốc8.6 — **Đang thực hiện** — đầu tuần1.
@@ -124,7 +124,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 - [ ] **C-BB-05 — No17, T4 (2 điểm)**: mượn bằng trang/route Vue riêng nếu chưa chọn NC popup; chọn phòng, giờ kết thúc sau bắt đầu và không vượt giờ theo loại, ghi chú và 1 ảnh; transaction/khóa chống hai người cùng mượn — **Chưa bắt đầu**.
 - [ ] **C-BB-06 — No18, T4 (1 điểm)**: trả bằng trang/route Vue riêng nếu chưa chọn NC popup; chỉ trả lượt của mình chưa trả, ghi chú và 1 ảnh, chặn trả hộ/trả lặp — **Chưa bắt đầu**.
 - [ ] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: 4 thẻ thiết bị/đang mượn/quá hạn/lượt hôm nay và bảng tối đa 5 lượt quá hạn; ghép vào trang chủ do A phụ trách — **Chưa bắt đầu**.
-- [ ] **C-CH-01 — T2**: phụ trách lớp gọi API Vue nếu nhóm chốt phân công đề xuất; thống nhất với A/B theo JSON của bộ khung — **Chưa bắt đầu**.
+- [ ] **C-CH-01 — T2**: [T2-C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10), [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15), branch `feat/t2-c01-api-client`: đã có native-fetch client, 22 test contract đạt, smoke GET announcement giữ default5 đạt, build Node26.14.0 và PHP8.6.0 lint đạt; [hướng dẫn A/B](<docs/api-client.md>), [bằng chứng](<docs/checkpoints/t2-c01-api-client.md>); chờ review A, B tiếp nhận, CI/merge/Closed — **Đang thực hiện**.
 - [ ] **C-RV — T2/T4/T5**: review phần B; phối hợp B đối chiếu lịch sử và A đối chiếu tổng quan/quyền — **Chưa bắt đầu**.
 
 ### Nâng cao (4 điểm, T5 tùy chọn)
@@ -182,7 +182,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 - Labels: `T2`, `member-A`, `member-B`, `member-C`, `shared`, `blocked`, `priority: high`, `priority: normal`, `integration`.
 - Review chéo không đổi: **B review A, C review B, A review C**. ALL01 phối hợp cả ba, C điều phối PR tích hợp và A review PR của C. Không thay CI, bảo vệ `main` hoặc workflow thông báo; approval vẫn không bắt buộc.
 
-| Issue / công việc | Assignee | Branch dự kiến — chưa tạo | Dependencies — phải đủ bốn điều kiện | Trạng thái | Milestone |
+| Issue / công việc | Assignee | Branch — chỉ tạo sau gate | Dependencies — phải đủ bốn điều kiện | Trạng thái | Milestone |
 |---|---|---|---|---|---|
 | [T2-A01 · #4 — Auth, Session, CSRF và phân quyền](https://github.com/Nanromii/team_16_no_1/issues/4) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a01-auth-session` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
@@ -190,7 +190,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 | [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B02 · #8 — No2: Tìm kiếm và quản lý danh sách phòng học](https://github.com/Nanromii/team_16_no_1/issues/8) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b02-classroom-search` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B03 · #9 — No3: Đăng ký phòng học](https://github.com/Nanromii/team_16_no_1/issues/9) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b03-classroom-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [B01 #7](https://github.com/Nanromii/team_16_no_1/issues/7), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
-| [T2-C01 · #10 — API client Vue dùng chung](https://github.com/Nanromii/team_16_no_1/issues/10) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c01-api-client` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-C01 · #10 — API client Vue dùng chung](https://github.com/Nanromii/team_16_no_1/issues/10) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c01-api-client` — [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15) | Không | **In Progress** — [test/bàn giao](<docs/checkpoints/t2-c01-api-client.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C02 · #11 — No5: Tìm kiếm và quản lý danh sách loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/11) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c02-device-type-search` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C03 · #12 — No6: Đăng ký loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/12) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c03-device-type-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-ALL01 · #13 — Tích hợp, kiểm thử và nghiệm thu T2](https://github.com/Nanromii/team_16_no_1/issues/13) | [tuan-hoang-le](https://github.com/tuan-hoang-le), [Snowyn-856](https://github.com/Snowyn-856), [Nanromii](https://github.com/Nanromii) | `test/t2-integration` | Toàn bộ chín Issue: [#4](https://github.com/Nanromii/team_16_no_1/issues/4), [#5](https://github.com/Nanromii/team_16_no_1/issues/5), [#6](https://github.com/Nanromii/team_16_no_1/issues/6), [#7](https://github.com/Nanromii/team_16_no_1/issues/7), [#8](https://github.com/Nanromii/team_16_no_1/issues/8), [#9](https://github.com/Nanromii/team_16_no_1/issues/9), [#10](https://github.com/Nanromii/team_16_no_1/issues/10), [#11](https://github.com/Nanromii/team_16_no_1/issues/11), [#12](https://github.com/Nanromii/team_16_no_1/issues/12) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
@@ -199,7 +199,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 
 Quy tắc T2 này ưu tiên hơn gợi ý làm Model/form trước khi auth bàn giao ở [hướng dẫn cũ](<docs/team-handoff.md#L28>). Không sửa hợp đồng API, database hoặc kiến trúc để né phụ thuộc. C01 kiểm thử client bằng API mẫu và fetch mocks theo hợp đồng để không chờ A01/A02; không làm Auth/Login giả. B02/B03 và C02/C03 phối hợp phần model/controller chung khi tích hợp nhưng không tự thêm gate ngoài bảng.
 
-- Hiện chỉ **A01, B01, C01 Ready**; các branch trong bảng là tên dành cho người nhận **sau khi đủ điều kiện**, chưa được tạo trong lần lập kế hoạch này.
+- Lúc lập kế hoạch chỉ **A01, B01, C01 Ready**; không tạo branch nghiệp vụ trong lần tổ chức. C01 hiện **In Progress** sau khi xác nhận không có tiên quyết, đúng assignee/reviewer và đồng bộ `main`; các branch còn lại vẫn là tên dự kiến, không tự mở khóa Issue phụ thuộc.
 - Khi hoàn thành một Issue, xác nhận checklist/test/PR merge/Closed, kiểm tra lại **mọi** tiên quyết của Issue kế tiếp rồi mới cập nhật checklist phụ thuộc và gỡ `blocked` thủ công.
 - Có quan hệ **Issue Dependencies gốc của GitHub** cùng các liên kết/checklist và label `blocked` (21 quan hệ tiên quyết). Quan hệ gốc không tự kiểm tra đủ bốn điều kiện hoặc khóa thao tác tạo branch; không thêm GitHub Actions quản lý phụ thuộc.
 - Mỗi Issue đã có 15 mục thống nhất: người nhận/reviewer, phạm vi/ngoài phạm vi, tài liệu, gate, checklist triển khai/kiểm thử, nghiệm thu, ảnh hưởng và quy trình Git/PR. Mỗi PR nghiệp vụ sau này dùng `Closes #<số-Issue>`, kết quả test, hai check CI xanh và review theo quy trình hiện tại.
@@ -212,7 +212,7 @@ Mũi tên đi từ **tiên quyết → công việc chờ**; ALL01 yêu cầu đ
 ```mermaid
 flowchart LR
   A01["T2-A01 · #4 · Ready"] --> A02["T2-A02 · #5 · Blocked"]
-  C01["T2-C01 · #10 · Ready"] --> A02
+  C01["T2-C01 · #10 · In Progress"] --> A02
   A02 --> A03["T2-A03 · #6 · Blocked"]
   A01 --> B02["T2-B02 · #8 · Blocked"]
   C01 --> B02
