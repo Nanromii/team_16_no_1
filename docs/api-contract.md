@@ -1,0 +1,229 @@
+# Hợp đồng API dùng chung — No1
+
+## 1. Phạm vi và quy ước nền
+
+Đây là **hợp đồng để triển khai**, không phải danh sách API đã hoạt động. Hiện chỉ có [controller announcement gốc](<../final-api/app/controller/announcement.php>); các endpoint nghiệp vụ dưới đây **chưa được tạo**. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+
+Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
+
+### URL và phân lớp
+
+- Backend base local: `http://127.0.0.1:8000`.
+- API base: `/app/controller`; endpoint là tệp `.php`, không giả định rewrite/REST router.
+- Chi tiết bản ghi dùng query `?id=123`; tên query/body dùng `snake_case` khớp DB.
+- Tên tệp được chốt trong bảng endpoint; tên lớp PHP `XxxController`, `XxxModel`, Model nhận PDO và không đọc `$_GET`/gửi JSON; Controller kiểm tra method/input/quyền và gọi Model theo starter.
+- Không để browser truy cập trực tiếp Model/helper. Mỗi endpoint gọi `api_init()` trước output. Không HTML redirect trong JSON API: Vue xử lý chuyển trang theo HTTP status.
+- GET chỉ đọc, POST tạo/hành động, PUT cập nhật JSON, DELETE xóa. Multipart dùng POST riêng cho tạo/sửa vì PHP không tự điền `$_FILES` cho PUT. Không dùng PATCH hoặc `X-HTTP-Method-Override`; CORS starter không khai báo chúng.
+
+## 2. Kiểu dữ liệu và request
+
+| Loại | Quy định |
+|---|---|
+| JSON request | `Content-Type: application/json`; object, tối đa 1 MiB theo `read_json_body()` |
+| Multipart | `FormData`; browser tự đặt boundary, không tự set Content-Type; file gửi qua tên field quy định |
+| ID | Số nguyên dương; `id`, khóa ngoại không nhận float/boolean/array. Query/form là chuỗi decimal; JSON là integer |
+| Flag | JSON integer 0/1; query/form chuỗi `0`/`1`; status user là 0/1/2, không trộn boolean/nhãn tiếng Việt |
+| Chuỗi | UTF-8, trim text (không trim mật khẩu), đếm ký tự bằng `mb_*`, validate theo màn hình; không tự đổi chữ thường của code thành mã hợp lệ |
+| Ngày giờ | Chuỗi `YYYY-MM-DD HH:mm:ss`, thời gian địa phương UTC+7; Vue chuyển `datetime-local` sang định dạng này trước gửi; PHP parse nghiêm ngặt, không rollover ngày sai |
+| NULL | JSON null tương ứng SQL NULL; chưa trả không gửi chuỗi `Đang mượn` hoặc chuỗi ngày rỗng |
+| Audit/secret | Không nhận `created`, `updated`, `returned_date`, `user_id` người mượn từ client; không trả password/hash/activation_token/reset token trong API |
+
+JSON response chuẩn hóa ID/flag/count thành number, `is_mine`/`is_overdue`/authenticated thành boolean, ngày giờ thành string hoặc null; không trả số dưới dạng chuỗi do PDO vô tình fetch. Type public `{id,code,name,max_hours,description,device_count}`; `device_count` là số đếm chỉ đọc, không nhận từ client.
+
+Mỗi kết nối PDO nghiệp vụ đặt `SET time_zone = '+07:00'` trước query dùng ngày giờ. PHP timezone đã có trong `api_init()` nhưng không tự đặt timezone của SQL connection. Thêm lệnh trong Model/Controller phụ trách, **không viết lại starter DB**.
+
+Query tìm kiếm không có/bằng chuỗi rỗng nghĩa là không lọc. Các query chuẩn phải kiểm tra kiểu trước dùng; không interpolate cột/order/limit từ client. Tham số lọc không được hỗ trợ hoặc giá trị không thuộc allowlist trả 422, không âm thầm mở rộng quyền. Từ khóa `q` tối đa 100 ký tự, dùng `search_keyword()`; `%`, `_`, `!` được escape như Model mẫu để tìm ký tự literal. Không `SELECT *` cho bảng tài khoản.
+
+## 3. JSON response — giữ nguyên starter
+
+Tất cả response JSON có đúng lớp vỏ từ `json_response()`; `code` khớp HTTP, `errors` luôn object:
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "Đã tải danh sách.",
+  "data": {
+    "items": [],
+    "pagination": {"page": 1, "per_page": 10, "total": 0, "total_pages": 1}
+  },
+  "errors": {}
+}
+```
+
+```json
+{
+  "success": false,
+  "code": 422,
+  "message": "Vui lòng kiểm tra dữ liệu.",
+  "data": null,
+  "errors": {
+    "name": "Hãy nhập tên phòng học.",
+    "building": "Hãy chọn tòa nhà."
+  }
+}
+```
+
+- `data` chi tiết là object; tạo thành công trả 201 + bản ghi public; cập nhật trả 200 + bản ghi public; xóa/hành động không cần payload trả 200 + `data: null`.
+- Không chuyển xóa sang 204 vì client đang dùng JSON envelope. Chỉ **OPTIONS preflight** trả 204/body rỗng theo starter.
+- Thông báo nghiệp vụ/validate theo tiếng Việt của đề, lỗi hạ tầng starter có thể tiếng Anh. Vue dựa HTTP/`success`/tên field, không so sánh câu thông báo để quyết định quyền.
+- Không lộ SQL, stack trace hoặc đường dẫn máy trong response. Không ghi mật khẩu/token vào response/log. Dùng `ApiException` cho lỗi dự kiến; handler gốc ghi đầy đủ Throwable vào log server rồi trả 500 an toàn, vì vậy giữ log local ngoài Git và không đưa ảnh chụp/log thô chứa thông tin nhạy cảm vào hồ sơ công khai.
+
+| HTTP | Khi dùng |
+|---|---|
+| 200 / 201 | Đọc/cập nhật/hành động thành công / tạo bản ghi |
+| 400 | JSON sai cú pháp/không phải object, request không hợp lệ về cấu trúc |
+| 403 | Thiếu/sai session vai trò, user không hoạt động, CSRF sai; bám đặc tả user API trả 403 |
+| 404 | ID đúng kiểu nhưng không tồn tại/không được phép xem bản ghi đó |
+| 405 | Sai method, có `Allow` header từ `require_method()` |
+| 409 | Xung đột trạng thái: đang mượn, đã trả, bản ghi có lịch sử không được xóa, thao tác đã được người khác xử lý |
+| 410 | Link kích hoạt đã hết hạn; token không tồn tại/đã dùng trả 400 |
+| 413 / 415 | Request vượt trần / sai Content-Type |
+| 422 | Validate field/ID/phân trang, mã/email trùng, vượt giờ mượn |
+| 429 | Chặn gửi quên mật khẩu quá 5 lần/10 phút trong cùng phiên |
+| 500 | Lỗi bất ngờ; không hiện chi tiết |
+| 502 | Gửi email nghiệp vụ thất bại; rollback/dọn bản ghi theo đặc tả, trả thông báo công khai an toàn |
+
+Không dựa riêng `PDO::rowCount() === 0` để coi cập nhật không thay đổi giá trị là 404; đọc lại/kiểm tra tồn tại như Model mẫu. Với hành động cần thay trạng thái nguyên tử (trả/khóa/reset), rowCount là điều kiện cạnh tranh theo đề.
+
+## 4. Danh sách, lọc và phân trang
+
+- No1 mặc định `page=1`, **`per_page=10`**, chỉ cho **10 hoặc 20**.
+- Starter `pagination_params()` mặc định **5**, tối đa **100**; giữ nguyên để API mẫu không đổi hành vi. Controller No1 cần đặt default 10 và kiểm tra allowlist trước/sau khi gọi helper. Không chỉ sửa giao diện trong khi backend vẫn trả 5.
+- `page` nguyên dương <= 1,000,000 theo helper. `offset=(page-1)*per_page`; bind LIMIT/OFFSET bằng `PDO::PARAM_INT`.
+- `total` đếm đúng bộ lọc trước LIMIT; `total_pages=max(1, ceil(total/per_page))`; trang vượt cuối trả `items: []`, giữ số trang yêu cầu để Vue chủ động quay về trang hợp lệ.
+- Tìm/lọc/đổi số dòng reset Vue về page 1. STT=`offset+index+1`.
+- Mặc định `id DESC`; quản lý user `created DESC, id DESC`; API mẫu `created_at DESC, id DESC` (không đổi).
+- Bộ lọc nhiều lựa chọn: query PHP array, ví dụ `available_flags[]=1&available_flags[]=0`, `loan_statuses[]=free&loan_statuses[]=borrowed`. Không có/chọn cả hai = tất cả; từng phần tử kiểm tra allowlist và loại trùng. Không lấy query chuỗi đơn giả làm array.
+
+Ví dụ danh sách phòng: `GET /app/controller/classrooms.php?building=A5&q=phong&page=1&per_page=10`.
+
+## 5. Session, quyền và CSRF — A triển khai sau
+
+Không JWT/localStorage token hoặc cơ chế đăng nhập giả để B/C vượt kiểm tra quyền.
+
+1. Đăng nhập dùng `login` (email user/login_id admin) và `password`; tìm user trước, không fallback admin nếu email user có nhưng sai mật khẩu. Chỉ user status 1/admin actived_flag 1 được vào đúng vai trò.
+2. Session riêng `$_SESSION['admin']` và `$_SESSION['user']` theo đề. Login thành công regenerate ID; xóa session vai trò còn lại khi chuyển người/role để không giữ hai quyền vô ý. User mỗi request đọc status DB, sai thì hủy session.
+3. Cookie PHP session `HttpOnly`, `SameSite=Lax`, strict mode; `Secure` bật khi HTTPS, không bật trên local HTTP khiến browser không gửi cookie. Vue dùng `credentials: 'include'`; không trộn `localhost` và `127.0.0.1` giữa hai dịch vụ.
+4. `GET session.php` mở phiên và trả `data: {"authenticated": false, "role": null, "account": null, "csrf_token": "..."}` khi chưa đăng nhập; sau login là true + role/account public. Chỉ endpoint này trả CSRF token (không phải token xác thực), `Cache-Control: no-store` theo starter.
+5. Tất cả POST/PUT/DELETE nghiệp vụ (kể cả login/register/quên mật khẩu) gửi header **`X-CSRF-Token`** khớp token session qua `hash_equals()`. Token được tạo bằng `random_bytes()` phía server, không ghi Git/log; đổi token khi login/logout, Vue đọc lại session. OPTIONS không đòi session/CSRF.
+6. 403 không có nghĩa mọi lỗi phải logout: Vue đọc trạng thái session nếu cần; lỗi CSRF cần làm mới session token, không retry mù các request ghi.
+7. Admin endpoint không nhận session user và ngược lại. `my_profile`, borrow/return lấy chủ thể từ session; ID ngoài quyền trả 404 khi cần tránh lộ dữ liệu.
+
+Đăng nhập sai tài khoản/mật khẩu trả **403**, message chung “Tài khoản hoặc mật khẩu không đúng.”, `errors.login` cùng thông báo; user đúng mật khẩu nhưng chưa kích hoạt/bị khóa trả 403 với thông báo trạng thái theo đề. Thiếu/độ dài field sai trả 422 tại `errors.login`/`errors.password`. Không trả tên bảng, mật khẩu hoặc hash; Vue không coi mọi lỗi 403 của form login là yêu cầu retry/logout vòng lặp.
+
+Hợp đồng bcrypt admin của nhóm ở [quyết định DB](<../database/README.md#L71-L80>); không phải đã có auth. Không dùng API mẫu announcement không có auth làm endpoint nghiệp vụ.
+
+## 6. Danh mục endpoint bắt buộc
+
+Tất cả đường dẫn dưới đây tương đối với `/app/controller/`. **Ngoại trừ announcement, chúng chưa tồn tại.** Cột “trả về” là shape `data` bên trong envelope. Tạo file theo chức năng, không thêm router/framework.
+
+### A — Tài khoản và quyền
+
+| Endpoint / method | Quyền | Input | Trả về / mốc |
+|---|---|---|---|
+| `session.php` GET | Public | Không | authenticated, role, account, csrf_token; T2 |
+| `login.php` POST JSON | Public + CSRF | login, password | role, account; regenerate session; T2 |
+| `logout.php` POST JSON | Đã đăng nhập + CSRF | `{}` | null; xóa phiên, T2 |
+| `forgot_password.php` POST JSON | Public + CSRF | email | null; cùng message dù email không có/khóa/chưa kích hoạt; chỉ ghi cờ, không gửi mail; T4 |
+| `users.php` GET | Admin | id hoặc q, status, reset_requested, page, per_page | chi tiết public hoặc items/pagination; T4 |
+| `users.php?id=…` DELETE | Admin + CSRF | Không | null; RESTRICT lịch sử, T4 |
+| `user_status.php` POST JSON | Admin + CSRF | id, status (1 hoặc 2) | user public; chỉ đổi 1↔2, không kích hoạt status0; T4 |
+| `user_reset_password.php` POST JSON | Admin + CSRF | id | null; chỉ cờ reset1; gửi mail thật, commit/rollback đúng đề; không trả mật khẩu mới; T4 |
+| `register.php` POST multipart | Public + CSRF | step=validate hoặc create; email,password,password_confirmation,name,introduction, avatar tùy chọn | validate: `{ "valid": true }`; create: 201 + email/status0; T4 |
+| `activate.php` GET | Public, ngoại lệ ghi từ link email | token 64 hex, một lần/hạn24h | `{ "activated": true }` hoặc lỗi 400/410 an toàn; T4 |
+| `my_profile.php` GET | User hoạt động | Không có id | email,name,avatar,introduction; T5 |
+| `my_profile.php` POST multipart | User + CSRF | name,introduction,avatar tùy chọn | profile public; giữ ảnh cũ khi bỏ trống; T5 |
+| `change_password.php` POST JSON | User + CSRF | current_password,password,password_confirmation | null; regenerate session; T5 |
+
+Account public: admin `{id,login_id,role,logged_in_at}`; user `{id,email,name,avatar,role,logged_in_at}`. `logged_in_at` là thời điểm login phiên hiện tại do A lưu trong session (UTC+7), không thay bằng thời gian mỗi request. Profile/admin user detail không có password/token; danh sách admin user có `id,email,name,avatar,status,reset_requested,created`. Có thể có các quyền thao tác được tính từ DB nhưng không trả bí mật hoặc lấy quyền từ body.
+
+Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...` làm trang hiển thị; Vue gọi GET `activate.php?token=...`. Đường dẫn email localhost trong đặc tả là minh họa; thống nhất base theo môi trường. Không ghi token vào log. Đây là ngoại lệ GET thay đổi trạng thái theo luồng link đề bài, không dùng GET cho khóa/xóa/reset/mượn/trả.
+
+### B — Phòng học, thiết bị, lịch sử
+
+| Endpoint / method | Quyền | Input | Trả về / mốc |
+|---|---|---|---|
+| `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; T2 |
+| `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; T2 |
+| `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | valid hoặc phòng sau update; T4 |
+| `classrooms.php?id=…` DELETE | Admin + CSRF | Không | null; không xóa có lịch sử; T2 |
+| `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4 |
+| `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 |
+| `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update, các field như tạo, image tùy chọn | valid hoặc thiết bị; giữ ảnh cũ, chỉ đang rảnh; T4 |
+| `devices.php?id=…` DELETE | Admin + CSRF | Không | null; chỉ đang rảnh và không có lịch sử; T4 |
+| `history.php` GET | Admin | id hoặc device_q,borrower_q,overdue,page,per_page | lượt hoặc items/pagination; T4 |
+
+Phòng public: `{id,name,building,description,avatar}`. Thiết bị admin: `{id,code,device_type_id,device_type:{id,code,name,max_hours},name,description,available_flag,loan_status,image}`; image object `{id,file_name,sort_order}` hoặc null, không có path máy. `loan_status` là `free`/`borrowed` suy từ lượt chưa trả, không phải cột trạng thái lưu thêm.
+
+History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`. Ảnh lúc trả null nếu chưa trả. Overdue chỉ 0/1 query; 1 = chưa trả và end<NOW(); bộ lọc này phục vụ link từ tổng quan, không mở thêm chức năng báo cáo.
+
+### C — Loại thiết bị, danh mục cho user, mượn–trả và tổng quan
+
+| Endpoint / method | Quyền | Input | Trả về / mốc |
+|---|---|---|---|
+| `device_types.php` GET | Admin | id hoặc q,page,per_page | loại hoặc items/pagination; T2 |
+| `device_types.php` POST JSON | Admin + CSRF | step=validate/create,code,name,max_hours,description | valid hoặc 201 + loại; T2 |
+| `device_types.php?id=…` PUT JSON | Admin + CSRF | step=validate/update,các field như tạo | valid hoặc loại; khóa mã khi đã có thiết bị; T4 |
+| `device_types.php?id=…` DELETE | Admin + CSRF | Không | null; chặn khi có thiết bị; T2 |
+| `device_type_options.php` GET | Admin | Không | `{items:[{id,code,name,max_hours}]}` không phân trang, chỉ data dropdown; T2/T4 |
+| `user_devices.php` GET | User hoạt động | id hoặc q,loan_statuses[],mine,page,per_page | thiết bị public user hoặc items/pagination; T4 |
+| `borrow_options.php` GET | User hoạt động | device_id | device + max_hours + `{items:classrooms[]}` cho form, user public từ session; T4 |
+| `borrow.php` POST multipart | User + CSRF | device_id,classroom_id,start_transaction_plan,end_transaction_plan,borrow_note,image | 201 + lượt public của chính mình; T4 |
+| `return.php` GET | User hoạt động | transaction_id | chi tiết chính lượt chưa trả của mình; T4 |
+| `return.php` POST multipart | User + CSRF | transaction_id,return_note,image | lượt của mình với returned_date server; T4 |
+| `dashboard.php` GET | Admin | Không | summary + overdue_items tối đa5; T5 |
+
+`borrow_options.php` có shape chính xác `{device:{id,code,name,description,image,device_type:{id,code,name,max_hours}},user:{id,name},classrooms:{items:[{id,name,building}]}}`; user lấy từ session, classrooms không có avatar/mô tả hay quyền quản trị. Response borrow POST và return GET/POST dùng shape chính xác `{id,device:{id,code,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`; không có user khác, bản thân người mượn được xác định từ session. `borrow_image`/`return_image` dùng `{id,file_name,sort_order}` hoặc null. Không trả cột generated/audit không cần thiết.
+
+`device_type_options.php` do C bảo trì, B dùng thay vì tự tạo API loại trùng; `borrow_options.php` cung cấp phòng cho user với dữ liệu tối thiểu, **không mở quyền truy cập API quản trị phòng học**. Dropdown options là endpoint chỉ đọc riêng, không dùng per_page=1000 để vượt quy ước danh sách.
+
+Thiết bị user không trả thông tin người khác đang mượn: `{id,code,name,description,device_type:{id,code,name,max_hours},image,loan_status,is_mine,current_transaction_id}`. `current_transaction_id` chỉ có giá trị với lượt của chính user, ngược lại null. `available_flag=1` luôn được áp dụng phía server; không cho user chọn flag để xem đồ hỏng.
+
+Dashboard: `{summary:{devices_total,devices_available,devices_broken,open_loans,overdue_loans,loans_today},overdue_items:[…]}`; item quá hạn dùng thông tin history cần thiết + `overdue_seconds`. “Hôm nay” = `transactions.created` trong khoảng [00:00 hôm nay,00:00 ngày mai) UTC+7; quá hạn lâu nhất trước (end ASC,id ASC). Không biểu đồ/Chart.js, không cron.
+
+## 7. Validate và luồng xác nhận
+
+Các endpoint tạo/sửa phòng, loại, thiết bị, đăng ký user dùng field **step** rõ ràng:
+
+- `validate`: server kiểm tra nhưng **không INSERT/UPDATE/gửi email/lưu tệp vĩnh viễn**; trả `{valid:true}`. Vue giữ input/File trong bộ nhớ, chuyển sang màn hình xác nhận.
+- `create`/`update`: Vue gửi lại toàn bộ input và File đã chọn; server **validate lại** cả format/quyền/trùng/ràng buộc cạnh tranh trước lưu. Không tin kết quả validate trước đó là quyền bỏ qua kiểm tra.
+- Bỏ step hoặc step sai trả 422; tạo không nhận id; cập nhật yêu cầu id dương. Bấm “Sửa lại” giữ dữ liệu, mật khẩu che khi hiển thị, không trả plaintext password trong validate response hay lưu password vào browser storage.
+- File input không thể tự điền lại sau reload: Vue giữ đối tượng File khi chuyển bước, nếu mất thì yêu cầu chọn lại. Không tạo cơ chế temp-upload/token riêng trong bộ nền.
+- **Ngoại lệ email trùng khi đăng ký:** bản ghi status0 và `created < NOW() - INTERVAL 1 DAY` được đăng ký lại bằng cùng email, kể cả chưa làm cron NC. Bước validate chỉ đọc/xác nhận đủ điều kiện, không xóa dữ liệu; bước create kiểm tra lại nguyên tử rồi thay bản ghi cũ theo đề, dọn avatar cũ sau khi dữ liệu thay thế được xử lý an toàn. Email status1/2 hoặc status0 chưa quá24h vẫn trả422. Không xóa user vừa được kích hoạt trong lúc xử lý; không biến việc đăng ký lại thành tính năng NC.
+
+| Nhóm | Rule chính cần giữ |
+|---|---|
+| Phòng | name1–100, building A5/T3/T4/T5, description1–1000; avatar khi tạo bắt buộc, sửa bỏ trống giữ cũ |
+| Loại | code regex `^[A-Z]{2}$`, name1–50 unique, max_hours integer1–168, description<=500 tùy chọn |
+| Thiết bị | code regex `^[A-Z0-9]{6}$`, unique, tiền tố khớp loại; name1–100, description1–1000, available_flag0/1; một ảnh BB |
+| Đăng ký | email<=100 valid/unique; password8–32 có chữ+số và confirmation khớp; name1–50; introduction<=1000; avatar tùy chọn |
+| Hồ sơ | Không đổi email/id; name1–50,introduction<=1000; avatar tùy chọn; đổi password khác cũ, kiểm tra mật khẩu cũ |
+| Mượn | phòng/thiết bị tồn tại; user từ session; end>start và duration<=max_hours×3600; borrow_note<=1000; một ảnh bắt buộc |
+| Trả | chỉ lượt của mình chưa trả; return_note<=1000; ảnh bắt buộc; không nhận device/user/returned_date tùy ý để sửa lịch sử |
+
+Text tùy chọn khi không có thì chuẩn hóa: description loại/introduction/borrow_note/return_note thành chuỗi rỗng khi ghi tương ứng (return_note vẫn SQL NULL khi chưa trả); không bỏ cột TEXT NOT NULL khỏi INSERT. `mine`, `reset_requested`, `overdue` là flag 0/1, bỏ trống/0 không lọc, 1 áp dụng bộ lọc. `status` quản lý user chỉ nhận 0/1/2. Login: `login` tối thiểu4, password tối thiểu6 theo màn hình; không áp rule đăng ký8–32 lên login tài khoản cũ.
+
+BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho user/phòng. Field errors cùng tên field; ảnh lỗi nằm `errors.image`/`errors.avatar`.
+
+- Avatar/thiết bị: jpg,jpeg,png,gif, tối đa 2 MiB mỗi ảnh.
+- Mượn/trả: jpg,jpeg,png, tối đa 5 MiB, không nhận gif.
+- Kiểm tra upload error, extension + MIME thật bằng fileinfo, không tin filename/content-type client. Sinh tên mới, không nhận đường dẫn/path traversal; DB chỉ tên file. Không cho thực thi script trong thư mục upload khi cấu hình server sau này.
+- B phụ trách upload chung, A/C sử dụng; bộ nền chỉ có fixture PNG, **không có upload helper**.
+
+## 8. Điều kiện transaction và tích hợp
+
+Đây là nghĩa vụ người làm endpoint, chưa phải mã đã có:
+
+- C mượn: beginTransaction → khóa device `FOR UPDATE` → kiểm tra khả dụng/chưa có lượt mở/giới hạn thời gian → INSERT lượt + ảnh → commit; lỗi dọn file/rollback. UNIQUE generated là lớp bảo vệ thêm, không thay transaction.
+- C trả: UPDATE có `id`, `user_id` session và `returned_date IS NULL`, chỉ một dòng thành công; ảnh lỗi rollback/dọn file. Không trả hộ hoặc trả lặp.
+- B sửa/xóa thiết bị phải khóa/kiểm tra lại cùng device trong transaction để không chạy song song với mượn. Kiểm tra lịch sử trước xóa; FK là lớp chặn cuối, đổi lỗi sang 409/422 phù hợp.
+- B tạo/chuyển loại thiết bị và C sửa mã loại phải khóa cùng hàng `device_types ... FOR UPDATE`, rồi đọc lại tiền tố/kiểm tra có thiết bị trước ghi. Khi đổi từ loại này sang loại khác, khóa các id loại theo thứ tự tăng dần trước khóa device; không lấy mã cũ từ request/cache làm bằng chứng. C không đổi mã loại có thiết bị, kể cả kiểm tra ban đầu rỗng nhưng request khác vừa thêm thiết bị. Tránh tiền tố sai do hai thành viên dùng hai cơ chế khóa khác nhau.
+- A khóa/reset/register/email theo đúng điều kiện và rollback của đề. Quên mật khẩu không gửi email ngay; reset chỉ admin xác nhận. Không gửi mail thật với địa chỉ seed `.invalid`.
+- T2 A cung cấp auth/header/session sớm, B phòng học, C loại + API options; B/C không thêm đăng nhập giả hay bỏ auth để ghép nhanh.
+
+## 9. Phần không triển khai trong bộ nền
+
+Chưa tạo endpoint trong bảng, `auth.php`, `mail.php`, upload helper, header/menu/router Vue, `src/services/api.js`, hoặc giao diện chức năng. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
+
+Người nhận việc có thể dựa hợp đồng này để viết phần mình; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.

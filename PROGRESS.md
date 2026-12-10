@@ -2,13 +2,13 @@
 
 ## 1. Tổng quan và nguồn yêu cầu
 
-- **Nhóm 16**, gồm 3 thành viên: **A — Hoàng Lê Tuấn**, **B — Vũ Thu Hằng**, **C — Vũ Quang Nam**. Họ tên, MSSV và thông tin email/GitHub đã cung cấp được ghi ở bảng phân công; còn thiếu username GitHub của A/B và email của C.
-- Repository: [**Nanromii/team_16_no_1**](https://github.com/Nanromii/team_16_no_1), chủ sở hữu **Nanromii**, nhánh chính **`main`**. Đã tạo ở chế độ **private** theo phạm vi bàn giao ban đầu; cần cấp quyền cho thành viên/giảng viên trước khi họ truy cập.
+- **Nhóm 16**, gồm **A — Hoàng Lê Tuấn (`tuan-hoang-le`)**, **B — Vũ Thu Hằng (`Snowyn-856`)**, **C — Vũ Quang Nam (`Nanromii`)**. Danh tính và liên hệ đã có trong [README](<README.md#L5-L11>).
+- Repository: [**Nanromii/team_16_no_1**](https://github.com/Nanromii/team_16_no_1), chủ sở hữu **Nanromii**, nhánh chính **`main`**, hiện public. A/B đã chấp nhận lời mời quyền write; CI/bảo vệ main/thông báo review đã cấu hình.
 - Nhận đề: **tối 06/12/2026**. Thực hiện trong **5 tuần**, từ **07/12/2026 đến hết Chủ nhật 10/01/2027**. Nhóm chọn cuối tuần ngay trước ngày thi làm mốc nộp cuối T5.
 - Thi vấn đáp: **14/01/2027** theo thông tin nhóm cung cấp; giờ và phòng thi cụ thể theo thông báo giảng viên.
 - Mục tiêu nghiệp vụ: admin quản lý phòng học, loại thiết bị, thiết bị, user và lịch sử; user là giáo viên tự đăng ký, tìm thiết bị khả dụng, mượn và trả thiết bị.
-- Công nghệ theo yêu cầu: PHP **8.6.0** / Model–Controller, Vue **3.5.47** / Vite, Node.js **26.14.0 LTS**, MySQL / PDO, JSON API, Git. Đã đối chiếu nguồn chính thức có đủ ba phiên bản mốc; việc cài đặt môi trường của từng thành viên vẫn chưa được xác nhận. Xem kết quả trong [README](<README.md>); không tự thay phiên bản để vượt vướng mắc môi trường.
-- Tài liệu này là **kế hoạch**, không phải xác nhận chức năng đã có. Bộ khung ban đầu không chứa thiết kế DB, SQL, dữ liệu mẫu hay nghiệp vụ mới.
+- Công nghệ: PHP thuần **8.6.0** / Model–Controller, Vue **3.5.47** / Vite, Node.js **26.14.0 LTS**, MySQL-compatible / PDO. Máy chuẩn bị dùng XAMPP PHP8.2.12/MariaDB10.4.32 và runtime đúng mốc portable riêng; không tự thay mốc yêu cầu. A/B vẫn cần xác nhận môi trường máy mình.
+- Bộ nền hiện có [SQL/dữ liệu mẫu](<database/README.md>), [hợp đồng API](<docs/api-contract.md>), [hướng dẫn bàn giao](<docs/team-handoff.md>) và [kết quả kiểm tra](<docs/checkpoints/shared-foundation-check.md>). Đây không phải xác nhận chức năng nghiệp vụ đã có; các checkbox chức năng/checkpoint vẫn chỉ cập nhật sau kiểm thử và ghép nhánh chung.
 
 ### Thứ tự đối chiếu
 
@@ -38,36 +38,36 @@ Nếu đặc tả/HTML minh họa nhiều ảnh, popup hoặc CSV nhưng bảng 
 
 | Thành viên | Họ tên / MSSV / Email / GitHub | Mảng phụ trách trọn luồng | Điểm BB | Điểm NC | Review chéo | Trạng thái nghiệp vụ |
 |---|---|---|---:|---:|---|---|
-| **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>GitHub email: `hoangletuan031004@gmail.com`<br>Username GitHub: chưa cung cấp | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | Chưa bắt đầu |
-| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>Username GitHub: chưa cung cấp | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Chưa bắt đầu |
-| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: chưa cung cấp | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | Chưa bắt đầu |
+| **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | Chưa bắt đầu |
+| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Chưa bắt đầu |
+| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | Chưa bắt đầu |
 | **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | Chưa bắt đầu |
 
 Thông tin thành viên được điền theo nội dung nhóm cung cấp ngày **07/12/2026**; email không thay thế username GitHub. Giữ nguyên ký hiệu A/B/C trong mã việc, điểm khối lượng và review chéo; việc điền thông tin không đánh dấu hoàn thành nghiệp vụ.
 
 Điểm là **điểm khối lượng theo tài liệu**, tổng 35; không phải phần trăm tiến độ hoặc cam kết điểm thi. No1 của A có tổng 3 điểm BB cho cả Login + Home + quên mật khẩu, được tách checklist T2/T4 dưới đây để theo dõi, không tính điểm hai lần.
 
-### Việc chung và phụ thuộc — chỉ phân công, chưa triển khai
+### Việc chung và phụ thuộc
 
-Mỗi thành viên làm DB/PHP/Vue cho mảng của mình. Phân công **đề xuất nội bộ** cho các phần dùng chung chưa được giảng viên gán người cụ thể:
+C chuẩn bị bộ nền chung theo ủy quyền của nhóm ngày 10/12/2026; A/B vẫn chịu trách nhiệm trọn luồng DB/PHP/Vue cho mảng mình. Chủ sở hữu phần dùng chung được chốt trong [bàn giao](<docs/team-handoff.md>); các helper nghiệp vụ chưa được triển khai:
 
 | Phần dùng chung cần làm sau | Người phụ trách đề xuất | Phụ thuộc / thời điểm |
 |---|---|---|
-| SQL chung và dữ liệu mẫu của từng mảng | A/B/C cùng thống nhất, mỗi người chuẩn bị mảng mình | 1–2 buổi đầu; phải có bản dùng được ở T2 |
-| Loại thiết bị mẫu và giới hạn giờ mượn | **C** (theo tài liệu) | C cung cấp cấu trúc/dữ liệu loại trong 1–2 buổi đầu để B/C không chờ nhau; chưa cần hoàn tất màn hình |
+| SQL chung và dữ liệu mẫu của từng mảng | **C** chuẩn bị nền, A/B kiểm tra phần mình | Đã có schema/seed/verify; chờ bàn giao nhánh chung và A/B chạy thử |
+| Loại thiết bị mẫu và giới hạn giờ mượn | **C** | Đã có 21 loại/max_hours trong SQL; chưa hoàn tất màn hình |
 | Kiểm tra quyền admin/user (`auth.php`) | **A** | Có ở T2 để B/C tích hợp; không viết lại phần chung giảng viên đã có |
 | Gửi email thật (`mail.php`) | **A** (theo tài liệu) | T4; batch nhắc trả của C chỉ dùng nếu chọn NC T5 |
 | Header Vue: avatar, menu con, logout / hồ sơ | **A** | T2: khung theo quyền; T5: ghép hồ sơ; C gắn tổng quan vào trang chủ admin |
 | Upload ảnh | **B** | Thống nhất nhu cầu avatar của A, thiết bị của B, mượn/trả của C; phạm vi BB chỉ 1 ảnh |
 | Lớp gọi JSON API phía Vue (`src/services/api.js`) | **C** | Thống nhất cách gọi/nhận lỗi cho cả nhóm trước khi tích hợp T2 |
 
-Chỉ tên và trách nhiệm được ghi nhận ở đây; chưa tạo các tệp nghiệp vụ dùng chung nêu trên.
+Chưa tạo auth/mail/upload/header/lớp API Vue. Chuẩn bị SQL/hợp đồng không đánh dấu hoàn thành bất kỳ chức năng No1 hoặc checkpoint nào.
 
-- [ ] **CH-01 — A/B/C**: xác nhận thông tin nhóm 16 và phân công dùng chung; bổ sung username GitHub của A/B, email C nếu cần; chủ sở hữu cấp quyền đúng tài khoản để nhóm truy cập repository private — **Chưa bắt đầu** — trước T2.
-- [ ] **CH-02 — A/B/C**: cài và xác minh đúng các phiên bản mốc trên máy từng thành viên; nếu gặp vấn đề cài đặt thì báo giảng viên trước khi chọn phiên bản khác — **Chưa bắt đầu** — đầu tuần 1.
-- [ ] **CH-03 — A/B/C**: thống nhất SQL và dữ liệu mẫu cho các mảng, để mỗi người kiểm thử độc lập — **Chưa bắt đầu** — 1–2 buổi đầu, nộp T2.
-- [ ] **CH-04 — C**: bàn giao cấu trúc/dữ liệu mẫu loại thiết bị và giới hạn giờ cho B/C — **Chưa bắt đầu** — 1–2 buổi đầu.
-- [ ] **CH-05 — A/B/C**: thống nhất đường dẫn API, định dạng JSON theo bộ khung, cách tích hợp Vue và chủ sở hữu từng tệp dùng chung — **Chưa bắt đầu** — trước tích hợp T2.
+- [ ] **CH-01 — A/B/C**: thông tin và quyền truy cập đã có; phân công dùng chung đã chốt trong bàn giao, chờ nhóm tiếp nhận trên nhánh chung — **Đang thực hiện** — trước T2.
+- [ ] **CH-02 — A/B/C**: đã kiểm tra máy chuẩn bị/XAMPP và runtime portable đúng mốc; chờ xác nhận môi trường A/B, XAMPP PHP hiện tại chưa đủ mốc8.6 — **Đang thực hiện** — đầu tuần1.
+- [ ] **CH-03 — A/B/C**: schema/seed/fixture/kiểm thử SQL đã có; chờ ghép nhánh chung và A/B import/xác nhận — **Đang thực hiện** — nộp T2.
+- [ ] **CH-04 — C**: đã chuẩn bị loại thiết bị/max_hours; chờ bàn giao qua nhánh chung — **Đang thực hiện** — đầu tuần1.
+- [ ] **CH-05 — A/B/C**: đã có hợp đồng endpoint/JSON/lỗi/phân trang và chủ sở hữu; helper chưa triển khai, chờ nhóm tiếp nhận — **Đang thực hiện** — trước tích hợp T2.
 - [ ] **CH-06 — A/B/C**: tạo và cập nhật hồ sơ bàn giao trong thư mục `docs/`, SQL trong `database/` khi thực hiện nghiệp vụ ở các giai đoạn sau — **Chưa bắt đầu** — T2/T4/T5.
 
 ## 4. Checklist A — Hoàng Lê Tuấn — Tài khoản & phân quyền
@@ -169,7 +169,7 @@ Popup xem ảnh lớn được nêu là NC trong quy tắc chung, không có đi
 - [ ] **T2-03**: nộp mã nguồn PHP + Vue của các chức năng T2, giữ nguyên phần chung giảng viên, kèm hướng dẫn chạy — **Chưa bắt đầu**.
 - [ ] **T2-04**: nộp SQL + dữ liệu mẫu đủ chạy độc lập các chức năng T2 — **Chưa bắt đầu**.
 - [ ] **T2-05**: nộp bảng phân công A/B/C có danh tính, cập nhật checklist theo kết quả thực tế và demo — **Chưa bắt đầu**.
-- [ ] **T2-06**: gửi [**link repository**](https://github.com/Nanromii/team_16_no_1) và nhánh chính **`main`** cho giảng viên; bảo đảm giảng viên có quyền truy cập repo private và lưu bằng chứng đã gửi — **Chưa bắt đầu**. Việc tạo repo không đồng nghĩa đã nộp checkpoint.
+- [ ] **T2-06**: gửi [**link repository**](https://github.com/Nanromii/team_16_no_1) và nhánh chính **`main`** cho giảng viên; bảo đảm giảng viên mở được repository public và đúng nhánh và lưu bằng chứng đã gửi — **Chưa bắt đầu**. Việc tạo repo không đồng nghĩa đã nộp checkpoint.
 
 ### T4 — Cuối tuần 4, ngày tính theo kế hoạch 03/01/2027
 
@@ -209,8 +209,8 @@ Các dòng bên dưới là kế hoạch kiểm thử, chưa thực hiện trong
 
 | Vấn đề cần theo dõi | Người xử lý | Hướng xử lý / bằng chứng | Trạng thái |
 |---|---|---|---|
-| Cài đặt môi trường trên máy của từng thành viên | A/B/C | Các phiên bản mốc đã có trên nguồn chính thức; xem [README](<README.md>), cài đúng phiên bản và xác minh PHP/PDO/MySQL; không tự hạ/nâng phiên bản | Chưa bắt đầu |
+| Cài đặt môi trường trên máy của từng thành viên | A/B/C | Máy chuẩn bị đã test XAMPP/portable; xem [kết quả](<docs/checkpoints/shared-foundation-check.md>), chờ A/B xác minh đúng mốc trên máy mình | Đang thực hiện |
 | Hạn nộp checkpoint chính thức và giờ chốt nộp | A/B/C | Nhóm chọn T5 vào Chủ nhật 10/01/2027 trước ngày thi 14/01/2027; T2/T4 theo lịch tuần; chờ thông báo giảng viên nếu có điều chỉnh hoặc giờ nộp cụ thể | Chưa bắt đầu |
-| Thông tin GitHub và quyền truy cập repo | A/B/C | Repository [Nanromii/team_16_no_1](https://github.com/Nanromii/team_16_no_1) đã được tạo ở chế độ private; bổ sung username GitHub A/B, email C nếu cần và cấp quyền cho thành viên/giảng viên trước T2 | Chưa bắt đầu |
+| Bàn giao bộ nền và xác nhận máy thành viên | A/B/C | Repository public, A/B đã có write; nhận bộ nền/SQL/hợp đồng qua PR và xác nhận chạy trên máy mình | Đang thực hiện |
 
 Khi phát sinh lỗi, thêm dòng có mã việc liên quan, bước tái hiện, chủ sở hữu, mốc xử lý và link PR. Không đổi checkbox thành hoàn thành khi chỉ mới tạo nhánh hoặc bắt đầu viết mã.

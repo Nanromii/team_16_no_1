@@ -37,17 +37,17 @@ Thông tin mượn–trả bao gồm phòng học, thời gian, ghi chú và ả
 
 **Chức năng nâng cao:** nhiều ảnh, popup mượn–trả/xem ảnh lớn, xuất CSV lịch sử, tác vụ định kỳ xóa tài khoản chưa kích hoạt và gửi email nhắc trả quá hạn. Các mục này được thực hiện sau khi phần bắt buộc đã ổn định.
 
-**Trạng thái hiện tại:** dự án có cấu trúc backend PHP, frontend Vue/Vite và cấu hình CI; các chức năng nghiệp vụ chưa được triển khai. Phân công, checklist và tiến độ được theo dõi tại [PROGRESS](<PROGRESS.md>).
+**Trạng thái hiện tại:** dự án có bộ khung PHP thuần/Vue, CI, SQL/dữ liệu mẫu và hợp đồng API dùng chung; đã kiểm tra kỹ thuật trên XAMPP và runtime đúng phiên bản. Các chức năng nghiệp vụ chưa được triển khai; xem [bàn giao nhóm](<docs/team-handoff.md>) để nhận việc. Phân công, checklist và tiến độ được theo dõi tại [PROGRESS](<PROGRESS.md>).
 
 ## 3. Công nghệ và kiến trúc
 
 | Thành phần | Công nghệ / phiên bản | Vai trò |
 |---|---|---|
-| Backend | PHP **8.6.0** | Xử lý yêu cầu theo kiến trúc Model–Controller |
+| Backend | PHP thuần **8.6.0** | Model–Controller, PDO; không dùng framework PHP |
 | Frontend | Vue.js **3.5.47** | Giao diện ứng dụng |
 | Môi trường JavaScript | Node.js **26.14.0 LTS**, npm | Cài đặt phụ thuộc và chạy công cụ frontend |
 | Công cụ build | Vite **8.4.1**, plugin Vue **6.1.1** | Phát triển và biên dịch Vue |
-| Cơ sở dữ liệu | MySQL, PDO (`pdo_mysql`) | Lưu trữ và truy vấn dữ liệu; phiên bản MySQL chưa được chốt |
+| Cơ sở dữ liệu | MySQL-compatible, PDO (`pdo_mysql`) | Đã test MariaDB **10.4.32** trong XAMPP; SQL hướng tới MySQL **8.0.16+**, chưa kiểm thử Oracle MySQL |
 | Quản lý mã nguồn và CI | Git, GitHub, GitHub Actions | Cộng tác qua Pull Request và kiểm tra tự động |
 
 ```text
@@ -65,10 +65,19 @@ team_16_no_1/
 │   └── review-notification.yml   # Yêu cầu review sau khi CI thành công
 ├── .gitattributes
 ├── .gitignore
-├── database/                     # Tài nguyên cơ sở dữ liệu
+├── database/
+│   ├── schema.sql                # Bảng, quan hệ và ràng buộc
+│   ├── seed.sql                  # Dữ liệu giả dùng phát triển
+│   ├── verify.sql                # Kiểm tra seed bằng SQL
+│   ├── check.php                 # Kiểm tra ràng buộc, chỉ PHP CLI
+│   ├── fixtures/                 # Ảnh PNG giả và hướng dẫn cài
+│   └── README.md                 # Import, quan hệ và quyết định DB
 ├── docs/
-│   ├── requirements/             # Đặc tả và yêu cầu đề tài
-│   ├── checkpoints/              # Hồ sơ theo từng checkpoint
+│   ├── requirements/             # Đặc tả gốc, giữ nguyên
+│   ├── checkpoints/              # Bằng chứng kiểm tra/bàn giao
+│   ├── development-setup.md      # Môi trường XAMPP và runtime
+│   ├── api-contract.md           # Hợp đồng API, chưa triển khai
+│   ├── team-handoff.md           # Bắt đầu việc A/B/C
 │   └── scaffold-check.md
 ├── final-api/
 │   └── app/
@@ -98,9 +107,11 @@ team_16_no_1/
 
 ### 5.1. Yêu cầu môi trường
 
-- PHP **8.6.0**, bật các extension `PDO`, `pdo_mysql` và `mbstring`.
+- PHP **8.6.0**, bật `PDO`, `pdo_mysql`, `mbstring`; phần ảnh cần `fileinfo`.
 - Node.js **26.14.0** và npm.
-- MySQL và Git.
+- MySQL-compatible và Git; máy kiểm tra dùng MariaDB **10.4.32** của XAMPP.
+
+Xem [thiết lập XAMPP/Windows](<docs/development-setup.md>) để dùng đường dẫn executable rõ ràng. XAMPP hiện tại của máy chuẩn bị chỉ có PHP **8.2.12**, Node mặc định **24.22.3**; kiểm tra đúng mốc đã dùng PHP8.6/Node26 portable riêng, không thay XAMPP hoặc runtime mặc định toàn máy.
 
 Kiểm tra môi trường:
 
@@ -152,7 +163,9 @@ php -S 127.0.0.1:8000 -t final-api
 - Endpoint mẫu: **http://127.0.0.1:8000/app/controller/announcement.php**.
 - Cấu hình kết nối MySQL tại [db.php](<final-api/app/common/db.php#L12-L19>): host `127.0.0.1`, port `3306`, database `final_course`, user `root`, mật khẩu rỗng cho môi trường phát triển.
 
-**Hiện chưa có script SQL hoặc dữ liệu mẫu.** API đọc/ghi cần database và các bảng tương ứng trước khi sử dụng. Các chức năng mượn–trả chưa có endpoint triển khai.
+Trước khi gọi API, làm theo [hướng dẫn database](<database/README.md>): tạo database **mới/trống**, import [schema](<database/schema.sql>) → [seed](<database/seed.sql>) → [verify](<database/verify.sql>), rồi [cài ảnh fixture](<database/fixtures/README.md>). Không import đè database có dữ liệu cần giữ. Tài khoản demo trong SQL chưa thể đăng nhập cho tới khi A triển khai login.
+
+API mẫu announcement đã đọc/ghi được database; endpoint nghiệp vụ mượn–trả vẫn chưa triển khai. [Hợp đồng API](<docs/api-contract.md>) chốt đường dẫn, tham số, JSON/lỗi/phân trang và quyền cho các phần sẽ phát triển; không thay định dạng JSON/helper gốc.
 
 CORS backend cho phép `http://127.0.0.1:5173` và `http://localhost:5173`. Khi tích hợp API, sử dụng frontend ở cổng **5173**; origin của bản preview cổng 4173 chưa nằm trong cấu hình CORS.
 
@@ -209,6 +222,11 @@ Mỗi thành viên cần chấp nhận lời mời cộng tác và tự bật **
 
 | Tài liệu | Nội dung |
 |---|---|
+| [Thiết lập môi trường](<docs/development-setup.md>) | XAMPP, runtime đúng phiên bản và cách chạy |
+| [Database dùng chung](<database/README.md>) | Import SQL, quan hệ, dữ liệu mẫu và tài khoản demo |
+| [Hợp đồng API](<docs/api-contract.md>) | Endpoint, tham số, JSON, validate, phân trang và session/quyền |
+| [Bàn giao nhóm](<docs/team-handoff.md>) | Các việc đầu tiên và chủ sở hữu phần dùng chung A/B/C |
+| [Kết quả kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) | Kết quả thực tế và giới hạn chưa nghiệm thu |
 | [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>) | Quy tắc nghiệp vụ, điều kiện kiểm tra và thao tác từng màn hình |
 | [Bảng phân công và yêu cầu](<docs/requirements/assigne_list.md#L1-L92>) | Phạm vi bắt buộc/nâng cao và phân chia công việc theo đề tài |
 | [Giao diện tham khảo](<docs/requirements/No1_muon_tra_thiet_bi.html>) | Mẫu minh họa các màn hình; tải về và mở bằng trình duyệt |
