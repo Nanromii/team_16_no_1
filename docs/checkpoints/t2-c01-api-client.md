@@ -1,6 +1,6 @@
 # T2-C01 — Bằng chứng API client Vue
 
-Ngày kiểm tra **10/12/2026 (UTC+7)**. Issue [#10](https://github.com/Nanromii/team_16_no_1/issues/10), C `Nanromii`; reviewer A `tuan-hoang-le`. Trạng thái **In Progress**, không phải Completed/checkpoint T2 hoàn tất.
+Ngày kiểm tra **10/12/2026 (UTC+7)**. Issue [#10](https://github.com/Nanromii/team_16_no_1/issues/10), [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15), C `Nanromii`; reviewer A `tuan-hoang-le`. Trạng thái **In Progress**, không phải Completed/checkpoint T2 hoàn tất.
 
 ## Gate và phạm vi
 
