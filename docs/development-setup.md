@@ -1,0 +1,119 @@
+# Thiết lập môi trường phát triển
+
+## 1. Phạm vi và phiên bản
+
+Backend dùng **PHP thuần + PDO**, theo Model–Controller; frontend dùng Vue/Vite. Không cài framework PHP, ORM, router backend hoặc công cụ container để chạy bộ nền này.
+
+| Thành phần | Mốc của dự án | Máy kiểm tra ngày 10/12/2026 |
+|---|---|---|
+| PHP | 8.6.0 | XAMPP 8.2.12; bản 8.6.0 portable chạy riêng |
+| Node.js | 26.14.0 | PATH đang là 24.22.3; bản 26.14.0 portable chạy riêng |
+| npm | Theo runtime Node | 11.21.3 với Node 26.14.0 |
+| Vue / Vite / plugin Vue | 3.5.47 / 8.4.1 / 6.1.1 | Cài theo lockfile và build thành công |
+| Database | MySQL qua PDO; đề không chốt phiên bản | XAMPP cung cấp **MariaDB 10.4.32**, không phải Oracle MySQL |
+
+Chạy được trên PHP XAMPP 8.2 **không phải** xác nhận đạt mốc PHP 8.6.0 của đề. Không đổi mốc dự án, bỏ `engine-strict`, nâng/hạ dependency hoặc thay PHP trong XAMPP để né lỗi môi trường. CI vẫn kiểm tra PHP 8.6.0 và Node 26.14.0.
+
+Mỗi thành viên cần tự chạy lại trên máy mình. Không đưa đường dẫn cài đặt riêng, mật khẩu MySQL thật hoặc thông tin SMTP lên Git.
+
+## 2. Kiểm tra XAMPP trên Windows
+
+Mở PowerShell ở gốc repository. Đặt `$xampp` theo thư mục chứa `php`, `mysql`, `apache` trên máy của bạn; máy kiểm tra dùng:
+
+```powershell
+$xampp = 'D:\Tools\xampp\data'
+& "$xampp\php\php.exe" --version
+& "$xampp\php\php.exe" --ini
+& "$xampp\php\php.exe" -m
+& "$xampp\mysql\bin\mysql.exe" --version
+node --version
+npm --version
+```
+
+PHP cần `PDO`, `pdo_mysql`, `mbstring`; upload sau này cần `fileinfo`. Chỉ kiểm tra và báo phần thiếu; không chép DLL từ phiên bản PHP khác vào XAMPP.
+
+Trong XAMPP Control Panel, bật **MySQL**. `mysql.exe --version` là phiên bản **client**; xác nhận server bằng:
+
+```powershell
+& "$xampp\mysql\bin\mysql.exe" --protocol=TCP --host=127.0.0.1 --port=3306 --user=root --password --execute="SELECT VERSION(), @@version_comment;"
+```
+
+`--password` yêu cầu nhập tương tác; nếu MySQL local chưa đặt mật khẩu thì nhấn Enter. Không ghi mật khẩu thật vào lệnh hoặc tài liệu. Không khởi động thêm server khi cổng 3306 đã có dịch vụ, không reset mật khẩu/root hay xóa database để giải quyết lỗi kết nối.
+
+## 3. Chọn đúng runtime mà không thay XAMPP
+
+### PHP
+
+- Có thể dùng PHP XAMPP để kiểm tra khả năng tương thích, nhưng bản chạy nghiệm thu phải đạt yêu cầu phiên bản.
+- Để giữ nguyên XAMPP/Apache, dùng PHP 8.6.0 Windows portable ở thư mục riêng và chạy PHP built-in server. Database vẫn là MariaDB của XAMPP.
+- Runtime portable phải lấy từ nguồn chính thức và kiểm tra checksum; tham khảo [bản kiểm tra bộ khung](<scaffold-check.md#L15-L27>). Không commit runtime vào repository.
+- Dùng cấu hình riêng, không sửa cấu hình PHP/Apache toàn máy. Ví dụ tạo một cấu hình **local ngoài Git** với nội dung sau, thay đường dẫn extension bằng đường dẫn thực:
+
+```ini
+extension_dir="D:/duong-dan/php-8.6.0/ext"
+extension=pdo_mysql
+extension=mbstring
+extension=fileinfo
+date.timezone=Asia/Ho_Chi_Minh
+upload_max_filesize=8M
+post_max_size=12M
+display_errors=Off
+log_errors=On
+```
+
+Đây là trần kỹ thuật cho phần BB một ảnh, không thay thế giới hạn 2 MB/5 MB và MIME trong đặc tả. NC nhiều ảnh chưa triển khai; chỉ điều chỉnh trần request sau khi có nhu cầu được nhóm xác nhận.
+
+```powershell
+$php = 'D:\duong-dan\php-8.6.0\php.exe'
+$phpIni = 'D:\duong-dan\php-local.ini'
+& $php -c $phpIni --version
+& $php -c $phpIni -m
+& $php -c $phpIni -S 127.0.0.1:8000 -t final-api
+```
+
+### Node và frontend
+
+Dùng Node **26.14.0** bằng công cụ quản lý phiên bản hoặc runtime portable. Nếu dùng portable, thêm thư mục runtime vào PATH **chỉ trong terminal hiện tại**:
+
+```powershell
+$env:PATH = 'D:\duong-dan\node-v26.14.0-win-x64;' + $env:PATH
+node --version
+npm --version
+Set-Location final-frontend
+npm ci
+npm ls --depth=0
+npm run build
+npm run dev
+```
+
+Không dùng `npm install` để cập nhật lockfile chỉ vì máy đang chạy sai Node. Không cần cài Vue/Vite toàn cục.
+
+## 4. Chạy hai dịch vụ
+
+Từ gốc repo, terminal backend cho kiểm tra XAMPP:
+
+```powershell
+& "$xampp\php\php.exe" -S 127.0.0.1:8000 -t final-api
+```
+
+Terminal frontend dùng Node 26.14.0:
+
+```powershell
+Set-Location final-frontend
+npm run dev
+```
+
+- Frontend: `http://127.0.0.1:5173`.
+- Backend: `http://127.0.0.1:8000`.
+- API mẫu: `http://127.0.0.1:8000/app/controller/announcement.php`.
+- Backend root trả 404 là bình thường: chưa có trang index/router ứng dụng.
+- Không cần chép source vào `htdocs` hoặc đổi Apache VirtualHost; PHP CLI của XAMPP đủ để chạy smoke test. Apache hiện có không bị sửa hoặc khởi động lại.
+- Dùng nhất quán `127.0.0.1` ở cả Vue/PHP để cookie cùng host. Port frontend **5173** nằm trong CORS của starter; preview 4173 không có trong allowlist.
+- Sau khi có SQL của bộ nền, cần import trước khi thử API mẫu. HTTP 500 không được xem là kiểm tra kết nối thành công.
+- Dừng dev server bằng Ctrl+C khi kiểm tra xong. Không dừng dịch vụ/tiến trình do người khác mở.
+
+## 5. Múi giờ và giới hạn
+
+Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
+
+Mốc chuẩn bị bộ nền chỉ xác minh runtime, kết nối, API **mẫu** và build frontend. Chưa có đăng nhập/phân quyền, upload, email thật hoặc giao diện nghiệp vụ; không nghiệm thu T2 chỉ từ việc các dịch vụ đã khởi động.
