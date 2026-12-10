@@ -1,0 +1,105 @@
+export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL
+  || 'http://127.0.0.1:8000/app/controller'
+
+const isObject = (value) => Object.prototype.toString.call(value) === '[object Object]'
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, code = status, data = null, errors = {}, kind = 'http' } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.success = false
+    this.status = status
+    this.code = code
+    this.data = data
+    this.errors = isObject(errors) ? errors : {}
+    this.kind = kind
+  }
+}
+
+export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = globalThis.fetch } = {}) {
+  let csrfToken = null
+
+  async function request(method, endpoint, body, query = {}) {
+    if (!/^[a-z][a-z0-9_]*\.php$/.test(endpoint)) {
+      throw new TypeError('Endpoint phải là tên tệp .php; truyền query riêng.')
+    }
+    const url = new URL(`${baseUrl.replace(/\/+$/, '')}/${endpoint}`)
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined || value === null) continue
+      const name = Array.isArray(value) && !key.endsWith('[]') ? `${key}[]` : key
+      for (const item of Array.isArray(value) ? value : [value]) {
+        if (typeof item !== 'string' && typeof item !== 'number') {
+          throw new TypeError('Query chỉ nhận chuỗi, số hoặc mảng chuỗi/số; flag dùng 0/1.')
+        }
+        url.searchParams.append(name, String(item))
+      }
+    }
+
+    const headers = new Headers({ Accept: 'application/json' })
+    const options = { method, credentials: 'include', headers }
+    if (body instanceof FormData) {
+      if (method !== 'POST') throw new TypeError('FormData chỉ dùng POST theo hợp đồng.')
+      options.body = body // Browser tự đặt Content-Type và multipart boundary.
+    } else if (body !== undefined) {
+      if (!isObject(body)) throw new TypeError('Body JSON phải là object.')
+      headers.set('Content-Type', 'application/json')
+      options.body = JSON.stringify(body)
+    }
+    if (method !== 'GET') {
+      if (!csrfToken) await refreshSession()
+      headers.set('X-CSRF-Token', csrfToken)
+    }
+
+    let response
+    try {
+      response = await fetchImpl(url.toString(), options)
+    } catch {
+      throw new ApiError('Không thể kết nối tới API.', { kind: 'network' })
+    }
+
+    let envelope
+    try {
+      envelope = await response.json()
+    } catch {
+      throw new ApiError('API trả JSON không hợp lệ hoặc response rỗng.', {
+        status: response.status, kind: 'response',
+      })
+    }
+    if (response.status === 204 || !isObject(envelope)
+      || typeof envelope.success !== 'boolean' || envelope.code !== response.status
+      || typeof envelope.message !== 'string' || !Object.hasOwn(envelope, 'data')
+      || !isObject(envelope.errors) || envelope.success !== response.ok) {
+      throw new ApiError('Response API không đúng hợp đồng.', {
+        status: response.status, kind: 'response',
+      })
+    }
+    if (!response.ok || !envelope.success) {
+      throw new ApiError(envelope.message, { ...envelope, status: response.status })
+    }
+    return envelope
+  }
+
+  async function refreshSession() {
+    csrfToken = null // Không giữ token cũ nếu lần làm mới thất bại.
+    const envelope = await request('GET', 'session.php')
+    if (!isObject(envelope.data) || typeof envelope.data.csrf_token !== 'string'
+      || !envelope.data.csrf_token.trim()) {
+      throw new ApiError('Session API thiếu CSRF token hợp lệ.', {
+        status: envelope.code, kind: 'response',
+      })
+    }
+    csrfToken = envelope.data.csrf_token
+    return envelope
+  }
+
+  return {
+    get: (endpoint, query) => request('GET', endpoint, undefined, query),
+    post: (endpoint, body = {}, query) => request('POST', endpoint, body, query),
+    put: (endpoint, body, query) => request('PUT', endpoint, body, query),
+    delete: (endpoint, query) => request('DELETE', endpoint, undefined, query),
+    refreshSession,
+  }
+}
+
+// Không gọi mạng lúc import; GET độc lập với session.php.
+export default createApiClient()

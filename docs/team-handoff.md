@@ -4,7 +4,7 @@
 
 **Đã chuẩn bị:** hướng dẫn chạy XAMPP/runtime đúng mốc; SQL 8 bảng nghiệp vụ + bảng API mẫu, dữ liệu giả và ảnh fixture; hợp đồng endpoint/JSON/lỗi/phân trang/session/quyền; kiểm tra kỹ thuật bộ nền. Xem [kết quả kiểm tra](<checkpoints/shared-foundation-check.md>).
 
-**Chưa triển khai:** đăng nhập, auth/CSRF, email nghiệp vụ, upload, API CRUD No1, lớp gọi API Vue và các màn hình. Các endpoint trong tài liệu hợp đồng là tên đã chốt để thành viên thực hiện, không phải tính năng đã chạy. Không cần thành viên tự thiết kế lại database hoặc tự đặt JSON khác.
+**Chưa triển khai:** đăng nhập, auth/CSRF phía server, email nghiệp vụ, upload, API CRUD No1 và các màn hình. Lớp gọi API Vue đang bàn giao qua T2-C01: [cách dùng cho A/B](<api-client.md>), [kết quả kiểm thử và phần còn chờ](<checkpoints/t2-c01-api-client.md>); chưa nghiệm thu/merge. Các endpoint trong tài liệu hợp đồng là tên đã chốt để thành viên thực hiện, không phải tính năng đã chạy. Không cần thành viên tự thiết kế lại database hoặc tự đặt JSON khác.
 
 ## 2. Mỗi thành viên làm một lần
 
@@ -35,7 +35,7 @@ Khi A chưa xong auth, B/C có thể làm Model/validate/form dựa dữ liệu 
 | `auth.php`, session/CSRF/login/logout | A | B/C dùng cùng kiểm tra quyền và cookie session |
 | Header/menu/avatar/logout/profile link Vue | A | C ghép tổng quan admin ở T5 |
 | Upload ảnh | B | A avatar; B phòng/thiết bị; C mượn/trả; giới hạn ảnh theo từng mảng |
-| `src/services/api.js` | C | Native fetch, credentials include, header CSRF, JSON/error handling; chưa có trong bộ nền |
+| [api.js](<../final-frontend/src/services/api.js>) | C | Native fetch, credentials include, CSRF trong bộ nhớ, giữ envelope/errors; [hướng dẫn T2-C01](<api-client.md>), chờ A review/B tiếp nhận |
 | Gửi mail nghiệp vụ | A | T4 mới cần; C batch NC dùng lại nếu chọn NC |
 | SQL chung và thay đổi cấu trúc | C quản lý tích hợp, A/B chịu trách nhiệm phần mình | Thay đổi phá tương thích phải có PR/tài liệu trước khi ghép |
 
