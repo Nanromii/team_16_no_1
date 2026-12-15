@@ -18,18 +18,20 @@ export class ApiError extends Error {
 
 export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = globalThis.fetch } = {}) {
   let csrfToken = null
+  let refreshSeq = 0
 
   async function request(method, endpoint, body, query = {}) {
     if (!/^[a-z][a-z0-9_]*\.php$/.test(endpoint)) {
       throw new TypeError('Endpoint phải là tên tệp .php; truyền query riêng.')
     }
+    if (!isObject(query)) throw new TypeError('Query phải là object.')
     const url = new URL(`${baseUrl.replace(/\/+$/, '')}/${endpoint}`)
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === null) continue
       const name = Array.isArray(value) && !key.endsWith('[]') ? `${key}[]` : key
       for (const item of Array.isArray(value) ? value : [value]) {
-        if (typeof item !== 'string' && typeof item !== 'number') {
-          throw new TypeError('Query chỉ nhận chuỗi, số hoặc mảng chuỗi/số; flag dùng 0/1.')
+        if (typeof item !== 'string' && !Number.isFinite(item)) {
+          throw new TypeError('Query chỉ nhận chuỗi, số hữu hạn hoặc mảng các giá trị này; flag dùng 0/1.')
         }
         url.searchParams.append(name, String(item))
       }
@@ -40,14 +42,14 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = globalThis
     if (body instanceof FormData) {
       if (method !== 'POST') throw new TypeError('FormData chỉ dùng POST theo hợp đồng.')
       options.body = body // Browser tự đặt Content-Type và multipart boundary.
-    } else if (body !== undefined) {
+    } else if (method === 'PUT' || body !== undefined) {
       if (!isObject(body)) throw new TypeError('Body JSON phải là object.')
       headers.set('Content-Type', 'application/json')
       options.body = JSON.stringify(body)
     }
     if (method !== 'GET') {
-      if (!csrfToken) await refreshSession()
-      headers.set('X-CSRF-Token', csrfToken)
+      const token = csrfToken ?? (await refreshSession()).data.csrf_token
+      headers.set('X-CSRF-Token', token)
     }
 
     let response
@@ -74,12 +76,16 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = globalThis
       })
     }
     if (!response.ok || !envelope.success) {
-      throw new ApiError(envelope.message, { ...envelope, status: response.status })
+      throw new ApiError(envelope.message, {
+        status: response.status, code: envelope.code, data: envelope.data,
+        errors: envelope.errors, kind: 'http',
+      })
     }
     return envelope
   }
 
   async function refreshSession() {
+    const seq = ++refreshSeq
     csrfToken = null // Không giữ token cũ nếu lần làm mới thất bại.
     const envelope = await request('GET', 'session.php')
     if (!isObject(envelope.data) || typeof envelope.data.csrf_token !== 'string'
@@ -88,7 +94,7 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = globalThis
         status: envelope.code, kind: 'response',
       })
     }
-    csrfToken = envelope.data.csrf_token
+    if (seq === refreshSeq) csrfToken = envelope.data.csrf_token
     return envelope
   }
 

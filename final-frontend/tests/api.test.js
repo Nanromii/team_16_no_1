@@ -144,6 +144,28 @@ test('session guest/admin/user đủ field; token đọc lại từ session sau 
   assert.ok(calls.filter((call) => call.method === 'GET').every((call) => !call.headers.has('X-CSRF-Token')))
 })
 
+test('request ghi dùng token của lần lấy session riêng khi lần refresh khác còn chờ', async () => {
+  const pending = Promise.withResolvers()
+  const { client, calls } = harness([jsonResponse(guestSession), pending.promise, jsonResponse()])
+  const login = client.post('login.php', {})
+  const refresh = client.refreshSession()
+  await login
+  assert.equal(calls[2].headers.get('X-CSRF-Token'), guestSession.csrf_token)
+  pending.resolve(jsonResponse(adminSession))
+  await refresh
+})
+
+test('refresh cũ trả về muộn không ghi đè token của lần refresh mới nhất', async () => {
+  const pending = Promise.withResolvers()
+  const { client, calls } = harness([pending.promise, jsonResponse(adminSession), jsonResponse()])
+  const first = client.refreshSession()
+  await client.refreshSession()
+  pending.resolve(jsonResponse(guestSession))
+  await first
+  await client.post('logout.php')
+  assert.equal(calls[2].headers.get('X-CSRF-Token'), adminSession.csrf_token)
+})
+
 test('403 quyền/phiên/CSRF và lỗi login giữ message/field errors, không tự retry/logout/refresh', async () => {
   const { client, calls } = harness([
     jsonResponse(guestSession),
@@ -183,6 +205,12 @@ for (const status of [400, 403, 404, 405, 409, 410, 413, 415, 422, 429, 500, 502
     assert.equal(calls.length, 1)
   })
 }
+
+test('field kind thừa trong envelope không đổi loại lỗi HTTP', async () => {
+  const body = { ...envelope(null, 403), kind: 'network' }
+  const { client } = harness([Response.json(body, { status: 403 })])
+  await assert.rejects(client.get('devices.php'), (error) => checkError(error, 403))
+})
 
 test('lỗi network cả GET/ghi không giả thành công và không retry request ghi', async () => {
   const { client, calls } = harness([
@@ -224,6 +252,16 @@ test('session lỗi/thiếu token chặn request ghi; refresh lỗi xóa token c
   await assert.rejects(client.refreshSession(), (error) => checkError(error, 500))
   await client.post('login.php', {})
   assert.equal(calls[3].headers.get('X-CSRF-Token'), guestSession.csrf_token)
+})
+
+test('query sai kiểu, số không hữu hạn và PUT thiếu body bị chặn trước khi fetch', async () => {
+  const { client, calls } = harness([])
+  await assert.rejects(client.delete('users.php', 5), TypeError)
+  for (const query of ['id=1', null, [], { id: NaN }, { id: Infinity }, { ids: [1, -Infinity] }]) {
+    await assert.rejects(client.get('devices.php', query), TypeError)
+  }
+  await assert.rejects(client.put('devices.php'), TypeError)
+  assert.equal(calls.length, 0)
 })
 
 test('token chỉ lưu trong bộ nhớ từng client; không PATCH, không endpoint/query/body sai kiểu', async () => {
