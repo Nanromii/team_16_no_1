@@ -184,7 +184,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 
 | Issue / công việc | Assignee | Branch dự kiến — chưa tạo | Dependencies — phải đủ bốn điều kiện | Trạng thái | Milestone |
 |---|---|---|---|---|---|
-| [T2-A01 · #4 — Auth, Session, CSRF và phân quyền](https://github.com/Nanromii/team_16_no_1/issues/4) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a01-auth-session` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-A01 · #4 — Auth, Session, CSRF và phân quyền](https://github.com/Nanromii/team_16_no_1/issues/4) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a01-auth-session` | Không | **In Progress** (nhánh `feat/t2-a01-auth-session`) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A03 · #6 — Header, menu và khung trang chủ](https://github.com/Nanromii/team_16_no_1/issues/6) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a03-header-home` | [A02 #5](https://github.com/Nanromii/team_16_no_1/issues/5) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` | Không | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
