@@ -99,7 +99,8 @@ metadata có `tmp_name` là đường dẫn máy. Chỉ truyền basename do
 
 ## 5. Kiểm thử CLI
 
-Script kiểm thử CLI tự tạo fixture PNG/GIF/JPEG/script tạm, chạy từ checkout sạch,
+Chạy `php tests/upload_check.php` từ gốc repo. Xem [kết quả T2-B01](<checkpoints/t2-b01-image-upload.md>).
+[Script kiểm thử CLI](<../tests/upload_check.php>) tự tạo fixture PNG/GIF/JPEG/script tạm,
 rồi dọn fixture và file tạo trong lúc test. Chỉ cần PHP 8.6.0 với fileinfo/PDO/mbstring
 và cấu hình local `upload_max_filesize=8M`, `post_max_size=12M`.
 

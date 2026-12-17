@@ -50,7 +50,7 @@ await api.post('classrooms.php', form, { id: 21 }) // Multipart sửa vẫn POST
 
 `api.refreshSession()` gọi GET `session.php`, giữ `data.csrf_token` trong bộ nhớ và trả **nguyên envelope** để tầng gọi dùng `authenticated`, `role`, `account`. Cookie HttpOnly do browser quản lý; CSRF không phải token xác thực. Nếu chưa có token, request ghi đầu tiên tự đọc session trước; GET bình thường không làm việc này.
 
-Sau khi A có endpoint, luồng dùng trong phần login/logout của A:
+`GET session.php` đã có trong [T2-A01](<auth-integration.md>). Ví dụ sau mô tả cách tích hợp `login.php` và `logout.php` khi T2-A02 triển khai hai endpoint này:
 
 ```js
 const session = await api.refreshSession() // Có thể chưa login: account/role null, vẫn có token.
@@ -98,4 +98,4 @@ npm run build
 node tests/announcement.smoke.js
 ```
 
-Không gọi session trong smoke, không import lại/ghi DB, không đổi sample/default5 hoặc bỏ quyền để thử. Kết quả thực tế và checklist còn chờ người review ở [bằng chứng T2-C01](<checkpoints/t2-c01-api-client.md>). A review cách dùng/lifecycle/fixtures; B kiểm tra hướng dẫn JSON/FormData và phản hồi trên PR. Có tài liệu chưa đồng nghĩa A/B đã xác nhận tiếp nhận.
+Không gọi session trong smoke, không import lại/ghi DB, không đổi sample/default5 hoặc bỏ quyền để thử. A đã review cách dùng, vòng đời token và fixtures trên PR #15. B cần xác nhận đã nhận hướng dẫn JSON/FormData. Xem [kết quả trước và sau review](<checkpoints/t2-c01-api-client.md>).

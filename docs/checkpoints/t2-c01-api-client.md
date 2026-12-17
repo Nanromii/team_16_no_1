@@ -1,14 +1,14 @@
 # T2-C01 — Bằng chứng API client Vue
 
-Ngày kiểm tra **10/12/2026 (UTC+7)**. Issue [#10](https://github.com/Nanromii/team_16_no_1/issues/10), [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15), C `Nanromii`; reviewer A `tuan-hoang-le`. Trạng thái **In Progress**, không phải Completed/checkpoint T2 hoàn tất.
+C — Vũ Quang Nam (`Nanromii`), reviewer A (`tuan-hoang-le`). [Issue #10](https://github.com/Nanromii/team_16_no_1/issues/10) đã đóng; [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15) đã merge vào `main` ngày **15/12/2026 (UTC+7)** tại `164687b`.
 
 ## Gate và phạm vi
 
-- Đã đối chiếu Issue Open, assignee C, A có quyền write, không có Issue tiên quyết (cả nội dung và GitHub Dependencies). `main` đồng bộ tại `844377e` trước khi tạo đúng branch `feat/t2-c01-api-client`.
+- Khi bắt đầu ngày 10/12/2026, Issue còn mở, assignee C, A có quyền write, không có Issue tiên quyết (cả nội dung và GitHub Dependencies). `main` đồng bộ tại `844377e` trước khi tạo đúng branch `feat/t2-c01-api-client`.
 - Chỉ thêm [native-fetch client](<../../final-frontend/src/services/api.js>), [tests](<../../final-frontend/tests/api.test.js>)/[fixtures](<../../final-frontend/tests/fixtures/api.js>)/[smoke GET](<../../final-frontend/tests/announcement.smoke.js>), [hướng dẫn](<../api-client.md>) và cập nhật tiến độ/bàn giao.
 - Không sửa PHP starter, endpoint, schema/DB seed, API contract/CORS, dependency/lockfile/runtime hay CI/workflow/bảo vệ main. Không Auth/Login giả, UI giả, tự logout hoặc retry request ghi.
 
-## Kết quả kiểm thử thực tế
+## Kết quả kiểm thử ban đầu — 10/12/2026
 
 | Kiểm tra | Expected | Actual |
 |---|---|---|
@@ -22,6 +22,10 @@ Ngày kiểm tra **10/12/2026 (UTC+7)**. Issue [#10](https://github.com/Nanromii
 | Không thay dữ liệu mẫu | Chỉ GET, không gọi session | Trước/sau smoke **12 announcement**, không import/ghi DB; không tạo/gọi session/login/logout endpoint; server test đã dừng |
 
 Các lệnh frontend chạy từ thư mục frontend bằng runtime đúng mốc; lệnh PHP chạy từ gốc repo theo [thiết lập](<../development-setup.md>). Không đưa log chứa password/cookie/token thực hoặc đường dẫn máy vào bằng chứng. Token trong [fixtures](<../../final-frontend/tests/fixtures/api.js>) là giá trị giả công khai, chỉ dùng test client.
+
+## Sau review — kiểm tra lại ngày 17/12/2026
+
+[Commit `2382776`](https://github.com/Nanromii/team_16_no_1/commit/2382776ef0d3ddccc9af6fe9a688b5fe0baa1dbf) thêm 4 test về token cho từng request ghi, refresh CSRF đồng thời, phân loại lỗi HTTP và kiểm tra query/body PUT. Chạy lại `node --test tests/api.test.js` trong frontend trên bản đã merge: **26/26 đạt** với Node **24.22.3**. Đây là kiểm tra bổ sung, không thay đổi yêu cầu Node 26.14.0 hay chạy lại smoke DB.
 
 ## Checklist theo Issue
 
@@ -37,7 +41,7 @@ Các lệnh frontend chạy từ thư mục frontend bằng runtime đúng mốc
 - [x] Giữ envelope, errors object, 201 tạo, 200/null xóa; JSON hỏng/rỗng/204 không thành công giả.
 - [x] Mock HTTP422/403/404/409/405/413/415/500 và lỗi kết nối/response.
 - [x] Test sample giữ method/envelope/default5; không sửa helper hoặc gắn login giả.
-- [x] Fixtures cho session/CSRF/JSON/FormData/response chưa có endpoint; không thêm A01/A02 làm gate.
+- [x] Fixtures cho session/CSRF/JSON/FormData khi chưa có endpoint trong lần thử ban đầu; không thêm A01/A02 làm tiên quyết.
 - [x] Có hướng dẫn A/B và cập nhật tiến độ/bằng chứng trong branch; chưa coi là A/B đã xác nhận bàn giao.
 - [x] Smoke chỉ GET, import không fetch; fixtures guest/admin/user đủ authenticated/role/account/csrf_token, account public đúng role.
 
@@ -48,9 +52,9 @@ Các lệnh frontend chạy từ thư mục frontend bằng runtime đúng mốc
 - [x] Mock200/201/null/errors422/các HTTP lỗi/network/JSON hỏng/rỗng/envelope sai.
 - [x] Smoke announcement local + DB mẫu, không sửa endpoint/default5/DB hoặc deploy public.
 - [x] Build đúng Node26.14.0, PHP8.6.0 lint và bằng chứng đã ghi.
-- [ ] A review cách dùng và fixtures trên PR, phản hồi review được giải quyết.
+- [x] [A review cách dùng và fixtures](https://github.com/Nanromii/team_16_no_1/pull/15#pullrequestreview-6347479542); C cập nhật client và test ở `2382776`.
 - [ ] B xác nhận đã nhận hướng dẫn tích hợp.
-- [ ] CI `PHP lint`/`Frontend build` của commit mới nhất xanh; PR cập nhật main và đã merge theo quy trình.
-- [ ] Issue Closed sau merge; sau đó mới cập nhật Completed qua PR.
+- [x] [CI `PHP lint` và `Frontend build`](https://github.com/Nanromii/team_16_no_1/actions/runs/49503978626) đạt ở `2382776`; PR #15 đã merge vào `main`.
+- [x] Issue #10 đã đóng.
 
-Các checkbox trên chỉ là bằng chứng local/triển khai, không thay review đúng người. Các Issue [#5](https://github.com/Nanromii/team_16_no_1/issues/5), [#8](https://github.com/Nanromii/team_16_no_1/issues/8), [#9](https://github.com/Nanromii/team_16_no_1/issues/9), [#11](https://github.com/Nanromii/team_16_no_1/issues/11), [#12](https://github.com/Nanromii/team_16_no_1/issues/12), [#13](https://github.com/Nanromii/team_16_no_1/issues/13) vẫn giữ blocked vì C01 chưa đủ checklist/review/merge/Closed và còn tiên quyết khác. Không tự mở khóa hoặc bắt đầu nghiệp vụ tiếp theo.
+Checklist này ghi nhận bằng chứng trong tài liệu, không thay checklist trên GitHub. Xem [điều kiện bắt đầu các Issue phụ thuộc](<../../PROGRESS.md>).

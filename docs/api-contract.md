@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-Đây là **hợp đồng để triển khai**, không phải danh sách API đã hoạt động. Hiện chỉ có [controller announcement gốc](<../final-api/app/controller/announcement.php>); các endpoint nghiệp vụ dưới đây **chưa được tạo**. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+Đây là **hợp đồng để triển khai**, không phải danh sách API đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), `main` đã có [GET session.php](<../final-api/app/controller/session.php>). Các endpoint nghiệp vụ khác trong bảng chưa được triển khai. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -112,7 +112,7 @@ Không JWT/localStorage token hoặc cơ chế đăng nhập giả để B/C vư
 
 Đăng nhập sai tài khoản/mật khẩu trả **403**, message chung “Tài khoản hoặc mật khẩu không đúng.”, `errors.login` cùng thông báo; user đúng mật khẩu nhưng chưa kích hoạt/bị khóa trả 403 với thông báo trạng thái theo đề. Thiếu/độ dài field sai trả 422 tại `errors.login`/`errors.password`. Không trả tên bảng, mật khẩu hoặc hash; Vue không coi mọi lỗi 403 của form login là yêu cầu retry/logout vòng lặp.
 
-Hợp đồng bcrypt admin của nhóm ở [quyết định DB](<../database/README.md#L71-L80>); không phải đã có auth. Không dùng API mẫu announcement không có auth làm endpoint nghiệp vụ.
+Hợp đồng bcrypt admin của nhóm ở [quyết định DB](<../database/README.md#L71-L80>); kiểm tra mật khẩu khi đăng nhập thuộc T2-A02, không phải `GET session.php`. Không dùng API mẫu announcement không có auth làm endpoint nghiệp vụ.
 
 ## 6. Danh mục endpoint bắt buộc
 
@@ -220,10 +220,14 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 - B sửa/xóa thiết bị phải khóa/kiểm tra lại cùng device trong transaction để không chạy song song với mượn. Kiểm tra lịch sử trước xóa; FK là lớp chặn cuối, đổi lỗi sang 409/422 phù hợp.
 - B tạo/chuyển loại thiết bị và C sửa mã loại phải khóa cùng hàng `device_types ... FOR UPDATE`, rồi đọc lại tiền tố/kiểm tra có thiết bị trước ghi. Khi đổi từ loại này sang loại khác, khóa các id loại theo thứ tự tăng dần trước khóa device; không lấy mã cũ từ request/cache làm bằng chứng. C không đổi mã loại có thiết bị, kể cả kiểm tra ban đầu rỗng nhưng request khác vừa thêm thiết bị. Tránh tiền tố sai do hai thành viên dùng hai cơ chế khóa khác nhau.
 - A khóa/reset/register/email theo đúng điều kiện và rollback của đề. Quên mật khẩu không gửi email ngay; reset chỉ admin xác nhận. Không gửi mail thật với địa chỉ seed `.invalid`.
-- T2 A cung cấp auth/header/session sớm, B phòng học, C loại + API options; B/C không thêm đăng nhập giả hay bỏ auth để ghép nhanh.
+- T2 A tích hợp login/logout và header, B phòng học, C loại + API options; B/C không thêm đăng nhập giả hay bỏ auth để ghép nhanh.
 
-## 9. Phần không triển khai trong bộ nền
+## 9. Phạm vi đã triển khai ở T2
 
-Chưa tạo endpoint trong bảng, `auth.php`, `mail.php`, upload helper, header/menu/router Vue, `src/services/api.js`, hoặc giao diện chức năng. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
+- [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout, header/menu hay giao diện nghiệp vụ.
+- [B01](<upload-integration.md>): helper PHP kiểm tra, lưu và dọn một ảnh; không phải endpoint upload độc lập.
+- [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
+
+`mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
 Người nhận việc có thể dựa hợp đồng này để viết phần mình; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.
