@@ -4,7 +4,7 @@
 
 **Đã chuẩn bị:** hướng dẫn chạy XAMPP/runtime đúng mốc; SQL 8 bảng nghiệp vụ + bảng API mẫu, dữ liệu giả và ảnh fixture; hợp đồng endpoint/JSON/lỗi/phân trang/session/quyền; kiểm tra kỹ thuật bộ nền. Xem [kết quả kiểm tra](<checkpoints/shared-foundation-check.md>).
 
-**Chưa triển khai:** đăng nhập, auth/CSRF phía server, email nghiệp vụ, upload, API CRUD No1 và các màn hình. Lớp gọi API Vue đang bàn giao qua T2-C01: [cách dùng cho A/B](<api-client.md>), [kết quả kiểm thử và phần còn chờ](<checkpoints/t2-c01-api-client.md>); chưa nghiệm thu/merge. Các endpoint trong tài liệu hợp đồng là tên đã chốt để thành viên thực hiện, không phải tính năng đã chạy. Không cần thành viên tự thiết kế lại database hoặc tự đặt JSON khác.
+**Chưa triển khai:** đăng nhập, auth/CSRF phía server, email nghiệp vụ, API CRUD No1 và các màn hình. Lớp gọi API Vue đang bàn giao qua T2-C01: [cách dùng cho A/B](<api-client.md>), [kết quả kiểm thử và phần còn chờ](<checkpoints/t2-c01-api-client.md>); chưa nghiệm thu/merge. Các endpoint trong tài liệu hợp đồng là tên đã chốt để thành viên thực hiện, không phải tính năng đã chạy. Không cần thành viên tự thiết kế lại database hoặc tự đặt JSON khác.
 
 ## 2. Mỗi thành viên làm một lần
 
