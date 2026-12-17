@@ -46,7 +46,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 > - Frontend và backend phải dùng cùng host **`http://127.0.0.1`** (`5173` và `8000`) với `credentials: 'include'`.
 > - Chỉ `GET /app/controller/session.php` trả `csrf_token`; không trả lại `csrf_token` ở các endpoint nghiệp vụ khác.
 
-## 4. Cách kiểm thử cục bộ (không cần chờ A02/C01)
+## 4. Cách kiểm thử cục bộ
+
+[Kiểm thử helper](<../tests/auth_check.php>) chạy độc lập với login và giao diện Vue. Dùng DB local riêng đã import schema/seed; xem [kết quả và phạm vi T2-A01](<checkpoints/t2-a01-auth-session.md>).
 
 ```powershell
 # Kiểm thử helper qua CLI trên DB local

@@ -1,0 +1,18 @@
+# T2-B01 — Bằng chứng helper upload ảnh
+
+B — Vũ Thu Hằng (`Snowyn-856`), reviewer C (`Nanromii`). [Issue #7](https://github.com/Nanromii/team_16_no_1/issues/7) đã đóng; [PR #17](https://github.com/Nanromii/team_16_no_1/pull/17) đã merge vào `main` ngày **17/12/2026 (UTC+7)** tại `36d264f`.
+
+## Kết quả kiểm thử và review
+
+| Phạm vi | Kết quả và nguồn |
+|---|---|
+| CLI | Bản đầu `4c5bb90` báo cáo 35/35. Chạy lại [bộ kiểm thử đã merge](<../../tests/upload_check.php>) bằng PHP 8.6.0: **48/48 đạt**, gồm lỗi multipart 415/413, `UPLOAD_ERR_*`, MIME/cấu trúc ảnh, giới hạn dung lượng, tên file và dọn ảnh khi mô phỏng lỗi DB. |
+| HTTP | [Báo cáo của B](https://github.com/Nanromii/team_16_no_1/blob/a52287280735f8f9b6c8c90685a5fc8c5a1f6e1f/PROGRESS.md#L190) ghi nhận lưu và dọn ảnh qua multipart local. CLI từ chối file không phải PHP upload, không thay thế kiểm tra HTTP. |
+| Review | [C review bản đầu](https://github.com/Nanromii/team_16_no_1/pull/17#pullrequestreview-6392423063); cả 5 trao đổi đã được đánh dấu giải quyết. Bản `a522872` bổ sung kiểm tra boundary, cấu trúc ảnh và script CLI. |
+| CI | [PR #17, `a522872`](https://github.com/Nanromii/team_16_no_1/actions/runs/50075095563): `PHP lint` và `Frontend build` đều đạt. |
+
+## Bàn giao
+
+- Chạy `php tests/upload_check.php` từ gốc repo với PHP 8.6.0 và cấu hình trong [hướng dẫn upload](<../upload-integration.md>). [Helper](<../../final-api/app/common/upload.php>) xử lý một ảnh theo preset `avatar`, `device` hoặc `borrow`; không có endpoint upload công khai.
+- Controller nghiệp vụ chịu trách nhiệm kiểm tra quyền, CSRF, transaction và dọn file mới khi ghi DB thất bại. Chưa nghiệm thu các màn hình dùng ảnh.
+- Cần đối chiếu checklist #7 và xác nhận A/C đã nhận hướng dẫn theo [quy tắc của nhóm](<../../PROGRESS.md>). Review mã nguồn không thay xác nhận bàn giao.

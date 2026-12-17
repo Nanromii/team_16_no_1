@@ -37,7 +37,7 @@ Thông tin mượn–trả bao gồm phòng học, thời gian, ghi chú và ả
 
 **Chức năng nâng cao:** nhiều ảnh, popup mượn–trả/xem ảnh lớn, xuất CSV lịch sử, tác vụ định kỳ xóa tài khoản chưa kích hoạt và gửi email nhắc trả quá hạn. Các mục này được thực hiện sau khi phần bắt buộc đã ổn định.
 
-**Trạng thái hiện tại:** dự án có bộ khung PHP thuần/Vue, CI, SQL/dữ liệu mẫu và hợp đồng API dùng chung; đã kiểm tra kỹ thuật trên XAMPP và runtime đúng phiên bản. Các chức năng nghiệp vụ chưa được triển khai; xem [bàn giao nhóm](<docs/team-handoff.md>) để nhận việc. Phân công, checklist và tiến độ được theo dõi tại [PROGRESS](<PROGRESS.md>).
+**Tiến độ T2 · 17/12/2026:** ba phần dùng chung đã vào `main`: [Auth, Session, CSRF và phân quyền](<docs/auth-integration.md>) của A, [helper upload ảnh](<docs/upload-integration.md>) của B và [API client Vue](<docs/api-client.md>) của C. `GET session.php` đã hoạt động; đăng nhập/đăng xuất, các màn hình nghiệp vụ và demo T2 chưa hoàn tất. Xem [bàn giao nhóm](<docs/team-handoff.md>) và [tiến độ từng Issue](<PROGRESS.md>).
 
 ## 3. Công nghệ và kiến trúc
 
@@ -76,12 +76,15 @@ team_16_no_1/
 │   ├── requirements/             # Đặc tả gốc, giữ nguyên
 │   ├── checkpoints/              # Bằng chứng kiểm tra/bàn giao
 │   ├── development-setup.md      # Môi trường XAMPP và runtime
-│   ├── api-contract.md           # Hợp đồng API, chưa triển khai
-│   ├── team-handoff.md           # Bắt đầu việc A/B/C
+│   ├── api-contract.md           # Hợp đồng và phạm vi API đã triển khai
+│   ├── auth-integration.md       # Session, phân quyền và CSRF
+│   ├── upload-integration.md     # Helper upload một ảnh
+│   ├── api-client.md             # Cách gọi API từ Vue
+│   ├── team-handoff.md           # Bàn giao A/B/C
 │   └── scaffold-check.md
 ├── final-api/
 │   └── app/
-│       ├── common/               # Kết nối DB và xử lý JSON/CORS
+│       ├── common/               # DB, JSON/CORS, auth/CSRF và upload ảnh
 │       ├── controller/           # Tiếp nhận và xử lý yêu cầu
 │       └── model/                # Truy cập dữ liệu
 ├── final-frontend/
@@ -89,7 +92,7 @@ team_16_no_1/
 │   ├── src/
 │   │   ├── assets/
 │   │   ├── components/
-│   │   ├── services/
+│   │   ├── services/             # API client Vue (api.js)
 │   │   ├── views/
 │   │   ├── App.vue
 │   │   └── main.js
@@ -225,7 +228,8 @@ Mỗi thành viên cần chấp nhận lời mời cộng tác và tự bật **
 | [Thiết lập môi trường](<docs/development-setup.md>) | XAMPP, runtime đúng phiên bản và cách chạy |
 | [Database dùng chung](<database/README.md>) | Import SQL, quan hệ, dữ liệu mẫu và tài khoản demo |
 | [Hợp đồng API](<docs/api-contract.md>) | Endpoint, tham số, JSON, validate, phân trang và session/quyền |
-| [Bàn giao nhóm](<docs/team-handoff.md>) | Các việc đầu tiên và chủ sở hữu phần dùng chung A/B/C |
+| [Bàn giao nhóm](<docs/team-handoff.md>) | Chủ sở hữu, cách tích hợp và điều kiện bắt đầu các việc tiếp theo |
+| Kiểm thử T2: [A01](<docs/checkpoints/t2-a01-auth-session.md>) · [B01](<docs/checkpoints/t2-b01-image-upload.md>) · [C01](<docs/checkpoints/t2-c01-api-client.md>) | Kết quả local, review, CI và xác nhận còn thiếu của từng phần |
 | [Kết quả kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) | Kết quả thực tế và giới hạn chưa nghiệm thu |
 | [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>) | Quy tắc nghiệp vụ, điều kiện kiểm tra và thao tác từng màn hình |
 | [Bảng phân công và yêu cầu](<docs/requirements/assigne_list.md#L1-L92>) | Phạm vi bắt buộc/nâng cao và phân chia công việc theo đề tài |

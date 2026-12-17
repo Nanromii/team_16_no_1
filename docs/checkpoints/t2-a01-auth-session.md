@@ -1,13 +1,12 @@
 # T2-A01 — Bằng chứng Auth, Session, CSRF
 
-Ngày kiểm tra **17/12/2026 (UTC+7)**. Issue [#4](https://github.com/Nanromii/team_16_no_1/issues/4), [PR #16](https://github.com/Nanromii/team_16_no_1/pull/16), A `tuan-hoang-le`; reviewer B `Snowyn-856`. Trạng thái **In Progress**, không phải Completed/checkpoint T2 hoàn tất.
+A — Hoàng Lê Tuấn (`tuan-hoang-le`), reviewer được phân công B (`Snowyn-856`). [Issue #4](https://github.com/Nanromii/team_16_no_1/issues/4) đã đóng; [PR #16](https://github.com/Nanromii/team_16_no_1/pull/16) đã merge vào `main` ngày **17/12/2026 (UTC+7)** tại `7ca0edc`.
 
 ## Gate và phạm vi
 
 - Issue #4 không có Issue tiên quyết; phạm vi chỉ helper auth/session/CSRF, AuthModel và GET session.
 - PR #16 trên nhánh `feat/t2-a01-auth-session` có [auth helper](../../final-api/app/common/auth.php), [AuthModel](../../final-api/app/model/auth.php), [session controller](../../final-api/app/controller/session.php) và [hướng dẫn tích hợp](../auth-integration.md).
-- Kết quả HTTP local được ghi ở checkpoint này nhưng không có file riêng trên GitHub.
-- [Checkpoint này](t2-a01-auth-session.md) chỉ tồn tại workspace local; GitHub không có file này trên nhánh PR hoặc `main`.
+- [Script CLI](<../../tests/auth_check.php>) và checkpoint này đã vào `main`. Các số liệu HTTP bên dưới là kết quả local do A ghi nhận, không có script HTTP riêng trong PR.
 - Không triển khai `login.php`/`logout.php`, login giả, endpoint bypass public, API client Vue, schema/database mới hoặc thay starter/CI.
 - A02 chịu trách nhiệm gọi thao tác session sau login/logout; helper này không chứng minh login/logout nghiệp vụ đã hoàn thành.
 
@@ -25,16 +24,16 @@ Ngày kiểm tra **17/12/2026 (UTC+7)**. Issue [#4](https://github.com/Nanromii/
 | ------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Runtime PHP        | PHP8.6.0 + PDO/pdo_mysql/mbstring/fileinfo/session  | PHP **8.6.0**; modules đủ; cấu hình local ngoài Git                           |
 | Database local     | DB riêng, schema/seed local, không dùng DB chung    | MariaDB **10.4.32**, port 3306, `final_course`; import schema/seed thành công |
-| Kiểm thử helper local | Guest/admin/user/sai role, quyền và lifecycle       | Workspace hiện tại: **56/56 đạt**                     |
-| Kiểm thử helper trên PR | Bằng chứng PR/commit hiện có                       | GitHub branch `feat/t2-a01-auth-session` ghi **46/46** theo PR description |
-| Session guest HTTP local | HTTP200, envelope đủ, guest null, token/cookie đúng | Workspace hiện tại: **28/28 đạt**; không có file riêng trên GitHub |
+| Kiểm thử helper trên PR | Guest/admin/user, sai vai trò, quyền và vòng đời phiên | **46/46 đạt** theo mô tả PR #16 |
+| Kiểm thử helper local | Phân biệt với bộ kiểm thử trong PR | A ghi nhận **56/56 đạt** trên bản local; không có bản 56 kiểm tra trong PR |
+| Session guest HTTP local | HTTP200, envelope đủ, guest null, token/cookie đúng | A ghi nhận local: **28/28 đạt**; không có file riêng trên GitHub |
 | Session gọi lại    | Cookie giữ cùng phiên/token                         | HTTP200, cùng `csrf_token`, không cấp lại cookie                              |
 | CSRF write         | POST/PUT/DELETE thiếu/sai/đúng                      | Thiếu/sai →403, đúng → qua                                                    |
 | OPTIONS/method     | OPTIONS không bị auth/CSRF; method sai405           | OPTIONS204/body rỗng; POST session →405/`Allow: GET`                          |
 | Revoke DB          | User status0/2/xóa và admin inactive                | Request kế tiếp403, session role bị hủy                                       |
 | Account public     | Không có password/hash/token                        | Admin/user chỉ trả field public đúng hợp đồng                                 |
 | JSON lỗi           | Không HTML/stack trace/path máy                     | JSON envelope chuẩn, không lộ HTML/stack/path                                 |
-| CI commit mới nhất | PHP lint + Frontend build của commit mới nhất       | Commit `36ece7f` đạt cả hai check                                             |
+| CI trên PR #16 | PHP lint + Frontend build của commit cuối | [`7ca0edc` đạt cả hai check](https://github.com/Nanromii/team_16_no_1/actions/runs/50027814053) |
 
 Không đưa log chứa password/cookie/token thực hoặc đường dẫn máy cá nhân vào bằng chứng. Token/cookie trong bằng chứng công khai đã che:
 
@@ -73,15 +72,7 @@ csrf_token=<redacted>
 - [ ] B xác nhận đã nhận hướng dẫn helper và có thể test không cần chờ A02/C01.
 - [ ] C xác nhận đã nhận hướng dẫn helper và có thể test không cần chờ A02/C01.
 - [ ] Review theo phụ trách B trên PR, phản hồi review được giải quyết.
-- [ ] CI `PHP lint`/`Frontend build` của commit mới nhất xanh; PR cập nhật main và đã merge theo quy trình.
-- [ ] Issue Closed sau merge; sau đó mới cập nhật Completed qua PR.
+- [x] CI `PHP lint`/`Frontend build` đạt trên commit cuối; PR #16 đã merge vào `main`.
+- [x] Issue #4 đã đóng.
 
-Các checkbox trên chỉ là bằng chứng local/triển khai, không thay review đúng người. PR #16 đang mở và Issue #4 đang mở; chưa ghi Completed.
-
-Lưu ý GitHub:
-
-- Bản kiểm thử helper trên PR branch ghi 46 kiểm tra, không phải bản local 56 kiểm tra hiện tại.
-- Không có file HTTP riêng trên PR branch hoặc `main`.
-- Không được coi kết quả 56/56 hoặc 28/28 là bằng chứng của PR chưa commit/push file đó.
-
-Các Issue [#5](https://github.com/Nanromii/team_16_no_1/issues/5), [#8](https://github.com/Nanromii/team_16_no_1/issues/8), [#9](https://github.com/Nanromii/team_16_no_1/issues/9), [#11](https://github.com/Nanromii/team_16_no_1/issues/11), [#12](https://github.com/Nanromii/team_16_no_1/issues/12), [#13](https://github.com/Nanromii/team_16_no_1/issues/13) vẫn giữ blocked. Không tự mở khóa hoặc bắt đầu nghiệp vụ tiếp theo.
+Checklist này ghi nhận bằng chứng trong tài liệu, không thay checklist trên GitHub. Còn thiếu xác nhận B/C và bằng chứng review của B; xem [điều kiện bắt đầu các Issue phụ thuộc](<../../PROGRESS.md>).
