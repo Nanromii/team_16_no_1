@@ -64,9 +64,20 @@ function upload_require_multipart_request(?string $contentType = null): void {
     }
 
     $mediaType = strtolower(trim(explode(';', $contentType, 2)[0]));
-    $hasBoundary = preg_match('/(?:^|;)\s*boundary\s*=[^;\s]+/', strtolower($contentType)) === 1;
+    $boundary = null;
 
-    if ($mediaType !== 'multipart/form-data' || !$hasBoundary) {
+    if (preg_match('/(?:^|;)\s*boundary\s*=\s*(?:"([^"]*)"|([^;\s]+))/i', $contentType, $match) === 1) {
+        $boundary = isset($match[1]) && $match[1] !== ''
+            ? $match[1]
+            : ($match[2] ?? '');
+    }
+
+    if (
+        $mediaType !== 'multipart/form-data'
+        || $boundary === null
+        || $boundary === ''
+        || preg_match('~^[0-9A-Za-z\'()+_,\-./:=? ]{1,70}$~', $boundary) !== 1
+    ) {
         throw new ApiException(415, 'Send the request with Content-Type: multipart/form-data.');
     }
 }
@@ -211,6 +222,18 @@ function upload_validate_image_file(array $file, string $field, string $preset):
 
     if ($mime !== $options['extensions'][$extension]) {
         throw upload_field_error($field, 'Nội dung ảnh không khớp với phần mở rộng.');
+    }
+
+    $imageInfo = @getimagesize($tmpName);
+
+    if (
+        $imageInfo === false
+        || !isset($imageInfo[0], $imageInfo[1], $imageInfo['mime'])
+        || $imageInfo[0] < 1
+        || $imageInfo[1] < 1
+        || $imageInfo['mime'] !== $options['extensions'][$extension]
+    ) {
+        throw upload_field_error($field, 'Cấu trúc ảnh không hợp lệ hoặc bị hỏng.');
     }
 
     return [

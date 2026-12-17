@@ -187,7 +187,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 | [T2-A01 · #4 — Auth, Session, CSRF và phân quyền](https://github.com/Nanromii/team_16_no_1/issues/4) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a01-auth-session` | Không | **In Progress** ([PR #16](https://github.com/Nanromii/team_16_no_1/pull/16) — đạt 46/46 CLI + HTTP session/OPTIONS/405 + CI xanh) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A03 · #6 — Header, menu và khung trang chủ](https://github.com/Nanromii/team_16_no_1/issues/6) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a03-header-home` | [A02 #5](https://github.com/Nanromii/team_16_no_1/issues/5) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
-| [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` | Không | **In Progress** — đạt 35/35 CLI + HTTP multipart save+cleanup + PHP lint | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` | Không | **In Progress** — đạt 48/48 kiểm thử local + HTTP multipart save+cleanup + PHP lint; chờ C xác nhận/review, PR/CI/merge/Closed | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B02 · #8 — No2: Tìm kiếm và quản lý danh sách phòng học](https://github.com/Nanromii/team_16_no_1/issues/8) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b02-classroom-search` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B03 · #9 — No3: Đăng ký phòng học](https://github.com/Nanromii/team_16_no_1/issues/9) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b03-classroom-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [B01 #7](https://github.com/Nanromii/team_16_no_1/issues/7), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C01 · #10 — API client Vue dùng chung](https://github.com/Nanromii/team_16_no_1/issues/10) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c01-api-client` — [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15) | Không | **In Progress** — [test/bàn giao](<docs/checkpoints/t2-c01-api-client.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
@@ -226,7 +226,7 @@ flowchart LR
   A01 --> ALL["T2-ALL01 · #13 · Blocked"]
   A02 --> ALL
   A03 --> ALL
-  B01 --> ALL
+  B01["T2-B01 · #7 · In Progress"] --> B03
   B02 --> ALL
   B03 --> ALL
   C01 --> ALL

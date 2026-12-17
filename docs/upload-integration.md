@@ -29,14 +29,18 @@ nghiệp vụ; lần này không tạo màn hình hoặc endpoint nghiệp vụ.
 | Hàm | Dùng cho | Mô tả |
 |---|---|---|
 | `upload_image_options(string $preset): array` | B/C | Trả quy tắc preset; preset sai ném `InvalidArgumentException` |
-| `upload_require_multipart_request(?string $contentType): void` | B03 | Kiểm tra multipart/form-data có boundary; sai Content-Type ném `ApiException(415)` |
+| `upload_require_multipart_request(?string $contentType): void` | B03 | Kiểm tra multipart/form-data có boundary không rỗng/hợp lệ; sai Content-Type ném `ApiException(415)` |
 | `upload_require_request_within_post_limit(?int $contentLength, ?string $postMaxSize): void` | B03 | Khi request vượt `post_max_size`, ném `ApiException(413)` trước khi đọc `$_POST`/`$_FILES` |
-| `upload_validate_image_file(array $file, string $field, string $preset): array` | B/C/test | Kiểm tra error, extension, MIME thật, dung lượng; trả metadata hợp lệ |
+| `upload_validate_image_file(array $file, string $field, string $preset): array` | B/C/test | Kiểm tra error, extension, MIME thật, cấu trúc ảnh/kích thước, dung lượng; trả metadata hợp lệ |
 | `upload_save_image(array $file, string $field, string $preset): string` | B/C | Kiểm tra `$_FILES`, lưu bằng `move_uploaded_file`, trả tên file an toàn |
 | `upload_remove_image(string $filename, string $preset): void` | B/C | Xóa file đã lưu theo tên sinh an toàn; không nhận path traversal |
 
 `upload_save_image()` ném `ApiException(422)` có `errors[$field]` khi file không hợp lệ.
 Lỗi hạ tầng ném `ApiException(500)` với message công khai chung.
+
+Sau khi `fileinfo` khớp extension/MIME, helper dùng `getimagesize()` để xác nhận
+cấu trúc ảnh đọc được, kích thước chiều rộng/cao dương và MIME ảnh khớp.
+Không thay `fileinfo`, không resize hoặc thêm cloud storage.
 
 ## 4. Mẫu tích hợp Controller
 
@@ -73,19 +77,33 @@ Luồng B03:
    nếu INSERT/transaction thất bại, dọn đúng file vừa tạo bằng
    `upload_remove_image($filename, 'avatar')`.
 
-Ảnh 2 MiB vượt rule nhưng request dưới `post_max_size` trả 422 với
-`errors.avatar`; request vượt `post_max_size` khiến PHP mất `$_POST`/`$_FILES`
-trả 413 an toàn trước khi ánh xạ thiếu step/file.
+Mô phỏng lỗi DB: tạo ảnh cũ, lưu file mới, giả lập INSERT/transaction thất bại,
+sau đó chỉ gọi `upload_remove_image($filenameMoi, 'avatar')`. Không gọi remove
+cho ảnh cũ; kiểm tra ảnh cũ còn nguyên và file mới biến mất.
+
+Ảnh lớn hơn 2 MiB (`2 * 1024 * 1024` bytes) nhưng request dưới `post_max_size`
+trả 422 với `errors.avatar`; đúng 2,097,152 byte vẫn hợp lệ. Request vượt
+`post_max_size` khiến PHP mất `$_POST`/`$_FILES` nên trả 413 an toàn trước khi
+ánh xạ thiếu step/file.
+
+Ví dụ bàn giao:
+
+- A: avatar user là tùy chọn. Khi không chọn file, bỏ qua helper và giữ avatar
+  cũ khi cập nhật; khi có file mới, dùng `field='avatar'`, preset `avatar`.
+- C: ảnh mượn/trả dùng `field='image'`, preset `borrow`; giới hạn 5 MiB,
+  chỉ jpg/jpeg/png, không gif.
+
+Không trả nguyên metadata của `upload_validate_image_file()` trong JSON vì
+metadata có `tmp_name` là đường dẫn máy. Chỉ truyền basename do
+`upload_save_image()` trả về trong thao tác hiện tại cho cleanup khi rollback.
 
 ## 5. Kiểm thử CLI
 
-```powershell
-$php = 'D:\duong-dan\php-8.6.0\php.exe'
-$phpIni = 'D:\duong-dan\php-local.ini'
-& $php -c $phpIni tests/upload_check.php
-```
+Script kiểm thử CLI tự tạo fixture PNG/GIF/JPEG/script tạm, chạy từ checkout sạch,
+rồi dọn fixture và file tạo trong lúc test. Chỉ cần PHP 8.6.0 với fileinfo/PDO/mbstring
+và cấu hình local `upload_max_filesize=8M`, `post_max_size=12M`.
 
-Test CLI dùng fixture PNG/GIF/script cục bộ, kiểm tra multipart 415,
-post_max_size 413, MIME thật, extension/MIME không khớp, toàn bộ `UPLOAD_ERR_*`,
-preset 2/5 MiB, tên an toàn, dọn file và từ chối local file không phải PHP upload.
+Test kiểm tra multipart 415, post_max_size 413, MIME thật, cấu trúc ảnh,
+extension/MIME không khớp, toàn bộ `UPLOAD_ERR_*`, preset 2/5 MiB, tên an toàn,
+dọn file, hai ảnh cùng tên gốc, lỗi save và mô phỏng lỗi DB giữ ảnh cũ.
 Không tạo endpoint upload công khai hoặc dữ liệu upload thật.
