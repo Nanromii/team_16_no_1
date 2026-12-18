@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+
+class ClassroomModel
+{
+    private PDO $db;
+
+    public function __construct(PDO $db)
+    {
+        $this->db = $db;
+    }
+
+    public function search(string $building, string $keyword, array $pagination): array
+    {
+        $conditions = [];
+        $parameters = [];
+
+        if ($building !== '') {
+            $conditions[] = 'building = :building';
+            $parameters['building'] = $building;
+        }
+
+        if ($keyword !== '') {
+            $pattern = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $keyword) . '%';
+            $conditions[] = '(name LIKE :name ESCAPE \'!\' OR description LIKE :description ESCAPE \'!\')';
+            $parameters['name'] = $pattern;
+            $parameters['description'] = $pattern;
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        $count = $this->db->prepare('SELECT COUNT(*) FROM classrooms' . $where);
+        $count->execute($parameters);
+        $total = (int) $count->fetchColumn();
+
+        $statement = $this->db->prepare(
+            'SELECT id, name, building, description, avatar FROM classrooms'
+            . $where . ' ORDER BY id DESC LIMIT :limit OFFSET :offset'
+        );
+        foreach ($parameters as $field => $value) {
+            $statement->bindValue(':' . $field, $value, PDO::PARAM_STR);
+        }
+        $statement->bindValue(':limit', $pagination['per_page'], PDO::PARAM_INT);
+        $statement->bindValue(':offset', $pagination['offset'], PDO::PARAM_INT);
+        $statement->execute();
+
+        return [
+            'items' => array_map([$this, 'normalize'], $statement->fetchAll()),
+            'pagination' => [
+                'page' => $pagination['page'],
+                'per_page' => $pagination['per_page'],
+                'total' => $total,
+                'total_pages' => max(1, (int) ceil($total / $pagination['per_page'])),
+            ],
+        ];
+    }
+
+    public function find(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, name, building, description, avatar '
+            . 'FROM classrooms WHERE id = :id LIMIT 1'
+        );
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $this->normalize($row);
+    }
+
+    public function hasHistory(int $id): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT EXISTS(SELECT 1 FROM transactions WHERE classroom_id = :id)'
+        );
+        $statement->execute(['id' => $id]);
+
+        return (int) $statement->fetchColumn() === 1;
+    }
+
+    public function delete(int $id): bool
+    {
+        $statement = $this->db->prepare('DELETE FROM classrooms WHERE id = :id');
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function avatarIsReferenced(string $filename): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT EXISTS(SELECT 1 FROM classrooms WHERE avatar = :avatar)'
+        );
+        $statement->execute(['avatar' => $filename]);
+
+        return (int) $statement->fetchColumn() === 1;
+    }
+
+    private function normalize(array $row): array
+    {
+        return [
+            'id' => (int) $row['id'],
+            'name' => (string) $row['name'],
+            'building' => (string) $row['building'],
+            'description' => (string) $row['description'],
+            'avatar' => (string) $row['avatar'],
+        ];
+    }
+}
