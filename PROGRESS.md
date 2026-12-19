@@ -8,7 +8,7 @@
 - Thi vấn đáp: **14/01/2027** theo thông tin nhóm cung cấp; giờ và phòng thi cụ thể theo thông báo giảng viên.
 - Mục tiêu nghiệp vụ: admin quản lý phòng học, loại thiết bị, thiết bị, user và lịch sử; user là giáo viên tự đăng ký, tìm thiết bị khả dụng, mượn và trả thiết bị.
 - Công nghệ: PHP thuần **8.6.0** / Model–Controller, Vue **3.5.47** / Vite, Node.js **26.14.0 LTS**, MySQL-compatible / PDO. Máy chuẩn bị dùng XAMPP PHP8.2.12/MariaDB10.4.32 và runtime đúng mốc portable riêng; không tự thay mốc yêu cầu.
-- **T2 · 19/12/2026 (UTC+7): 6/10 Issue Completed**: [A01 — Auth/Session/CSRF](<docs/checkpoints/t2-a01-auth-session.md>), [B01 — Upload ảnh](<docs/checkpoints/t2-b01-image-upload.md>), [C01 — API client Vue](<docs/checkpoints/t2-c01-api-client.md>), [C02 — No5](<docs/checkpoints/t2-c02-device-type-search.md>) và [C03 — No6](<docs/checkpoints/t2-c03-device-type-create.md>). PR #20/#19 đã merge, #11/#12 Closed và checklist được đối chiếu đủ; bản ghép vào `main` tại `74ff41a`, required CI của `78600b2` xanh 2/2. [B02 — No2](<docs/checkpoints/t2-b02-classroom-search.md>) đã merge tại `71fac75` (PR #22), #8 Closed. #5 và #9 đủ tiên quyết; #6 và **#13 vẫn blocked**. Đây chưa phải nghiệm thu/nộp toàn T2.
+- **T2 · rà soát 19/12/2026 (UTC+7): 6/10 Issue Completed**, tức **6/9 Issue cá nhân**: [A01 — Auth/Session/CSRF](<docs/checkpoints/t2-a01-auth-session.md>), [B01 — Upload ảnh](<docs/checkpoints/t2-b01-image-upload.md>), [B02 — No2](<docs/checkpoints/t2-b02-classroom-search.md>), [C01 — API client Vue](<docs/checkpoints/t2-c01-api-client.md>), [C02 — No5](<docs/checkpoints/t2-c02-device-type-search.md>) và [C03 — No6](<docs/checkpoints/t2-c03-device-type-create.md>). Đối chiếu code và GitHub tại `main` **`8e5935c`**, sáu PR đã merge, checklist/test/Closed đủ và CI main xanh 2/2. **#5 Ready; #9 đã gỡ `blocked`** sau khi xác minh #4/#7/#10; #6 chờ #5, **#13 vẫn blocked** vì còn #5/#6/#9. Xem [ma trận code, bằng chứng, checklist và quyết định gate](<docs/checkpoints/t2-readiness-audit.md>). Đây chưa phải nghiệm thu/nộp toàn T2; tỷ lệ Issue không phải tỷ lệ khối lượng.
 
 ### Thứ tự đối chiếu
 
@@ -58,7 +58,7 @@ C chuẩn bị bộ nền chung theo ủy quyền ngày 10/12/2026. Mỗi thành
 | Phần dùng chung | Người phụ trách | Hiện trạng / bước tích hợp |
 |---|---|---|
 | [SQL và dữ liệu mẫu](<database/README.md>) | **C** chuẩn bị nền, A/B kiểm tra phần mình | Schema/seed/verify đã vào `main`; xem [kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) |
-| Loại thiết bị mẫu và giới hạn giờ mượn | **C** | Đã có 21 loại/max_hours trong SQL; chưa hoàn tất màn hình |
+| Loại thiết bị mẫu và giới hạn giờ mượn | **C** | Đã có 21 loại/max_hours trong SQL; No5/No6 đã hoàn thành và kiểm thử qua màn hình, options đã bàn giao |
 | [Auth, Session, CSRF](<docs/auth-integration.md>) | **A** | A01 đã merge: `GET session.php`, kiểm tra quyền và CSRF phía server. Login/logout thuộc A02 |
 | Gửi email thật (`mail.php`) | **A** (theo tài liệu) | T4; batch nhắc trả của C chỉ dùng nếu chọn NC T5 |
 | Header Vue: avatar, menu con, logout / hồ sơ | **A** | T2: khung theo quyền (A03); T5: ghép hồ sơ; C gắn tổng quan vào trang chủ admin |
@@ -68,7 +68,7 @@ C chuẩn bị bộ nền chung theo ủy quyền ngày 10/12/2026. Mỗi thành
 - [x] **CH-01 — A/B/C**: đã có thông tin, quyền truy cập và phân công; chủ repo xác nhận bàn giao cả ba phần dùng chung — **Hoàn thành** — trước T2.
 - [ ] **CH-02 — A/B/C**: các checklist #4, #7, #10 đã xác nhận môi trường theo phạm vi từng việc; còn đối chiếu toàn bộ môi trường khi tích hợp T2. XAMPP PHP 8.2.12 không thay runtime 8.6.0 — **Đang thực hiện** — đầu tuần1.
 - [ ] **CH-03 — A/B/C**: schema/seed/fixture/kiểm thử SQL đã có; A đã import schema/seed cho A01, cần xác nhận phần còn lại trên máy từng thành viên — **Đang thực hiện** — nộp T2.
-- [ ] **CH-04 — C**: đã chuẩn bị loại thiết bị/max_hours; đã có trong SQL trên `main`, chưa kiểm thử qua màn hình — **Đang thực hiện** — đầu tuần1.
+- [x] **CH-04 — C**: 21 loại mẫu/max_hours có trong SQL và đã kiểm thử qua No5/No6, gồm tìm kiếm/options và giới hạn 1–168 giờ; PR #20/#19 đã merge, #11/#12 Closed — **Hoàn thành** ([đối chiếu bằng chứng](<docs/checkpoints/t2-readiness-audit.md>)).
 - [x] **CH-05 — A/B/C**: đã có hợp đồng endpoint/JSON/lỗi/phân trang và chủ sở hữu; A01, B01, C01 đã merge và bàn giao — **Hoàn thành** — trước tích hợp T2.
 - [ ] **CH-06 — A/B/C**: đã có hướng dẫn và kết quả kiểm thử cho ba phần dùng chung; tiếp tục cập nhật `docs/` và SQL khi tích hợp — **Đang thực hiện** — T2/T4/T5.
 
@@ -76,7 +76,7 @@ C chuẩn bị bộ nền chung theo ủy quyền ngày 10/12/2026. Mỗi thành
 
 ### Bắt buộc (10 điểm)
 
-- [ ] **A-BB-01 — No1, T2**: đã có helper phân quyền phía server (A01); chưa bắt đầu đăng nhập chung admin/user bằng tài khoản mẫu, đăng xuất (A02) và khung hai trang chủ (A03) — **Chưa bắt đầu tích hợp Vue → PHP → DB**.
+- [ ] **A-BB-01 — No1, T2**: A01 hoàn thành; A02 #5 **Ready** nhưng chưa có controller/form login/logout trên `main`; A03 #6 **Blocked** theo #5, chưa có header/hai Home theo vai trò — **Chưa bắt đầu tích hợp nghiệp vụ** ([đối chiếu source](<docs/checkpoints/t2-readiness-audit.md>)).
 - [ ] **A-BB-02 — No1, T4**: khối quên mật khẩu chỉ ghi nhận yêu cầu; thông báo không lộ tài khoản, chống gửi liên tục; không tự gửi email ở bước yêu cầu — **Chưa bắt đầu**.
 - [ ] **A-BB-03 — No12, T4**: admin tìm kiếm/lọc/phân trang user, khóa/mở khóa/xóa đúng ràng buộc; reset khi có yêu cầu, gửi email thật và xử lý gửi lỗi — **Chưa bắt đầu**.
 - [ ] **A-BB-04 — No13, T4**: user đăng ký theo luồng nhập → xác nhận → hoàn tất, gửi email kích hoạt thật; xử lý lỗi gửi và đăng ký lại theo đặc tả — **Chưa bắt đầu**.
@@ -97,7 +97,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 ### Bắt buộc (8 điểm)
 
 - [x] **B-BB-01 — No2, T2 (1 điểm)**: tìm kiếm/phân trang phòng học theo tòa nhà/từ khóa; xóa có xác nhận, không xóa phòng có lịch sử mượn — **Hoàn thành** ([kiểm thử No2](<docs/checkpoints/t2-b02-classroom-search.md>)).
-- [ ] **B-BB-02 — No3, T2 (1 điểm)**: đăng ký phòng học theo ba bước, validate và 1 avatar theo đặc tả — **Chưa bắt đầu**.
+- [ ] **B-BB-02 — No3, T2 (1 điểm)**: #9 đã **Ready và gỡ `blocked`**; chưa có POST validate/create hoặc form ba bước trên `main`. Cần ghép B01/A01/C01 vào No3 và giữ GET/DELETE No2 — **Chưa bắt đầu nghiệp vụ** ([gate và phần còn thiếu](<docs/checkpoints/t2-readiness-audit.md>)).
 - [ ] **B-BB-03 — No4, T4 (1 điểm)**: sửa phòng học theo ba bước, giữ ảnh cũ khi không chọn ảnh mới, xử lý ID không tồn tại — **Chưa bắt đầu**.
 - [ ] **B-BB-04 — No8, T4 (2 điểm)**: tìm kiếm/phân trang thiết bị, lọc loại/khả dụng/tình trạng mượn; chỉ sửa/xóa khi rảnh, không xóa thiết bị có lịch sử — **Chưa bắt đầu**.
 - [ ] **B-BB-05 — No9, T4 (1 điểm)**: đăng ký thiết bị, mã 6 ký tự đúng tiền tố loại và không trùng, 1 ảnh, validate và luồng xác nhận — **Chưa bắt đầu**.
@@ -167,10 +167,10 @@ Popup xem ảnh lớn được nêu là NC trong quy tắc chung, không có đi
 **Phạm vi:** chia nhóm/chốt A/B/C, môi trường PHP/Vue, SQL và dữ liệu mẫu cho các chức năng đầu. A chỉ cần tài khoản mẫu + đăng nhập/đăng xuất/quyền/khung Home; **chưa yêu cầu** đăng ký, email, quên mật khẩu hoặc hồ sơ ở T2.
 
 - [ ] **T2-01**: xác nhận môi trường đúng phiên bản hoặc quyết định điều chỉnh có xác nhận của giảng viên — **Đang thực hiện**.
-- [ ] **T2-02**: demo A No1 phần T2; B No2/No3; C No5/No6 từ Vue qua PHP xuống DB, có quyền phía server — **Chưa bắt đầu**.
+- [ ] **T2-02**: đã có bằng chứng riêng No2/No5/No6; thiếu No1 login/logout/header/Home và No3. Chưa demo nghiệm thu toàn bộ bằng phiên login thật — **Đang thực hiện**, không thay ALL01 ([phạm vi đã/chưa có](<docs/checkpoints/t2-readiness-audit.md>)).
 - [ ] **T2-03**: nộp mã nguồn PHP + Vue của các chức năng T2, giữ nguyên phần chung giảng viên, kèm hướng dẫn chạy — **Chưa bắt đầu**.
 - [ ] **T2-04**: nộp SQL + dữ liệu mẫu đủ chạy độc lập các chức năng T2 — **Chưa bắt đầu**.
-- [ ] **T2-05**: nộp bảng phân công A/B/C có danh tính, cập nhật checklist theo kết quả thực tế và demo — **Chưa bắt đầu**.
+- [ ] **T2-05**: đã có bảng phân công/danh tính và [checklist rà soát có bằng chứng](<docs/checkpoints/t2-readiness-audit.md>); còn demo chung và bằng chứng nộp — **Đang thực hiện**, chưa chọn hoàn thành.
 - [ ] **T2-06**: gửi [**link repository**](https://github.com/Nanromii/team_16_no_1) và nhánh chính **`main`** cho giảng viên; bảo đảm giảng viên mở được repository public và đúng nhánh và lưu bằng chứng đã gửi — **Chưa bắt đầu**. Việc tạo repo không đồng nghĩa đã nộp checkpoint.
 
 ### Danh sách GitHub Issues T2 — cập nhật ngày 19/12/2026 (UTC+7)
@@ -184,11 +184,11 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 | Issue / công việc | Assignee | Branch — chỉ tạo sau gate | Dependencies — phải đủ bốn điều kiện | Trạng thái | Milestone |
 |---|---|---|---|---|---|
 | [T2-A01 · #4 — Auth, Session, CSRF và phân quyền](https://github.com/Nanromii/team_16_no_1/issues/4) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a01-auth-session` — [PR #16](https://github.com/Nanromii/team_16_no_1/pull/16) | Không | **Completed** — [46/46 CLI, HTTP session](<docs/checkpoints/t2-a01-auth-session.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
-| [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** — gate 2/2, đã sửa mô tả BLOCKED cũ; chưa có nghiệp vụ | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A03 · #6 — Header, menu và khung trang chủ](https://github.com/Nanromii/team_16_no_1/issues/6) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a03-header-home` | [A02 #5](https://github.com/Nanromii/team_16_no_1/issues/5) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` — [PR #17](https://github.com/Nanromii/team_16_no_1/pull/17) | Không | **Completed** — [48/48 CLI, multipart](<docs/checkpoints/t2-b01-image-upload.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B02 · #8 — No2: Tìm kiếm và quản lý danh sách phòng học](https://github.com/Nanromii/team_16_no_1/issues/8) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b02-classroom-search` — [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22) | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Completed** — [52/52 PHP, 35/35 Node, Chrome](<docs/checkpoints/t2-b02-classroom-search.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
-| [T2-B03 · #9 — No3: Đăng ký phòng học](https://github.com/Nanromii/team_16_no_1/issues/9) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b03-classroom-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [B01 #7](https://github.com/Nanromii/team_16_no_1/issues/7), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-B03 · #9 — No3: Đăng ký phòng học](https://github.com/Nanromii/team_16_no_1/issues/9) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b03-classroom-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [B01 #7](https://github.com/Nanromii/team_16_no_1/issues/7), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** — gate 3/3, đã gỡ `blocked`; chưa có nghiệp vụ | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C01 · #10 — API client Vue dùng chung](https://github.com/Nanromii/team_16_no_1/issues/10) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c01-api-client` — [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15) | Không | **Completed** — [26/26 test client, smoke GET](<docs/checkpoints/t2-c01-api-client.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C02 · #11 — No5: Tìm kiếm và quản lý danh sách loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/11) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c02-device-type-search` — [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Completed** — checklist/test/merge/Closed đã đối chiếu | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C03 · #12 — No6: Đăng ký loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/12) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c03-device-type-create` — [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Completed** — [hồi quy ghép C02/C03](<docs/checkpoints/t2-c03-device-type-create.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
@@ -198,7 +198,9 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 
 Checklist GitHub đã hoàn tất theo xác nhận của chủ repo (tổng mục 11–13; riêng triển khai và kiểm thử ở mục 11–12): **#4: 22/22 (16/16)**, **#7: 23/23 (17/17)**, **#10: 24/24 (18/18)**. Đây là số ô đã chọn, không phải số test đạt. Xác nhận bàn giao và review theo checklist không đồng nghĩa với log công khai; chẳng hạn PR #16 không hiển thị review của B.
 
-- **#5 và #9** đủ tiên quyết (Ready). Người phụ trách kiểm tra mục 10 của Issue và gỡ `blocked` nếu còn trước khi bắt đầu. #9 cần thêm B01 ngoài A01/C01. **#11 và #12 Completed** sau review, hồi quy ghép, PR merge và Closed: checklist tổng lần lượt 29/29 và 28/28 (không phải số test). **#8 Completed** sau review C, 22/22 mục triển khai và kiểm thử, [CI xanh 2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/50473433775), PR #22 merged và Closed. **#13** đủ 6/9 tiên quyết (#4/#7/#8/#10/#11/#12), vẫn blocked vì còn #5/#6/#9; chưa bắt đầu ALL01.
+- **#5 và #9 Ready, đã đồng bộ trực tiếp GitHub ngày 19/12/2026:** #5 không còn nhãn block và mục 10 đã đổi từ BLOCKED sang READY; #9 đã chọn đúng ba ô dependency A01/B01/C01, đổi gate sang READY và **gỡ `blocked`**. Mục 11–13 của cả hai vẫn chưa chọn; chưa có PR nghiệp vụ, không ghi In Progress/Completed. #11/#12 đã sửa thông báo gate BLOCKED cũ, giữ nguyên Closed và checklist nghiệp vụ.
+- **#8/#11/#12 Completed** sau review/test/PR merge/Closed. Phân biệt số ô: #8 có **28/28 mục 11–13** (14 triển khai + 8 kiểm thử + 6 nghiệm thu), **30/30** nếu tính cả dependency; #11 là **27/27** hoặc **29/29**, #12 là **26/26** hoặc **28/28**. Đây không phải số test. Xem [ma trận đủ bốn điều kiện, kiểm tra chạy mới và giới hạn](<docs/checkpoints/t2-readiness-audit.md>).
+- **#6 vẫn blocked** (0/1, chờ #5). **#13** đủ **6/9** tiên quyết (#4/#7/#8/#10/#11/#12), vẫn blocked vì còn **#5/#6/#9**; giữ nguyên sáu ô dependency đã chọn và các checklist nghiệm thu chưa chọn. Không thêm A02/A03/B02 làm gate B03 và chưa bắt đầu ALL01.
 - Khi hoàn thành một Issue, xác nhận checklist/test/PR merge/Closed, kiểm tra lại **mọi** tiên quyết của Issue kế tiếp rồi mới cập nhật checklist phụ thuộc và gỡ `blocked` thủ công.
 - Có quan hệ **Issue Dependencies gốc của GitHub** cùng các liên kết/checklist và label `blocked` (21 quan hệ tiên quyết). Quan hệ gốc không tự kiểm tra đủ bốn điều kiện hoặc khóa thao tác tạo branch; không thêm GitHub Actions quản lý phụ thuộc.
 - Mỗi Issue đã có 15 mục thống nhất: người nhận/reviewer, phạm vi/ngoài phạm vi, tài liệu, gate, checklist triển khai/kiểm thử, nghiệm thu, ảnh hưởng và quy trình Git/PR. Mỗi PR nghiệp vụ sau này dùng `Closes #<số-Issue>`, kết quả test, hai check CI xanh và review theo quy trình hiện tại.
