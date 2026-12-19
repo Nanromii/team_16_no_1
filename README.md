@@ -37,7 +37,7 @@ Thông tin mượn–trả bao gồm phòng học, thời gian, ghi chú và ả
 
 **Chức năng nâng cao:** nhiều ảnh, popup mượn–trả/xem ảnh lớn, xuất CSV lịch sử, tác vụ định kỳ xóa tài khoản chưa kích hoạt và gửi email nhắc trả quá hạn. Các mục này được thực hiện sau khi phần bắt buộc đã ổn định.
 
-**Tiến độ T2 · 17/12/2026:** ba phần dùng chung đã hoàn thành, merge vào `main` và đóng Issue: [Auth, Session, CSRF và phân quyền](<docs/auth-integration.md>) của A, [helper upload ảnh](<docs/upload-integration.md>) của B và [API client Vue](<docs/api-client.md>) của C. [Đăng ký loại thiết bị #12](https://github.com/Nanromii/team_16_no_1/issues/12) đang triển khai; chưa nghiệm thu các màn hình và demo T2. Xem [bàn giao nhóm](<docs/team-handoff.md>) và [tiến độ từng Issue](<PROGRESS.md>).
+**Tiến độ T2 · 19/12/2026: 5/10 Issue Completed.** Ba phần dùng chung đã hoàn thành: [Auth, Session, CSRF và phân quyền](<docs/auth-integration.md>) của A, [helper upload ảnh](<docs/upload-integration.md>) của B và [API client Vue](<docs/api-client.md>) của C. [No5 — tìm/xóa/options](<docs/checkpoints/t2-c02-device-type-search.md>) và [No6 — đăng ký loại thiết bị](<docs/checkpoints/t2-c03-device-type-create.md>) đã review, kiểm thử bản ghép, merge PR #20/#19 và đóng #11/#12; required CI xanh, checklist được đồng bộ. Chưa nghiệm thu/nộp toàn T2; #13 vẫn blocked. Xem [bàn giao nhóm](<docs/team-handoff.md>) và [tiến độ từng Issue](<PROGRESS.md>).
 
 ## 3. Công nghệ và kiến trúc
 

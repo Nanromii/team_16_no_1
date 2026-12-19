@@ -1,6 +1,6 @@
 # T2-C02 · No5 — Tìm kiếm và quản lý danh sách loại thiết bị
 
-[Issue #11](https://github.com/Nanromii/team_16_no_1/issues/11) · C: Vũ Quang Nam · reviewer A: Hoàng Lê Tuấn. **Merged / Closed**: [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) đã merge ngày 18/12/2026 sau review A; kết quả tự kiểm thử 17/12 được giữ bên dưới. Ngày 19/12 đã ghép/hồi quy C02+C03 trong [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19), chờ merge và đồng bộ checklist. Xuất phát từ `main` tại `20d1d11` sau khi đối chiếu bốn điều kiện của [A01](t2-a01-auth-session.md) và [C01](t2-c01-api-client.md).
+[Issue #11](https://github.com/Nanromii/team_16_no_1/issues/11) · C: Vũ Quang Nam · reviewer A: Hoàng Lê Tuấn. **Completed** (checklist 29/29, đã tested/merged/Closed): [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) đã merge ngày 18/12/2026 sau review A; kết quả tự kiểm thử 17/12 được giữ bên dưới. Ngày 19/12 đã ghép/hồi quy C02+C03 trong [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19), đã merge `74ff41a` và đồng bộ checklist sau required CI xanh 2/2. Xuất phát từ `main` tại `20d1d11` sau khi đối chiếu bốn điều kiện của [A01](t2-a01-auth-session.md) và [C01](t2-c01-api-client.md).
 
 ## Đường chạy và bàn giao
 

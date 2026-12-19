@@ -231,7 +231,7 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
 
 - [C02](<checkpoints/t2-c02-device-type-search.md>): GET danh sách/chi tiết, DELETE loại thiết bị và GET options; PR #20 đã merge, #11 Closed.
-- [C03](<checkpoints/t2-c03-device-type-create.md>): POST validate/create và Vue No6, đã ghép C02 và xử lý review A trong PR #19; trạng thái CI/merge theo hồ sơ PR. Chưa có PUT/No7.
+- [C03](<checkpoints/t2-c03-device-type-create.md>): POST validate/create và Vue No6, đã ghép C02 và xử lý review A; PR #19 merge tại `74ff41a` sau required CI xanh, #12 Closed. Chưa có PUT/No7.
 
 `mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 

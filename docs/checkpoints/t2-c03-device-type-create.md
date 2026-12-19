@@ -1,6 +1,6 @@
 # T2-C03 · No6 — Đăng ký loại thiết bị
 
-[Issue #12](https://github.com/Nanromii/team_16_no_1/issues/12) · [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) · C — Vũ Quang Nam · review: A — Hoàng Lê Tuấn · **In Progress**, chờ CI/merge. Kiểm thử ban đầu 17/12/2026; xử lý review A ngày 18/12 và chạy lại bản kết hợp C02/C03 ngày **19/12/2026 (UTC+7)**. Nhánh tách từ `20d1d11` sau khi #4/#10 đủ gate, nay đã ghép `main` tại `5d0b355` (bao gồm PR #20). Không ghi Completed trước PR merge và Issue Closed.
+[Issue #12](https://github.com/Nanromii/team_16_no_1/issues/12) · [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) · C — Vũ Quang Nam · review: A — Hoàng Lê Tuấn · **Completed**: PR #19 merge vào `main` tại [`74ff41a`](https://github.com/Nanromii/team_16_no_1/commit/74ff41a733e51442b393a05308efe65d28bf91ac) ngày 19/12/2026 lúc 10:59 UTC+7; #12 Closed, checklist 28/28. Kiểm thử ban đầu 17/12/2026; xử lý review A ngày 18/12 và chạy lại bản kết hợp C02/C03 ngày **19/12/2026 (UTC+7)**. Nhánh tách từ `20d1d11` sau khi #4/#10 đủ gate, nay đã ghép `main` tại `5d0b355` (bao gồm PR #20). Chỉ ghi Completed sau khi đã xác nhận required CI, merge/Closed và đồng bộ checklist; chưa nghiệm thu toàn T2.
 
 ## Phạm vi và cách chạy
 
@@ -56,7 +56,7 @@ Sau khi dọn các dòng test, [verify.sql](../../database/verify.sql) trả 21 
 - [x] PHP 8.6.0 lint **16/16 file** (12 API + 4 test); A01 **46/46**, B01 **48/48**, C02 **27/27**. C03 mở rộng từ 439 lên **553 assertion**, gồm query dư, trim Unicode/500, tạo → chi tiết/danh sách/options → xóa, 409 loại còn thiết bị, 403 và hai cặp INSERT cạnh tranh. Các test dùng DB riêng `final_course_c02`/`final_course_c03` trên MariaDB 10.4.32:3393, SQL +07:00.
 - [x] Node 26.14.0 / npm 11.21.3: `npm ci --no-audit --no-fund`, C01 **26/26**, `npm run build` đạt. Chrome thật qua Vue → PHP → DB: No5 → No6 → No5, trim/rỗng/500 Unicode, Sửa lại, nhấn tạo hai lần chỉ một POST, tìm/options, Hủy/xóa; hai route không tràn ngang 360 px. Phản hồi validate 200/422 bị trì hoãn tới sau rời trang không đổi focus ở No5, không lỗi JavaScript. Hai phản hồi trễ là mô phỏng browser, không phải lỗi PHP thật.
 - [x] Sau dọn: cả hai DB còn 21 loại, 24 thiết bị, **9/9 chỉ số vi phạm seed bằng 0**. Không thử Oracle MySQL hoặc tái hiện riêng DELETE sát 1062/admin thứ hai; hai nhánh này được A review tĩnh.
-- [ ] Required CI `PHP lint` + `Frontend build` trên commit ghép mới nhất đạt, PR merge vào main và #12 Closed — xác nhận trên GitHub trước khi ghi Completed.
+- [x] [Required CI](https://github.com/Nanromii/team_16_no_1/actions/runs/50440550959) của HEAD `78600b2` đạt `PHP lint` + `Frontend build`; PR #19 CLEAN, không có review thread chưa giải quyết, merge thường (không `--admin`/bypass) vào main tại `74ff41a`; #12 Closed. Checklist #11 29/29, #12 28/28 được đối chiếu sau merge; #13 chỉ chọn năm tiên quyết đã đủ và vẫn blocked.
 
 Ảnh hồi quy bản ghép: [xác nhận mô tả rỗng](no6/review-confirm.png) · [loại vừa tạo xuất hiện trong No5](no6/review-list.png). Kết quả ngày 17/12 ở trên được giữ như lịch sử, không coi là lần chạy mới.
 
