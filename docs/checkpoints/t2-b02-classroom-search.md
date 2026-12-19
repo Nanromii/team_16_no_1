@@ -68,6 +68,7 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ## Nghiệm thu
 
 - [x] C review, đối chiếu DB, quyền, validation, lịch sử, ảnh và kết quả Vue → PHP → DB trên bản sửa.
-- [ ] CI của head cuối xanh, review đã giải quyết, PR #22 merged, #8 Closed và đồng bộ [tiến độ](<../../PROGRESS.md>) qua PR.
+- [x] [CI `23a4f33`](https://github.com/Nanromii/team_16_no_1/actions/runs/50473433775): PHP lint và Frontend build đạt; 6/6 thảo luận đã giải quyết, C approved.
+- [x] **Completed** ngày 19/12/2026: PR #22 đã merge vào `main` tại [`71fac75`](https://github.com/Nanromii/team_16_no_1/commit/71fac75f3a10d9e44d51bdd82b103a50b4b80309), cùng nội dung với head đã kiểm tra; #8 tự đóng. Xem [tiến độ và điều kiện ALL01](<../../PROGRESS.md#L190-L202>).
 
 **Bàn giao ALL01 #13, không phải gate B02:** đăng nhập bằng mật khẩu admin/user, menu/điều hướng và đổi phiên thật A02/A03. Fixture CLI không chứng minh luồng login thật.
