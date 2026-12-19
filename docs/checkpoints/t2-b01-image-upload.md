@@ -15,4 +15,4 @@ B — Vũ Thu Hằng (`Snowyn-856`), reviewer C (`Nanromii`). [Issue #7](https:/
 
 - Chạy `php tests/upload_check.php` từ gốc repo với PHP 8.6.0 và cấu hình trong [hướng dẫn upload](<../upload-integration.md>). [Helper](<../../final-api/app/common/upload.php>) xử lý một ảnh theo preset `avatar`, `device` hoặc `borrow`; không có endpoint upload công khai.
 - Controller nghiệp vụ chịu trách nhiệm kiểm tra quyền, CSRF, transaction và dọn file mới khi ghi DB thất bại. Chưa nghiệm thu các màn hình dùng ảnh.
-- Cần đối chiếu checklist #7 và xác nhận A/C đã nhận hướng dẫn theo [quy tắc của nhóm](<../../PROGRESS.md>). Review mã nguồn không thay xác nhận bàn giao.
+- **Completed · 17/12/2026:** checklist #7 đạt **23/23** ở mục 11–13, trong đó **17/17** ở mục 11–12. Chủ repo xác nhận A/C đã nhận hướng dẫn. Đây là xác nhận bàn giao theo checklist, không phải suy luận từ review của C hay log kiểm thử. Xem [tiến độ T2](<../../PROGRESS.md>).

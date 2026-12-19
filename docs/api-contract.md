@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-Đây là **hợp đồng để triển khai**, không phải danh sách API đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), `main` đã có [GET session.php](<../final-api/app/controller/session.php>). Các endpoint nghiệp vụ khác trong bảng chưa được triển khai. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [classrooms GET/DELETE](<../final-api/app/controller/classrooms.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -116,7 +116,7 @@ Hợp đồng bcrypt admin của nhóm ở [quyết định DB](<../database/REA
 
 ## 6. Danh mục endpoint bắt buộc
 
-Tất cả đường dẫn dưới đây tương đối với `/app/controller/`. **Ngoại trừ announcement, chúng chưa tồn tại.** Cột “trả về” là shape `data` bên trong envelope. Tạo file theo chức năng, không thêm router/framework.
+Tất cả đường dẫn dưới đây tương đối với `/app/controller/`. **Trạng thái triển khai xem mục 9; không suy ra đã chạy chỉ từ bảng hợp đồng.** Cột “trả về” là shape `data` bên trong envelope. Tạo file theo chức năng, không thêm router/framework.
 
 ### A — Tài khoản và quyền
 
@@ -144,10 +144,10 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 
 | Endpoint / method | Quyền | Input | Trả về / mốc |
 |---|---|---|---|
-| `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; T2 |
-| `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; T2 |
+| `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; B02, không trộn `id` với lọc; trang vượt cuối giữ `page`, `items=[]` |
+| `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; B03 (không thuộc B02) |
 | `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | valid hoặc phòng sau update; T4 |
-| `classrooms.php?id=…` DELETE | Admin + CSRF | Không | null; không xóa có lịch sử; T2 |
+| `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
 | `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4 |
 | `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 |
 | `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update, các field như tạo, image tùy chọn | valid hoặc thiết bị; giữ ảnh cũ, chỉ đang rảnh; T4 |
@@ -202,6 +202,8 @@ Các endpoint tạo/sửa phòng, loại, thiết bị, đăng ký user dùng fi
 | Mượn | phòng/thiết bị tồn tại; user từ session; end>start và duration<=max_hours×3600; borrow_note<=1000; một ảnh bắt buộc |
 | Trả | chỉ lượt của mình chưa trả; return_note<=1000; ảnh bắt buộc; không nhận device/user/returned_date tùy ý để sửa lịch sử |
 
+POST `device_types.php` không nhận query: có `id` trả 400, khóa dư khác trả 422 (cả validate/create); `id` trong JSON trả 422. `name` và `description` trim khoảng trắng Unicode ở hai phía trước đếm độ dài/lưu; mã không tự đổi hoa/thường. Mô tả toàn khoảng trắng thành `''`, xuống dòng bên trong được giữ.
+
 Text tùy chọn khi không có thì chuẩn hóa: description loại/introduction/borrow_note/return_note thành chuỗi rỗng khi ghi tương ứng (return_note vẫn SQL NULL khi chưa trả); không bỏ cột TEXT NOT NULL khỏi INSERT. `mine`, `reset_requested`, `overdue` là flag 0/1, bỏ trống/0 không lọc, 1 áp dụng bộ lọc. `status` quản lý user chỉ nhận 0/1/2. Login: `login` tối thiểu4, password tối thiểu6 theo màn hình; không áp rule đăng ký8–32 lên login tài khoản cũ.
 
 BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho user/phòng. Field errors cùng tên field; ảnh lỗi nằm `errors.image`/`errors.avatar`.
@@ -224,10 +226,16 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 ## 9. Phạm vi đã triển khai ở T2
 
-- [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout, header/menu hay giao diện nghiệp vụ.
+- [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout A02 hoặc header/menu/hai Home theo role A03; không nhầm các view nghiệp vụ B02/C02/C03 bên dưới với form login.
 - [B01](<upload-integration.md>): helper PHP kiểm tra, lưu và dọn một ảnh; không phải endpoint upload độc lập.
+- [B02](<checkpoints/t2-b02-classroom-search.md>): GET danh sách/chi tiết, DELETE phòng học và Vue `#/classrooms`; PR #22 đã merge tại `71fac75`, #8 Closed. Chỉ nhận query đúng mode; GET danh sách dùng `building`, `q`, `page`, `per_page`, chi tiết và DELETE chỉ dùng `id`. Khóa ngoài danh sách trả 422.
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
+
+- [C02](<checkpoints/t2-c02-device-type-search.md>): GET danh sách/chi tiết, DELETE loại thiết bị và GET options; PR #20 đã merge, #11 Closed.
+- [C03](<checkpoints/t2-c03-device-type-create.md>): POST validate/create và Vue No6, đã ghép C02 và xử lý review A; PR #19 merge tại `74ff41a` sau required CI xanh, #12 Closed. Chưa có PUT/No7.
 
 `mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
-Người nhận việc có thể dựa hợp đồng này để viết phần mình; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.
+**Đối chiếu 19/12/2026:** [báo cáo readiness T2](<checkpoints/t2-readiness-audit.md>) ghi rõ từng endpoint/view đã có trên `main` tại `8e5935c`, bằng chứng test/merge/Closed và gate #5/#9 đã Ready; #6/#13 còn Blocked. No3 chưa có POST multipart validate/create, không suy ra đã triển khai từ hợp đồng hoặc helper upload.
+
+Người nhận việc có thể dựa hợp đồng này để viết phần mình sau khi đủ gate; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.

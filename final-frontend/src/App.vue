@@ -8,9 +8,14 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
+import ClassroomListView from './views/ClassroomListView.vue'
+import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
+import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import LoginView from './views/LoginView.vue'
 import RoleHomePlaceholderView from './views/RoleHomePlaceholderView.vue'
-import DeviceTypeListView from './views/DeviceTypeListView.vue'
+
+const ADMIN_SUBPAGES = new Set(['#/classrooms', '#/device-types', '#/device-types/create'])
+const ADMIN_ROUTES = new Set(['#/admin', ...ADMIN_SUBPAGES])
 
 const hash = ref(window.location.hash)
 const notice = ref('')
@@ -44,14 +49,14 @@ function enforceRouteGuard() {
   }
 
   if (isAdmin.value) {
-    if (currentHash !== '#/admin' && currentHash !== '#/device-types') {
+    if (!ADMIN_ROUTES.has(currentHash)) {
       navigateTo('#/admin')
     }
     return
   }
 
   if (isUser.value) {
-    if (currentHash === '#/admin' || currentHash === '#/device-types') {
+    if (ADMIN_ROUTES.has(currentHash)) {
       notice.value = 'Bạn không có quyền truy cập chức năng quản trị.'
     }
 
@@ -162,7 +167,7 @@ onUnmounted(() => {
     @logged-in="handleLoggedIn"
   />
 
-  <div v-else-if="isAdmin && hash === '#/device-types'">
+  <div v-else-if="isAdmin && ADMIN_SUBPAGES.has(hash)">
     <nav class="subpage-bar" aria-label="Điều hướng nhanh">
       <a class="subpage-link" href="#/admin">Về trang chủ quản trị</a>
       <button
@@ -174,7 +179,9 @@ onUnmounted(() => {
         {{ loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất' }}
       </button>
     </nav>
-    <DeviceTypeListView />
+    <DeviceTypeCreateView v-if="hash === '#/device-types/create'" />
+    <DeviceTypeListView v-else-if="hash === '#/device-types'" />
+    <ClassroomListView v-else-if="hash === '#/classrooms'" />
   </div>
 
   <RoleHomePlaceholderView

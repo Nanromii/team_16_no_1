@@ -1,6 +1,6 @@
 # T2-C02 · No5 — Tìm kiếm và quản lý danh sách loại thiết bị
 
-[Issue #11](https://github.com/Nanromii/team_16_no_1/issues/11) · C: Vũ Quang Nam · reviewer A: Hoàng Lê Tuấn. **In Progress**: đã tự kiểm thử ngày 17/12/2026 (UTC+7), chưa tính review A, tích hợp hay merge. Xuất phát từ `main` tại `20d1d11` sau khi đối chiếu checklist, test, PR đã merge và trạng thái Closed của [A01](t2-a01-auth-session.md) và [C01](t2-c01-api-client.md).
+[Issue #11](https://github.com/Nanromii/team_16_no_1/issues/11) · C: Vũ Quang Nam · reviewer A: Hoàng Lê Tuấn. **Completed** (checklist 29/29, đã tested/merged/Closed): [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) đã merge ngày 18/12/2026 sau review A; kết quả tự kiểm thử 17/12 được giữ bên dưới. Ngày 19/12 đã ghép/hồi quy C02+C03 trong [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19), đã merge `74ff41a` và đồng bộ checklist sau required CI xanh 2/2. Xuất phát từ `main` tại `20d1d11` sau khi đối chiếu bốn điều kiện của [A01](t2-a01-auth-session.md) và [C01](t2-c01-api-client.md).
 
 ## Đường chạy và bàn giao
 
@@ -16,7 +16,7 @@ const options = data.items.map(t => ({ value: t.id, label: `${t.code} – ${t.na
 
 Dùng ID dạng số làm giá trị; xử lý 403 theo phiên thay vì coi là danh sách trống. Đã thử dựng `select` trên Chrome bằng phản hồi thật, chưa làm màn T4 của B.
 
-- **C03 (#12):** đã đối chiếu [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19). Khi cập nhật theo `main`, ghép theo phương thức, không lấy nguyên một phiên bản của hai file PHP dùng chung. Giữ `search/find/options/delete` và `index/show/destroy` của C02; ghép `duplicateFields/create` và `store` cùng dispatch POST `step=validate/create` của C03, giữ một lần khởi tạo A01. Chỉ cấm `id` ở POST, không chặn chi tiết và xóa. Giữ unique mã/tên và `max_hours` 1–168. Ghép hai hash `#/device-types` và `#/device-types/create` trong [App](../../final-frontend/src/App.vue); chạy lại cả No5 và No6. Riêng C02 không có POST, nút Thêm chỉ là liên kết, Sửa chưa bật (T4).
+- **C03 (#12), kế hoạch ban đầu đã thực hiện ngày 19/12:** đã đối chiếu [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19). Khi cập nhật theo `main`, ghép theo phương thức, không lấy nguyên một phiên bản của hai file PHP dùng chung. Giữ `search/find/options/delete` và `index/show/destroy` của C02; ghép `duplicateFields/create` và `store` cùng dispatch POST `step=validate/create` của C03, giữ một lần khởi tạo A01. Chỉ cấm `id` ở POST, không chặn chi tiết và xóa. Giữ unique mã/tên và `max_hours` 1–168. Ghép hai hash `#/device-types` và `#/device-types/create` trong [App](../../final-frontend/src/App.vue); chạy lại cả No5 và No6. Riêng C02 không có POST, nút Thêm chỉ là liên kết, Sửa chưa bật (T4).
 - **A/ALL01:** 403 hiện hướng dẫn đăng nhập, không tự tạo phiên hay tự thử lại DELETE. Cần ghép điều hướng đăng nhập/menu A02/A03, thử phiên thật Admin/User và hết phiên ở #13. Chưa gỡ `blocked` của #13.
 
 ## Chạy lại trên DB riêng
@@ -48,5 +48,7 @@ npm run build
 | Hủy, xóa và bảo vệ FK | Hủy không request; từ chối loại còn thiết bị; xóa loại trống | Chrome Hủy DH không request, DB giữ nguyên. MI 409 “Loại thiết bị đang có thiết bị, không thể xóa.”; khóa chờ timeout → Conflict và rollback. OK DH (id 21) gửi một DELETE 200 `data=null`, còn 20 loại và 24 thiết bị; GET/DELETE lại 404 |
 | Xóa dòng cuối trang 3 | Tự lùi đúng trang mà vẫn giữ lọc | Seed xếp DESC nên trang 3 là MC đang được tham chiếu. Sau ca DH, thêm riêng 21 loại trống mã ZA…ZU tên cùng tiền tố `C02fixture`, lọc tiền tố, xóa dòng duy nhất trang 3. Quan sát GET 3 → DELETE → GET 3 → GET 2; tổng 20, STT cuối 20 |
 | Vue khi chậm/mất mạng | Không ghi đè kết quả mới, không phát lại DELETE | Chrome trì hoãn GET cũ, thay query để PHP trả 422/404, ngắt mạng một DELETE và bỏ cookie để nhận 403. Kết quả mới giữ nguyên, có báo lỗi, không tự gửi lại. Không tràn ngang ở 320/390/768 px |
+
+Hồi quy bản ghép ngày **19/12/2026**: C02 27/27, C03 553 assertion HTTP/DB, Chrome No5 → tạo No6 → tìm/options/xóa ở No5 đạt; chi tiết và giới hạn xem [hồ sơ C03](t2-c03-device-type-create.md#xử-lý-review-a-và-hồi-quy-bản-ghép--19122026). Góp ý không chặn merge của A về refresh CSRF danh sách và focus phòng thủ tiếp tục theo dõi tại ALL01; không coi review COMMENTED là approval mới.
 
 Ảnh chỉ dùng dữ liệu mẫu: [danh sách desktop](t2-c02/list.png) · [mobile khi gặp 409](t2-c02/mobile.png). Chưa mô phỏng deadlock thật hoặc đo tải lớn; test cạnh tranh dùng lock timeout, không thay cho review của A.
