@@ -226,7 +226,7 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 ## 9. Phạm vi đã triển khai ở T2
 
-- [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout, header/menu hay giao diện nghiệp vụ.
+- [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout A02 hoặc header/menu/hai Home theo role A03; không nhầm các view nghiệp vụ B02/C02/C03 bên dưới với form login.
 - [B01](<upload-integration.md>): helper PHP kiểm tra, lưu và dọn một ảnh; không phải endpoint upload độc lập.
 - [B02](<checkpoints/t2-b02-classroom-search.md>): GET danh sách/chi tiết, DELETE phòng học và Vue `#/classrooms`; PR #22 đã merge tại `71fac75`, #8 Closed. Chỉ nhận query đúng mode; GET danh sách dùng `building`, `q`, `page`, `per_page`, chi tiết và DELETE chỉ dùng `id`. Khóa ngoài danh sách trả 422.
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
@@ -236,4 +236,6 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 `mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
-Người nhận việc có thể dựa hợp đồng này để viết phần mình; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.
+**Đối chiếu 19/12/2026:** [báo cáo readiness T2](<checkpoints/t2-readiness-audit.md>) ghi rõ từng endpoint/view đã có trên `main` tại `8e5935c`, bằng chứng test/merge/Closed và gate #5/#9 đã Ready; #6/#13 còn Blocked. No3 chưa có POST multipart validate/create, không suy ra đã triển khai từ hợp đồng hoặc helper upload.
+
+Người nhận việc có thể dựa hợp đồng này để viết phần mình sau khi đủ gate; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.

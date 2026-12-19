@@ -8,7 +8,9 @@
 
 **Loại thiết bị — Completed:** [C02/No5](<checkpoints/t2-c02-device-type-search.md>) và [C03/No6](<checkpoints/t2-c03-device-type-create.md>) đã xử lý review A, ghép và kiểm thử lại ngày 19/12; PR #20/#19 đã merge, #11/#12 Closed, checklist lần lượt 29/29 và 28/28. Bản ghép `74ff41a` vào main sau required CI của `78600b2` xanh 2/2. Options của C dùng cho B; không tự tạo API danh mục trùng.
 
-**Chưa nghiệm thu chung:** đăng nhập/đăng xuất, header và trang chủ theo vai trò, email nghiệp vụ, các API/màn hình còn lại và ALL01. `GET session.php` mở được phiên khách nhưng không xác thực mật khẩu.
+**Phòng học No2 — Completed:** [B02 #8](<checkpoints/t2-b02-classroom-search.md>), PR #22 đã merge tại `71fac75`, Issue Closed; GET/DELETE và `#/classrooms` dùng được với phiên admin A01.
+
+**Chưa có trên main:** login/logout A02, header/hai Home theo vai trò A03, POST/form đăng ký phòng No3 B03. **Chưa nghiệm thu chung:** luồng login thật tới các màn hình và ALL01. `GET session.php` mở được phiên khách nhưng không xác thực mật khẩu. Email nghiệp vụ thuộc T4, không phải điều kiện T2.
 
 ## 2. Mỗi thành viên làm một lần
 
@@ -23,13 +25,13 @@
 
 Đối chiếu từng tiên quyết trong [bảng Issue T2](<../PROGRESS.md>): hoàn tất checklist, có bằng chứng kiểm thử, PR đã merge vào `main` và Issue đã đóng. **Không tạo nhánh hay bắt đầu Model/form/validate khi còn thiếu điều kiện.**
 
-**Ngày 19/12/2026:** #5 và #9 đủ tiên quyết; #6 chờ #5. **B02 #8 Completed**: C đã review và kiểm tra Vue → PHP → DB, PR #22 merge tại `71fac75`, #8 Closed. Cùng #4/#7/#10/#11/#12, đã đủ 6/9 tiên quyết của ALL01. **#13 vẫn blocked** vì còn #5/#6/#9.
+**Rà soát ngày 19/12/2026 trên `main` tại `8e5935c`:** [#5](https://github.com/Nanromii/team_16_no_1/issues/5) Ready (2/2 tiên quyết); [#9](https://github.com/Nanromii/team_16_no_1/issues/9) Ready (3/3), đã chọn ba ô dependency và **gỡ label `blocked`**. Mô tả gate cũ của #5/#11/#12 cũng được đồng bộ; không chọn thêm checklist nghiệp vụ. **B02 #8 Completed** qua PR #22 tại `71fac75`; cùng #4/#7/#10/#11/#12 đã đủ 6/9 tiên quyết ALL01. **#6 vẫn chờ #5; #13 vẫn blocked** vì còn #5/#6/#9. Xem [ma trận chức năng/code, bằng chứng và quyết định gate](<checkpoints/t2-readiness-audit.md>).
 
 | Người | Phạm vi tiếp theo | Đầu ra có thể kiểm tra |
 |---|---|---|
 | **A — Tuấn** | A02 #5 đăng nhập/đăng xuất, sau đó A03 #6 header/trang chủ theo vai trò | Login bằng admin/user seed, đổi token khi login/logout, chặn sai quyền và thu hồi phiên khi bị khóa |
 | **B — Hằng** | B03 #9: đăng ký phòng học (No3 T2) | 3 bước nhập/xác nhận/hoàn tất, ảnh đúng quy định; kiểm tra lại lọc, phân trang và chặn xóa phòng có lịch sử của No2 |
-| **C — Nam** | C02 #11 và C03 #12: tìm kiếm/đăng ký/xóa loại (No5/No6 T2), dropdown loại | code/name unique, max_hours1–168, loại còn thiết bị không xóa; `device_type_options` dùng được cho B |
+| **C — Nam** | C02 #11/C03 #12 **đã Completed**: bàn giao No5/No6/options, hỗ trợ A/B tích hợp sau gate; chờ ALL01 đủ 9/9 | Giữ hợp đồng code/name unique, max_hours1–168 và chặn xóa loại có thiết bị. Theo dõi refresh CSRF/focus đã ghi tại [C02](<checkpoints/t2-c02-device-type-search.md>); chưa coi là đã sửa hoặc đã bắt đầu ALL01 |
 
 Mỗi người thực hiện trọn luồng Vue → PHP → DB, dùng chung kiểm tra quyền và CSRF; không tạo login giả hay bỏ quyền để demo. ALL01 #13 tích hợp sau khi đủ cả chín Issue cá nhân.
 
