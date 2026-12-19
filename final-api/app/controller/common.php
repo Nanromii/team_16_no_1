@@ -76,7 +76,14 @@ function classroom_normalize_text(mixed $value, string $field, int $maxLength): 
         }
     }
 
-    $normalized = trim($normalized);
+    $normalized = preg_replace(
+        '/^[\s\p{Z}\x{FEFF}]+|[\s\p{Z}\x{FEFF}]+$/u',
+        '',
+        $normalized
+    );
+    if ($normalized === null) {
+        throw new ApiException(500, 'Không thể chuẩn hóa dữ liệu phòng học.');
+    }
     if ($normalized === '') {
         throw new ApiException(422, 'Dữ liệu phòng học không hợp lệ.', [
             $field => $field === 'name'

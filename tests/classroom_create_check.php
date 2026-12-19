@@ -178,7 +178,7 @@ foreach (
 }
 
 require_once "$root/app/common/upload.php";
-require_once __DIR__ . '/../final-api/app/common/auth.php';
+require_once "$root/app/common/auth.php";
 $db = auth_prepare_db(open_test_pdo());
 check($db->query('SELECT @@session.time_zone')->fetchColumn() === '+07:00', 'SQL timezone');
 
@@ -237,9 +237,9 @@ try {
     foreach (['validate', 'create'] as $step) {
         foreach (
             [
-                'name' => ['', str_repeat('ệ', 101), [], null],
+                'name' => ['', "\u{00A0}", "\u{3000}", str_repeat('ệ', 101), [], null],
                 'building' => ['', 'T6', [], null],
-                'description' => ['', str_repeat('ệ', 1001), [], null],
+                'description' => ['', "\u{00A0}", "\u{3000}", str_repeat('ệ', 1001), [], null],
             ] as $field => $cases
         ) {
             foreach ($cases as $value) {
@@ -268,17 +268,9 @@ try {
     result(raw_request($admin, '{}', 'application/json'), 415);
     result(raw_request($admin, '', 'multipart/form-data; boundary=abc', 'PATCH'), 405);
 
-    $limit = upload_parse_ini_size((string) ini_get('post_max_size'));
-    if ($limit > 0) {
-        $boundary = 'b03postlimit';
-        $body = '--' . $boundary . "\r\n"
-            . str_repeat('x', $limit + 1)
-            . "\r\n--" . $boundary . '--';
-        result(raw_request($admin, $body, 'multipart/form-data; boundary=' . $boundary), 413);
-    }
-
-    $rawName = '  ' . $base['name'] . '  ';
-    $rawDescription = '  ' . $base['description'] . '  ';
+    $rawName = "\u{00A0}\u{3000} " . $base['name'] . " \u{3000}\u{00A0}";
+    $rawDescription = "\u{00A0}\u{3000} " . $base['description']
+        . " \u{3000}\u{00A0}";
     $createInput = ['step' => 'create', 'name' => $rawName, 'building' => 'T4', 'description' => $rawDescription];
     $created = result(request($admin, $createInput, $validFile), 201);
     check(

@@ -47,6 +47,7 @@ const avatar = ref(null)
 const avatarPreview = ref('')
 const avatarInput = ref(null)
 const createdClassroom = ref(null)
+let createRequestRevision = 0
 
 function normalizeUnicode(value) {
   return value.normalize('NFC').trim()
@@ -93,14 +94,18 @@ function validateForm() {
     }
   }
 
-  if (Object.keys(errors).length === 0) {
-    form.name = name
-    form.description = description
+  if (Object.keys(errors).length !== 0) return null
+
+  return {
+    name,
+    building: form.building,
+    description,
+    avatar: avatar.value,
   }
-  return Object.keys(errors).length === 0
 }
 
 function onAvatarChange(event) {
+  if (submitting.value) return
   const file = event.target.files?.[0] ?? null
   if (avatarPreview.value) URL.revokeObjectURL(avatarPreview.value)
   avatar.value = file
@@ -108,28 +113,36 @@ function onAvatarChange(event) {
   delete errors.avatar
 }
 
-function buildFormData(stepName) {
+function buildFormData(stepName, draft) {
   const body = new FormData()
   body.set('step', stepName)
-  body.set('name', form.name)
-  body.set('building', form.building)
-  body.set('description', form.description)
-  body.set('avatar', avatar.value)
+  body.set('name', draft.name)
+  body.set('building', draft.building)
+  body.set('description', draft.description)
+  body.set('avatar', draft.avatar)
   return body
 }
 
 async function submitValidate() {
   requestError.value = ''
-  if (!validateForm()) return
+  const draft = validateForm()
+  if (!draft) return
 
+  const revision = ++createRequestRevision
   submitting.value = true
   try {
-    await api.post('classrooms.php', buildFormData('validate'))
+    await api.post('classrooms.php', buildFormData('validate', draft))
+    if (revision !== createRequestRevision || hash.value !== '#/classrooms/create') return
+    form.name = draft.name
+    form.building = draft.building
+    form.description = draft.description
     step.value = 2
   } catch (error) {
-    applyRequestError(error)
+    if (revision === createRequestRevision && hash.value === '#/classrooms/create') {
+      applyRequestError(error)
+    }
   } finally {
-    submitting.value = false
+    if (revision === createRequestRevision) submitting.value = false
   }
 }
 
@@ -142,14 +155,23 @@ async function submitCreate() {
   }
 
   submitting.value = true
+  const revision = ++createRequestRevision
   try {
-    const response = await api.post('classrooms.php', buildFormData('create'))
+    const response = await api.post('classrooms.php', buildFormData('create', {
+      name: form.name,
+      building: form.building,
+      description: form.description,
+      avatar: avatar.value,
+    }))
+    if (revision !== createRequestRevision || hash.value !== '#/classrooms/create') return
     createdClassroom.value = response.data
     step.value = 3
   } catch (error) {
-    applyRequestError(error)
+    if (revision === createRequestRevision && hash.value === '#/classrooms/create') {
+      applyRequestError(error)
+    }
   } finally {
-    submitting.value = false
+    if (revision === createRequestRevision) submitting.value = false
   }
 }
 
@@ -169,10 +191,29 @@ function applyRequestError(error) {
   }
 }
 
+function resetCreateDraft() {
+  ++createRequestRevision
+  submitting.value = false
+  step.value = 1
+  requestError.value = ''
+  createdClassroom.value = null
+  form.name = ''
+  form.building = ''
+  form.description = ''
+  avatar.value = null
+  if (avatarPreview.value) URL.revokeObjectURL(avatarPreview.value)
+  avatarPreview.value = ''
+  clearErrors()
+}
+
 /* 
  * Navigate via URL hash without triggering duplicate hash assignments.
  */
 function navigateTo(targetHash) {
+  if (hash.value === '#/classrooms/create' && targetHash !== '#/classrooms/create') {
+    resetCreateDraft()
+  }
+
   if (window.location.hash !== targetHash) {
     window.location.hash = targetHash
   }
@@ -235,7 +276,12 @@ async function refreshAndGuard(showRevokedNotice = false) {
  * Handle hash changes and re-verify server session state for authenticated navigation.
  */
 async function handleHashChange() {
+  const previousHash = hash.value
   hash.value = window.location.hash
+
+  if (previousHash === '#/classrooms/create' && hash.value !== '#/classrooms/create') {
+    resetCreateDraft()
+  }
 
   if (authSession.authenticated) {
     await refreshAndGuard(true)
@@ -310,11 +356,11 @@ onBeforeUnmount(() => {
       <h2 id="input-title">1. Nhập thông tin</h2>
       <form @submit.prevent="submitValidate">
         <label for="name">Tên phòng học</label>
-        <input id="name" v-model="form.name" type="text" maxlength="101" />
+        <input id="name" v-model="form.name" type="text" maxlength="101" :disabled="submitting" />
         <p v-if="errors.name" class="error">{{ errors.name }}</p>
 
         <label for="building">Tòa nhà</label>
-        <select id="building" v-model="form.building">
+        <select id="building" v-model="form.building" :disabled="submitting">
           <option value="">-- Chọn tòa nhà --</option>
           <option v-for="building in buildings" :key="building" :value="building">
             {{ building }}
@@ -323,7 +369,13 @@ onBeforeUnmount(() => {
         <p v-if="errors.building" class="error">{{ errors.building }}</p>
 
         <label for="description">Mô tả chi tiết</label>
-        <textarea id="description" v-model="form.description" rows="5" maxlength="1001"></textarea>
+        <textarea
+          id="description"
+          v-model="form.description"
+          rows="5"
+          maxlength="1001"
+          :disabled="submitting"
+        ></textarea>
         <p v-if="errors.description" class="error">{{ errors.description }}</p>
 
         <label for="avatar">Avatar</label>
@@ -332,6 +384,7 @@ onBeforeUnmount(() => {
           ref="avatarInput"
           type="file"
           accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+          :disabled="submitting"
           @change="onAvatarChange"
         />
         <p v-if="errors.avatar" class="error">{{ errors.avatar }}</p>
