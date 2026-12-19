@@ -8,7 +8,7 @@
 - Thi vấn đáp: **14/01/2027** theo thông tin nhóm cung cấp; giờ và phòng thi cụ thể theo thông báo giảng viên.
 - Mục tiêu nghiệp vụ: admin quản lý phòng học, loại thiết bị, thiết bị, user và lịch sử; user là giáo viên tự đăng ký, tìm thiết bị khả dụng, mượn và trả thiết bị.
 - Công nghệ: PHP thuần **8.6.0** / Model–Controller, Vue **3.5.47** / Vite, Node.js **26.14.0 LTS**, MySQL-compatible / PDO. Máy chuẩn bị dùng XAMPP PHP8.2.12/MariaDB10.4.32 và runtime đúng mốc portable riêng; không tự thay mốc yêu cầu.
-- **T2 · 19/12/2026 (UTC+7): 5/10 Issue Completed**: [A01 — Auth/Session/CSRF](<docs/checkpoints/t2-a01-auth-session.md>), [B01 — Upload ảnh](<docs/checkpoints/t2-b01-image-upload.md>), [C01 — API client Vue](<docs/checkpoints/t2-c01-api-client.md>), [C02 — No5](<docs/checkpoints/t2-c02-device-type-search.md>) và [C03 — No6](<docs/checkpoints/t2-c03-device-type-create.md>). PR #20/#19 đã merge, #11/#12 Closed và checklist được đối chiếu đủ; bản ghép vào `main` tại `74ff41a`, required CI của `78600b2` xanh 2/2. #5, #8, #9 đủ tiên quyết; #6 và **#13 vẫn blocked**. Đây chưa phải nghiệm thu/nộp toàn T2.
+- **T2 · 19/12/2026 (UTC+7): 6/10 Issue Completed**: [A01 — Auth/Session/CSRF](<docs/checkpoints/t2-a01-auth-session.md>), [B01 — Upload ảnh](<docs/checkpoints/t2-b01-image-upload.md>), [C01 — API client Vue](<docs/checkpoints/t2-c01-api-client.md>), [C02 — No5](<docs/checkpoints/t2-c02-device-type-search.md>) và [C03 — No6](<docs/checkpoints/t2-c03-device-type-create.md>). PR #20/#19 đã merge, #11/#12 Closed và checklist được đối chiếu đủ; bản ghép vào `main` tại `74ff41a`, required CI của `78600b2` xanh 2/2. [B02 — No2](<docs/checkpoints/t2-b02-classroom-search.md>) đã merge tại `71fac75` (PR #22), #8 Closed. #5 và #9 đủ tiên quyết; #6 và **#13 vẫn blocked**. Đây chưa phải nghiệm thu/nộp toàn T2.
 
 ### Thứ tự đối chiếu
 
@@ -43,7 +43,7 @@ Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được g
 | Thành viên | Họ tên / MSSV / Email / GitHub | Mảng phụ trách trọn luồng | Điểm BB | Điểm NC | Review chéo | Trạng thái nghiệp vụ (không tính helper/client) |
 |---|---|---|---:|---:|---|---|
 | **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | Chưa bắt đầu |
-| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Chưa bắt đầu |
+| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Hoàn thành No2 T2; còn No3, T4/T5 |
 | **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | Hoàn thành No5/No6 T2; T4/T5 chưa bắt đầu |
 | **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | Đang thực hiện |
 
@@ -96,7 +96,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 ### Bắt buộc (8 điểm)
 
-- [ ] **B-BB-01 — No2, T2 (1 điểm)**: tìm kiếm/phân trang phòng học theo tòa nhà/từ khóa; xóa có xác nhận, không xóa phòng có lịch sử mượn — **Chưa bắt đầu**.
+- [x] **B-BB-01 — No2, T2 (1 điểm)**: tìm kiếm/phân trang phòng học theo tòa nhà/từ khóa; xóa có xác nhận, không xóa phòng có lịch sử mượn — **Hoàn thành** ([kiểm thử No2](<docs/checkpoints/t2-b02-classroom-search.md>)).
 - [ ] **B-BB-02 — No3, T2 (1 điểm)**: đăng ký phòng học theo ba bước, validate và 1 avatar theo đặc tả — **Chưa bắt đầu**.
 - [ ] **B-BB-03 — No4, T4 (1 điểm)**: sửa phòng học theo ba bước, giữ ảnh cũ khi không chọn ảnh mới, xử lý ID không tồn tại — **Chưa bắt đầu**.
 - [ ] **B-BB-04 — No8, T4 (2 điểm)**: tìm kiếm/phân trang thiết bị, lọc loại/khả dụng/tình trạng mượn; chỉ sửa/xóa khi rảnh, không xóa thiết bị có lịch sử — **Chưa bắt đầu**.
@@ -154,7 +154,7 @@ Popup xem ảnh lớn được nêu là NC trong quy tắc chung, không có đi
 |---|---|---|---|---|---|---|
 | Nhận đề | Tối 06/12/2026 | Đọc đề | Đọc đề | Đọc đề | Nguồn yêu cầu của nhóm | Mốc tham chiếu, không xác nhận đã làm |
 | Tuần 1 | 07/12–13/12/2026 | Môi trường, bắt đầu Login/quyền | Phòng học tìm kiếm/đăng ký | Loại thiết bị mẫu, tìm kiếm/đăng ký | Chốt A/B/C, thống nhất SQL/dữ liệu mẫu và tệp chung trong 1–2 buổi đầu; cài đúng phiên bản | Đã có bộ nền và phân công; chưa nghiệm thu màn hình |
-| Tuần 2 | 14/12–20/12/2026 | Đủ Login/logout/quyền/khung Home T2 | Đủ No2/No3 T2 | Đủ No5/No6 T2 | **T2: 20/12/2026**, khoảng 20% đầu; bản demo Vue → PHP → DB và hồ sơ T2 | Đã hoàn thành A01/B01/C01/C02/C03; còn A02/A03/B02/B03 và ALL01 |
+| Tuần 2 | 14/12–20/12/2026 | Đủ Login/logout/quyền/khung Home T2 | Đủ No2/No3 T2 | Đủ No5/No6 T2 | **T2: 20/12/2026**, khoảng 20% đầu; bản demo Vue → PHP → DB và hồ sơ T2 | Đã hoàn thành A01/B01/B02/C01/C02/C03; còn A02/A03/B03 và ALL01 |
 | Tuần 3 | 21/12–27/12/2026 | User, đăng ký/kích hoạt, quên/reset, email thật | Sửa phòng, thiết bị và lịch sử | Sửa loại, tìm kiếm user, mượn/trả | Tích hợp tăng dần các mục T4, review chéo, thử ca khó | Chưa bắt đầu |
 | Tuần 4 | 28/12/2026–03/01/2027 | Hoàn tất A-BB-02…05, email thật | Hoàn tất No4/No8…11 BB | Hoàn tất No7/No16…18 BB | **T4: 03/01/2027**, thêm khoảng 55%; nghiệp vụ chính/khó đã chạy, SQL và danh sách lỗi cập nhật | Chưa bắt đầu |
 | Tuần 5 | 04/01–10/01/2027 | Hồ sơ No15, sửa lỗi | Ổn định phần B | Tổng quan admin, sửa lỗi | **T5: Chủ nhật 10/01/2027**, mốc nộp cuối nhóm chọn trước ngày thi; khoảng 25% còn lại; toàn bộ BB, kiểm thử/hồ sơ cuối; NC chỉ tùy chọn sau BB | Chưa bắt đầu |
@@ -187,7 +187,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 | [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A03 · #6 — Header, menu và khung trang chủ](https://github.com/Nanromii/team_16_no_1/issues/6) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a03-header-home` | [A02 #5](https://github.com/Nanromii/team_16_no_1/issues/5) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` — [PR #17](https://github.com/Nanromii/team_16_no_1/pull/17) | Không | **Completed** — [48/48 CLI, multipart](<docs/checkpoints/t2-b01-image-upload.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
-| [T2-B02 · #8 — No2: Tìm kiếm và quản lý danh sách phòng học](https://github.com/Nanromii/team_16_no_1/issues/8) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b02-classroom-search` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-B02 · #8 — No2: Tìm kiếm và quản lý danh sách phòng học](https://github.com/Nanromii/team_16_no_1/issues/8) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b02-classroom-search` — [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22) | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Completed** — [52/52 PHP, 35/35 Node, Chrome](<docs/checkpoints/t2-b02-classroom-search.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B03 · #9 — No3: Đăng ký phòng học](https://github.com/Nanromii/team_16_no_1/issues/9) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b03-classroom-create` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [B01 #7](https://github.com/Nanromii/team_16_no_1/issues/7), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C01 · #10 — API client Vue dùng chung](https://github.com/Nanromii/team_16_no_1/issues/10) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c01-api-client` — [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15) | Không | **Completed** — [26/26 test client, smoke GET](<docs/checkpoints/t2-c01-api-client.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-C02 · #11 — No5: Tìm kiếm và quản lý danh sách loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/11) | [Nanromii](https://github.com/Nanromii) | `feat/t2-c02-device-type-search` — [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Completed** — checklist/test/merge/Closed đã đối chiếu | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
@@ -198,7 +198,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 
 Checklist GitHub đã hoàn tất theo xác nhận của chủ repo (tổng mục 11–13; riêng triển khai và kiểm thử ở mục 11–12): **#4: 22/22 (16/16)**, **#7: 23/23 (17/17)**, **#10: 24/24 (18/18)**. Đây là số ô đã chọn, không phải số test đạt. Xác nhận bàn giao và review theo checklist không đồng nghĩa với log công khai; chẳng hạn PR #16 không hiển thị review của B.
 
-- **#5, #8, #9** đủ tiên quyết (Ready). Người phụ trách kiểm tra mục 10 của Issue và gỡ `blocked` nếu còn trước khi bắt đầu. #9 cần thêm B01 ngoài A01/C01. **#11 và #12 Completed** sau review, hồi quy ghép, PR merge và Closed: checklist tổng lần lượt 29/29 và 28/28 (không phải số test). **#13** đã chọn 5/9 checkbox tiên quyết (#4/#7/#10/#11/#12), vẫn blocked vì còn #5/#6/#8/#9; chưa bắt đầu ALL01.
+- **#5 và #9** đủ tiên quyết (Ready). Người phụ trách kiểm tra mục 10 của Issue và gỡ `blocked` nếu còn trước khi bắt đầu. #9 cần thêm B01 ngoài A01/C01. **#11 và #12 Completed** sau review, hồi quy ghép, PR merge và Closed: checklist tổng lần lượt 29/29 và 28/28 (không phải số test). **#8 Completed** sau review C, 22/22 mục triển khai và kiểm thử, [CI xanh 2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/50473433775), PR #22 merged và Closed. **#13** đủ 6/9 tiên quyết (#4/#7/#8/#10/#11/#12), vẫn blocked vì còn #5/#6/#9; chưa bắt đầu ALL01.
 - Khi hoàn thành một Issue, xác nhận checklist/test/PR merge/Closed, kiểm tra lại **mọi** tiên quyết của Issue kế tiếp rồi mới cập nhật checklist phụ thuộc và gỡ `blocked` thủ công.
 - Có quan hệ **Issue Dependencies gốc của GitHub** cùng các liên kết/checklist và label `blocked` (21 quan hệ tiên quyết). Quan hệ gốc không tự kiểm tra đủ bốn điều kiện hoặc khóa thao tác tạo branch; không thêm GitHub Actions quản lý phụ thuộc.
 - Mỗi Issue đã có 15 mục thống nhất: người nhận/reviewer, phạm vi/ngoài phạm vi, tài liệu, gate, checklist triển khai/kiểm thử, nghiệm thu, ảnh hưởng và quy trình Git/PR. Mỗi PR nghiệp vụ sau này dùng `Closes #<số-Issue>`, kết quả test, hai check CI xanh và review theo quy trình hiện tại.
@@ -213,7 +213,7 @@ flowchart LR
   A01["T2-A01 · #4 · Completed"] --> A02["T2-A02 · #5 · Ready"]
   C01["T2-C01 · #10 · Completed"] --> A02
   A02 --> A03["T2-A03 · #6 · Blocked"]
-  A01 --> B02["T2-B02 · #8 · Ready"]
+  A01 --> B02["T2-B02 · #8 · Completed"]
   C01 --> B02
   A01 --> B03["T2-B03 · #9 · Ready"]
   B01["T2-B01 · #7 · Completed"] --> B03
@@ -261,7 +261,7 @@ Nhóm chọn cuối tuần 5, ngay trước ngày thi **14/01/2027**, làm mốc
 
 Các kiểm tra riêng của helper/client ở mục 9 chưa thay thế kiểm thử tích hợp Vue → PHP → DB.
 
-- [ ] **KT-01 — A/B/C, T2/T4/T5**: truy cập trực tiếp API sai vai trò/chưa đăng nhập phải bị chặn; user bị khóa mất phiên ở request kế tiếp — **Đang thực hiện (A01 đã kiểm thử helper, còn thử trên API nghiệp vụ)**.
+- [ ] **KT-01 — A/B/C, T2/T4/T5**: truy cập trực tiếp API sai vai trò/chưa đăng nhập phải bị chặn; user bị khóa mất phiên ở request kế tiếp — **Đang thực hiện (A01 đã kiểm thử helper; B02 xác nhận 403 guest/user và mất phiên, còn kiểm tra thu hồi phiên khi khóa qua login thật)**.
 - [ ] **KT-02 — B/C, T4/T5**: thiết bị hỏng không cho user mượn; phòng/loại/thiết bị có ràng buộc không bị xóa sai — **Chưa bắt đầu**.
 - [ ] **KT-03 — C, A review, T4/T5**: hai phiên mượn cùng thiết bị đồng thời chỉ một lần thành công; kiểm tra giới hạn thời gian và lỗi lưu ảnh — **Chưa bắt đầu**.
 - [ ] **KT-04 — C, A review, T4/T5**: trả hộ/trả lại lượt đã trả bị chặn, không tạo thay đổi trùng — **Chưa bắt đầu**.

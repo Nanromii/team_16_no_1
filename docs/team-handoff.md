@@ -23,12 +23,12 @@
 
 Đối chiếu từng tiên quyết trong [bảng Issue T2](<../PROGRESS.md>): hoàn tất checklist, có bằng chứng kiểm thử, PR đã merge vào `main` và Issue đã đóng. **Không tạo nhánh hay bắt đầu Model/form/validate khi còn thiếu điều kiện.**
 
-**Ngày 19/12/2026:** #5, #8, #9 đủ tiên quyết. #11/#12 **Completed** sau review/test/merge/Closed, không thêm C02 làm gate bắt đầu của C03. #6 chờ #5; **#13 vẫn blocked** đến khi cả chín tiên quyết đủ checklist/test/merge/Closed.
+**Ngày 19/12/2026:** #5 và #9 đủ tiên quyết; #6 chờ #5. **B02 #8 Completed**: C đã review và kiểm tra Vue → PHP → DB, PR #22 merge tại `71fac75`, #8 Closed. Cùng #4/#7/#10/#11/#12, đã đủ 6/9 tiên quyết của ALL01. **#13 vẫn blocked** vì còn #5/#6/#9.
 
 | Người | Phạm vi tiếp theo | Đầu ra có thể kiểm tra |
 |---|---|---|
 | **A — Tuấn** | A02 #5 đăng nhập/đăng xuất, sau đó A03 #6 header/trang chủ theo vai trò | Login bằng admin/user seed, đổi token khi login/logout, chặn sai quyền và thu hồi phiên khi bị khóa |
-| **B — Hằng** | B02 #8 và B03 #9: tìm kiếm, phân trang, đăng ký và xóa phòng học (No2/No3 T2) | Bộ lọc A5/T3/T4/T5, 10/20 dòng, 3 bước nhập/xác nhận/hoàn tất, ảnh đúng rule, chặn xóa phòng có lịch sử |
+| **B — Hằng** | B03 #9: đăng ký phòng học (No3 T2) | 3 bước nhập/xác nhận/hoàn tất, ảnh đúng quy định; kiểm tra lại lọc, phân trang và chặn xóa phòng có lịch sử của No2 |
 | **C — Nam** | C02 #11 và C03 #12: tìm kiếm/đăng ký/xóa loại (No5/No6 T2), dropdown loại | code/name unique, max_hours1–168, loại còn thiết bị không xóa; `device_type_options` dùng được cho B |
 
 Mỗi người thực hiện trọn luồng Vue → PHP → DB, dùng chung kiểm tra quyền và CSRF; không tạo login giả hay bỏ quyền để demo. ALL01 #13 tích hợp sau khi đủ cả chín Issue cá nhân.
