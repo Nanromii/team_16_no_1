@@ -37,7 +37,7 @@ Thông tin mượn–trả bao gồm phòng học, thời gian, ghi chú và ả
 
 **Chức năng nâng cao:** nhiều ảnh, popup mượn–trả/xem ảnh lớn, xuất CSV lịch sử, tác vụ định kỳ xóa tài khoản chưa kích hoạt và gửi email nhắc trả quá hạn. Các mục này được thực hiện sau khi phần bắt buộc đã ổn định.
 
-**Tiến độ T2 · 17/12/2026:** ba phần dùng chung đã vào `main`: [Auth, Session, CSRF và phân quyền](<docs/auth-integration.md>) của A, [helper upload ảnh](<docs/upload-integration.md>) của B và [API client Vue](<docs/api-client.md>) của C. `GET session.php` đã hoạt động; đăng nhập/đăng xuất, các màn hình nghiệp vụ và demo T2 chưa hoàn tất. Xem [bàn giao nhóm](<docs/team-handoff.md>) và [tiến độ từng Issue](<PROGRESS.md>).
+**Tiến độ T2 · 19/12/2026: 5/10 Issue Completed.** Ba phần dùng chung đã hoàn thành: [Auth, Session, CSRF và phân quyền](<docs/auth-integration.md>) của A, [helper upload ảnh](<docs/upload-integration.md>) của B và [API client Vue](<docs/api-client.md>) của C. [No5 — tìm/xóa/options](<docs/checkpoints/t2-c02-device-type-search.md>) và [No6 — đăng ký loại thiết bị](<docs/checkpoints/t2-c03-device-type-create.md>) đã review, kiểm thử bản ghép, merge PR #20/#19 và đóng #11/#12; required CI xanh, checklist được đồng bộ. Chưa nghiệm thu/nộp toàn T2; #13 vẫn blocked. Xem [bàn giao nhóm](<docs/team-handoff.md>) và [tiến độ từng Issue](<PROGRESS.md>).
 
 ## 3. Công nghệ và kiến trúc
 
@@ -229,8 +229,7 @@ Mỗi thành viên cần chấp nhận lời mời cộng tác và tự bật **
 | [Database dùng chung](<database/README.md>) | Import SQL, quan hệ, dữ liệu mẫu và tài khoản demo |
 | [Hợp đồng API](<docs/api-contract.md>) | Endpoint, tham số, JSON, validate, phân trang và session/quyền |
 | [Bàn giao nhóm](<docs/team-handoff.md>) | Chủ sở hữu, cách tích hợp và điều kiện bắt đầu các việc tiếp theo |
-| Kiểm thử T2: [A01](<docs/checkpoints/t2-a01-auth-session.md>) · [B01](<docs/checkpoints/t2-b01-image-upload.md>) · [C01](<docs/checkpoints/t2-c01-api-client.md>) · [B02](<docs/checkpoints/t2-b02-classroom-search.md>) | Kết quả local, review, CI và xác nhận còn thiếu của từng phần |
-| B02 trên nhánh PR | Màn hình [#/classrooms](<#/classrooms>) — GET/detail/DELETE phòng; chưa merge vào `main` |
+| Kiểm thử T2: [A01](<docs/checkpoints/t2-a01-auth-session.md>) · [B01](<docs/checkpoints/t2-b01-image-upload.md>) · [C01](<docs/checkpoints/t2-c01-api-client.md>) | Kết quả local, review công khai, CI và xác nhận bàn giao của chủ repo |
 | [Kết quả kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) | Kết quả thực tế và giới hạn chưa nghiệm thu |
 | [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>) | Quy tắc nghiệp vụ, điều kiện kiểm tra và thao tác từng màn hình |
 | [Bảng phân công và yêu cầu](<docs/requirements/assigne_list.md#L1-L92>) | Phạm vi bắt buộc/nâng cao và phân chia công việc theo đề tài |

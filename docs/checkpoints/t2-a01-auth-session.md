@@ -47,7 +47,7 @@ csrf_token=<redacted>
 ### Triển khai
 
 - [x] Kiểm tra PHP8.6.0 + PDO/pdo_mysql/mbstring/fileinfo/session trên cấu hình local riêng.
-- [ ] Kiểm tra Node26.14.0 + Vue theo lockfile và chạy API mẫu trên DB local riêng; CI có frontend build nhưng chưa có bằng chứng local này trong checkpoint.
+- [x] Node 26.14.0, Vue theo lockfile và API mẫu trên DB local riêng: chủ repo xác nhận qua checklist #4; không có log local riêng cho mục này trong checkpoint. CI chỉ chứng minh build trên runner.
 - [x] Helper dùng chung cho session, account public, require admin/user/authenticated và CSRF.
 - [x] Tách `$_SESSION['admin']`/`$_SESSION['user']`; xóa role còn lại và regenerate ID.
 - [x] Strict mode, cookie HttpOnly, SameSite=Lax, Secure chỉ khi HTTPS.
@@ -59,7 +59,7 @@ csrf_token=<redacted>
 - [x] Không trả password/hash/token ngoài hợp đồng; lỗi hạ tầng không lộ SQL/stack/path.
 - [x] [Hướng dẫn tích hợp](../auth-integration.md) cho B/C, cách test CLI/HTTP và trách nhiệm A02.
 
-### Kiểm thử và nghiệm thu còn chờ
+### Kiểm thử và nghiệm thu
 
 - [x] Guest: HTTP200, envelope đủ, authenticated false, role/account null, token/cookie đúng.
 - [x] Gọi lại bằng cookie giữ phiên/token.
@@ -69,10 +69,9 @@ csrf_token=<redacted>
 - [x] OPTIONS không chặn auth; method sai405/Allow.
 - [x] Account public không chứa bí mật; JSON không chứa HTML/stack/path.
 - [x] Ghi bằng chứng đã che token/cookie.
-- [ ] B xác nhận đã nhận hướng dẫn helper và có thể test không cần chờ A02/C01.
-- [ ] C xác nhận đã nhận hướng dẫn helper và có thể test không cần chờ A02/C01.
-- [ ] Review theo phụ trách B trên PR, phản hồi review được giải quyết.
+- [x] B/C đã nhận hướng dẫn helper và có thể test độc lập với A02/C01 theo xác nhận của chủ repo.
+- [x] Chủ repo xác nhận hoàn tất mục review trong checklist #4. PR #16 không hiển thị review công khai của B; không ghi nhận approval trên GitHub.
 - [x] CI `PHP lint`/`Frontend build` đạt trên commit cuối; PR #16 đã merge vào `main`.
 - [x] Issue #4 đã đóng.
 
-Checklist này ghi nhận bằng chứng trong tài liệu, không thay checklist trên GitHub. Còn thiếu xác nhận B/C và bằng chứng review của B; xem [điều kiện bắt đầu các Issue phụ thuộc](<../../PROGRESS.md>).
+**Completed · 17/12/2026:** checklist #4 trên GitHub đạt **22/22** ở mục 11–13, trong đó **16/16** ở mục 11–12. Các ô trên diễn giải theo nhóm kiểm tra, không phải số test chạy. Xem [điều kiện bắt đầu các Issue phụ thuộc](<../../PROGRESS.md>).

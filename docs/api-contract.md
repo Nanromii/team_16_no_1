@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-Đây là **hợp đồng để triển khai**, không phải danh sách API đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), `main` đã có [GET session.php](<../final-api/app/controller/session.php>). Các endpoint nghiệp vụ khác trong bảng chưa được triển khai. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -116,7 +116,7 @@ Hợp đồng bcrypt admin của nhóm ở [quyết định DB](<../database/REA
 
 ## 6. Danh mục endpoint bắt buộc
 
-Tất cả đường dẫn dưới đây tương đối với `/app/controller/`. **Ngoại trừ announcement, chúng chưa tồn tại.** Cột “trả về” là shape `data` bên trong envelope. Tạo file theo chức năng, không thêm router/framework.
+Tất cả đường dẫn dưới đây tương đối với `/app/controller/`. **Trạng thái triển khai xem mục 9; không suy ra đã chạy chỉ từ bảng hợp đồng.** Cột “trả về” là shape `data` bên trong envelope. Tạo file theo chức năng, không thêm router/framework.
 
 ### A — Tài khoản và quyền
 
@@ -202,6 +202,8 @@ Các endpoint tạo/sửa phòng, loại, thiết bị, đăng ký user dùng fi
 | Mượn | phòng/thiết bị tồn tại; user từ session; end>start và duration<=max_hours×3600; borrow_note<=1000; một ảnh bắt buộc |
 | Trả | chỉ lượt của mình chưa trả; return_note<=1000; ảnh bắt buộc; không nhận device/user/returned_date tùy ý để sửa lịch sử |
 
+POST `device_types.php` không nhận query: có `id` trả 400, khóa dư khác trả 422 (cả validate/create); `id` trong JSON trả 422. `name` và `description` trim khoảng trắng Unicode ở hai phía trước đếm độ dài/lưu; mã không tự đổi hoa/thường. Mô tả toàn khoảng trắng thành `''`, xuống dòng bên trong được giữ.
+
 Text tùy chọn khi không có thì chuẩn hóa: description loại/introduction/borrow_note/return_note thành chuỗi rỗng khi ghi tương ứng (return_note vẫn SQL NULL khi chưa trả); không bỏ cột TEXT NOT NULL khỏi INSERT. `mine`, `reset_requested`, `overdue` là flag 0/1, bỏ trống/0 không lọc, 1 áp dụng bộ lọc. `status` quản lý user chỉ nhận 0/1/2. Login: `login` tối thiểu4, password tối thiểu6 theo màn hình; không áp rule đăng ký8–32 lên login tài khoản cũ.
 
 BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho user/phòng. Field errors cùng tên field; ảnh lỗi nằm `errors.image`/`errors.avatar`.
@@ -227,6 +229,9 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 - [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout, header/menu hay giao diện nghiệp vụ.
 - [B01](<upload-integration.md>): helper PHP kiểm tra, lưu và dọn một ảnh; không phải endpoint upload độc lập.
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
+
+- [C02](<checkpoints/t2-c02-device-type-search.md>): GET danh sách/chi tiết, DELETE loại thiết bị và GET options; PR #20 đã merge, #11 Closed.
+- [C03](<checkpoints/t2-c03-device-type-create.md>): POST validate/create và Vue No6, đã ghép C02 và xử lý review A; PR #19 merge tại `74ff41a` sau required CI xanh, #12 Closed. Chưa có PUT/No7.
 
 `mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
