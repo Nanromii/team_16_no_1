@@ -184,7 +184,7 @@ Bộ nền đã merge vào `main` qua [PR #3](https://github.com/Nanromii/team_1
 | Issue / công việc | Assignee | Branch — chỉ tạo sau gate | Dependencies — phải đủ bốn điều kiện | Trạng thái | Milestone |
 |---|---|---|---|---|---|
 | [T2-A01 · #4 — Auth, Session, CSRF và phân quyền](https://github.com/Nanromii/team_16_no_1/issues/4) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a01-auth-session` — [PR #16](https://github.com/Nanromii/team_16_no_1/pull/16) | Không | **Completed** — [46/46 CLI, HTTP session](<docs/checkpoints/t2-a01-auth-session.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
-| [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Ready** — gate 2/2, đã sửa mô tả BLOCKED cũ; chưa có nghiệp vụ | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
+| [T2-A02 · #5 — Đăng nhập và đăng xuất](https://github.com/Nanromii/team_16_no_1/issues/5) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a02-login-logout` — [PR #26](https://github.com/Nanromii/team_16_no_1/pull/26) | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **In Progress** — [54/54 CLI, 14 ảnh demo Vue](<docs/checkpoints/t2-a02-login-logout.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-A03 · #6 — Header, menu và khung trang chủ](https://github.com/Nanromii/team_16_no_1/issues/6) | [tuan-hoang-le](https://github.com/tuan-hoang-le) | `feat/t2-a03-header-home` | [A02 #5](https://github.com/Nanromii/team_16_no_1/issues/5) | **Blocked** | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B01 · #7 — Helper upload ảnh dùng chung](https://github.com/Nanromii/team_16_no_1/issues/7) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b01-image-upload` — [PR #17](https://github.com/Nanromii/team_16_no_1/pull/17) | Không | **Completed** — [48/48 CLI, multipart](<docs/checkpoints/t2-b01-image-upload.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
 | [T2-B02 · #8 — No2: Tìm kiếm và quản lý danh sách phòng học](https://github.com/Nanromii/team_16_no_1/issues/8) | [Snowyn-856](https://github.com/Snowyn-856) | `feat/t2-b02-classroom-search` — [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22) | [A01 #4](https://github.com/Nanromii/team_16_no_1/issues/4), [C01 #10](https://github.com/Nanromii/team_16_no_1/issues/10) | **Completed** — [52/52 PHP, 35/35 Node, Chrome](<docs/checkpoints/t2-b02-classroom-search.md>) | [T2](https://github.com/Nanromii/team_16_no_1/milestone/1) |
@@ -212,7 +212,7 @@ Mũi tên đi từ **tiên quyết → công việc chờ**; ALL01 yêu cầu đ
 
 ```mermaid
 flowchart LR
-  A01["T2-A01 · #4 · Completed"] --> A02["T2-A02 · #5 · Ready"]
+  A01["T2-A01 · #4 · Completed"] --> A02["T2-A02 · #5 · In Progress"]
   C01["T2-C01 · #10 · Completed"] --> A02
   A02 --> A03["T2-A03 · #6 · Blocked"]
   A01 --> B02["T2-B02 · #8 · Completed"]
