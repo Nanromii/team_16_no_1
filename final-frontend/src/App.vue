@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
+import ClassroomListView from './views/ClassroomListView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
 
@@ -15,6 +16,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncHash))
 <template>
   <DeviceTypeCreateView v-if="hash === '#/device-types/create'" />
   <DeviceTypeListView v-else-if="hash === '#/device-types'" />
+  <ClassroomListView v-else-if="hash === '#/classrooms'" />
   <main v-else>
     <h1>No1 — Quản lý mượn và trả thiết bị</h1>
     <nav aria-label="Chức năng loại thiết bị">
