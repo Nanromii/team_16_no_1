@@ -42,10 +42,10 @@ Các lệnh frontend chạy từ thư mục frontend bằng runtime đúng mốc
 - [x] Mock HTTP422/403/404/409/405/413/415/500 và lỗi kết nối/response.
 - [x] Test sample giữ method/envelope/default5; không sửa helper hoặc gắn login giả.
 - [x] Fixtures cho session/CSRF/JSON/FormData khi chưa có endpoint trong lần thử ban đầu; không thêm A01/A02 làm tiên quyết.
-- [x] Có hướng dẫn A/B và cập nhật tiến độ/bằng chứng trong branch; chưa coi là A/B đã xác nhận bàn giao.
+- [x] Có hướng dẫn A/B và cập nhật tiến độ/bằng chứng trong branch.
 - [x] Smoke chỉ GET, import không fetch; fixtures guest/admin/user đủ authenticated/role/account/csrf_token, account public đúng role.
 
-### Kiểm thử và nghiệm thu còn chờ
+### Kiểm thử và nghiệm thu
 
 - [x] Test base/query/4 method/credentials/JSON/FormData/token chỉ request ghi.
 - [x] Mock guest/admin/user; token đổi sau login/logout qua refreshSession; lỗi login/CSRF403 không retry/logout vòng lặp.
@@ -53,8 +53,8 @@ Các lệnh frontend chạy từ thư mục frontend bằng runtime đúng mốc
 - [x] Smoke announcement local + DB mẫu, không sửa endpoint/default5/DB hoặc deploy public.
 - [x] Build đúng Node26.14.0, PHP8.6.0 lint và bằng chứng đã ghi.
 - [x] [A review cách dùng và fixtures](https://github.com/Nanromii/team_16_no_1/pull/15#pullrequestreview-6347479542); C cập nhật client và test ở `2382776`.
-- [ ] B xác nhận đã nhận hướng dẫn tích hợp.
+- [x] B đã nhận hướng dẫn tích hợp theo xác nhận của chủ repo trong checklist #10; đây không phải review của B trên PR.
 - [x] [CI `PHP lint` và `Frontend build`](https://github.com/Nanromii/team_16_no_1/actions/runs/49503978626) đạt ở `2382776`; PR #15 đã merge vào `main`.
 - [x] Issue #10 đã đóng.
 
-Checklist này ghi nhận bằng chứng trong tài liệu, không thay checklist trên GitHub. Xem [điều kiện bắt đầu các Issue phụ thuộc](<../../PROGRESS.md>).
+**Completed · 17/12/2026:** checklist #10 trên GitHub đạt **24/24** ở mục 11–13, trong đó **18/18** ở mục 11–12. Các số này khác với số test của từng lần chạy. Xem [điều kiện bắt đầu các Issue phụ thuộc](<../../PROGRESS.md>).
