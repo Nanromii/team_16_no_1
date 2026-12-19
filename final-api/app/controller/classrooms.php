@@ -230,6 +230,23 @@ function classroom_validate_query(array $query, array $allowed): void
     }
 }
 
+function classroom_validate_post_fields(array $input): void
+{
+    $unsupported = array_diff(array_keys($input), ['step', 'name', 'building', 'description']);
+    if ($unsupported === []) {
+        return;
+    }
+
+    $errors = [];
+    foreach ($unsupported as $field) {
+        $errors[$field] = $field === 'id'
+            ? 'Không gửi ID khi tạo phòng học.'
+            : 'Không gửi trường ngoài hợp đồng.';
+    }
+
+    throw new ApiException(422, 'Dữ liệu phòng học không hợp lệ.', $errors);
+}
+
 function classroom_building_filter(mixed $value): string
 {
     if ($value === null || $value === '') {
@@ -295,6 +312,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 
     if ($method === 'POST') {
         require_csrf();
+        classroom_validate_post_fields($_POST);
         $step = $_POST['step'] ?? null;
         if (!is_string($step) || !in_array($step, ['validate', 'create'], true)) {
             throw new ApiException(422, 'Step không hợp lệ.', [

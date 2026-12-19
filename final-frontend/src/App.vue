@@ -14,7 +14,12 @@ import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import LoginView from './views/LoginView.vue'
 import RoleHomePlaceholderView from './views/RoleHomePlaceholderView.vue'
 
-const ADMIN_SUBPAGES = new Set(['#/classrooms', '#/device-types', '#/device-types/create'])
+const ADMIN_SUBPAGES = new Set([
+  '#/classrooms',
+  '#/classrooms/create',
+  '#/device-types',
+  '#/device-types/create',
+])
 const ADMIN_ROUTES = new Set(['#/admin', ...ADMIN_SUBPAGES])
 
 const hash = ref(window.location.hash)
@@ -151,7 +156,10 @@ onUnmounted(() => {
     <p>Đang kiểm tra trạng thái đăng nhập...</p>
   </main>
 
-  <main v-else-if="authSession.initialized" class="page">
+  <main
+    v-else-if="authSession.initialized && isAdmin && hash === '#/classrooms/create'"
+    class="page"
+  >
     <h1>Đăng ký phòng học</h1>
 
     <section v-if="step === 1" aria-labelledby="input-title">
