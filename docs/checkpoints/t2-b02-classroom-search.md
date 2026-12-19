@@ -19,6 +19,7 @@ B — Vũ Thu Hằng (`Snowyn-856`). Issue [#8](https://github.com/Nanromii/team
 | DB/API HTTP | Chưa chạy vì chưa có `NO1_TEST_DSN` và `NO1_TEST_BASE_URL`; harness từ chối mặc định. |
 | Reviewer commit cũ | Trên commit `b84c047`, reviewer ghi 35/35 HTTP/DB, PHP 8.2.12 và Node 24.22.3; không dùng làm CI/code hiện tại. |
 | Code hiện tại | PHP lint/probe cleanup lookup/unlink đạt; chưa chạy HTTP/DB hoặc Node. |
+| CI head mới nhất | [Run 50460818721](https://github.com/Nanromii/team_16_no_1/actions/runs/50460818721) tại SHA `9268535`: `PHP lint` + `Frontend build` success. Không chạy HTTP/DB hoặc Node test. |
 
 ## Chạy lại đầy đủ
 
@@ -123,7 +124,7 @@ npm run build
 - [ ] Browser thật: Cancel, đổi trang, 500, clamp, 403, mobile.
 - [ ] Login thật admin/user qua ALL01.
 - [ ] C review trọn luồng và đối chiếu DB.
-- [ ] CI của head mới nhất; không dùng CI `b84c047`.
+- [x] CI của head mới nhất: [run 50460818721](https://github.com/Nanromii/team_16_no_1/actions/runs/50460818721), SHA `9268535`; `PHP lint` + `Frontend build` success. Không dùng CI `b84c047`.
 - [ ] PR merge vào `main`, Issue #8 Closed.
 
 ## Kết luận
