@@ -4,9 +4,11 @@
 
 **Đã chuẩn bị:** hướng dẫn chạy XAMPP/runtime đúng mốc; SQL 8 bảng nghiệp vụ + bảng API mẫu, dữ liệu giả và ảnh fixture; hợp đồng endpoint/JSON/lỗi/phân trang/session/quyền; kiểm tra kỹ thuật bộ nền. Xem [kết quả kiểm tra](<checkpoints/shared-foundation-check.md>).
 
-**Đã merge vào `main` và đóng Issue:** [A01 · #4 — Auth/Session/CSRF](<checkpoints/t2-a01-auth-session.md>), [B01 · #7 — Upload ảnh](<checkpoints/t2-b01-image-upload.md>) và [C01 · #10 — API client Vue](<checkpoints/t2-c01-api-client.md>). Các liên kết ghi rõ kết quả kiểm thử, review và xác nhận còn thiếu.
+**Completed:** [A01 · #4 — Auth/Session/CSRF](<checkpoints/t2-a01-auth-session.md>), [B01 · #7 — Upload ảnh](<checkpoints/t2-b01-image-upload.md>) và [C01 · #10 — API client Vue](<checkpoints/t2-c01-api-client.md>). Cả ba PR đã merge vào `main`, các Issue đã đóng và chủ repo đã xác nhận checklist, gồm cả bàn giao. Các hồ sơ trên phân biệt xác nhận này với kết quả local, review công khai và CI.
 
-**Chưa triển khai:** đăng nhập/đăng xuất, header và trang chủ theo vai trò, email nghiệp vụ, API CRUD No1 và các màn hình. `GET session.php` mở được phiên khách nhưng không xác thực mật khẩu.
+**Loại thiết bị:** [C02/No5](<checkpoints/t2-c02-device-type-search.md>) đã merge PR #20 và #11 Closed; [C03/No6](<checkpoints/t2-c03-device-type-create.md>) đã xử lý review A, ghép C02 và kiểm thử lại ngày 19/12, chờ CI/merge PR #19. Options của C dùng cho B; không tự tạo API danh mục trùng.
+
+**Chưa nghiệm thu chung:** đăng nhập/đăng xuất, header và trang chủ theo vai trò, email nghiệp vụ, các API/màn hình còn lại và ALL01. `GET session.php` mở được phiên khách nhưng không xác thực mật khẩu.
 
 ## 2. Mỗi thành viên làm một lần
 
@@ -19,7 +21,9 @@
 
 ## 3. Việc tiếp theo sau khi đủ điều kiện
 
-Đối chiếu từng tiên quyết trong [bảng Issue T2](<../PROGRESS.md>): hoàn tất checklist, có bằng chứng kiểm thử, PR đã merge vào `main` và Issue đã đóng. **Không tạo nhánh hay bắt đầu Model/form/validate khi còn thiếu điều kiện.** Ngày 17/12/2026, cả bảy Issue còn lại vẫn có nhãn `blocked`.
+Đối chiếu từng tiên quyết trong [bảng Issue T2](<../PROGRESS.md>): hoàn tất checklist, có bằng chứng kiểm thử, PR đã merge vào `main` và Issue đã đóng. **Không tạo nhánh hay bắt đầu Model/form/validate khi còn thiếu điều kiện.**
+
+**Ngày 19/12/2026:** #5, #8, #9 đủ tiên quyết. #11 đã merge/Closed, còn đồng bộ checklist ghép C03; #12 **In Progress**, chờ CI/merge PR #19, không thêm C02 làm gate bắt đầu. #6 chờ #5; **#13 vẫn blocked** đến khi cả chín tiên quyết đủ checklist/test/merge/Closed.
 
 | Người | Phạm vi tiếp theo | Đầu ra có thể kiểm tra |
 |---|---|---|
@@ -37,7 +41,7 @@ Mỗi người thực hiện trọn luồng Vue → PHP → DB, dùng chung ki�
 | [Auth, session và CSRF](<auth-integration.md>) | A | B/C dùng chung kiểm tra quyền phía server và cookie phiên. Login/logout thuộc A02 |
 | Header/menu/avatar/logout/profile link Vue | A | Khung header thuộc A03; C ghép tổng quan admin ở T5 |
 | [Upload một ảnh](<upload-integration.md>) | B | A/B dùng `avatar` cho user/phòng, B dùng `device` cho thiết bị, C dùng `borrow` cho mượn/trả |
-| [API client Vue](<api-client.md>) | C | A/B dùng `fetch` qua client chung, gửi cookie, giữ CSRF trong bộ nhớ và đọc envelope/errors; A đã review, chờ B xác nhận tiếp nhận |
+| [API client Vue](<api-client.md>) | C | A/B dùng `fetch` qua client chung, gửi cookie, giữ CSRF trong bộ nhớ và đọc envelope/errors; A đã review, B đã nhận hướng dẫn theo xác nhận của chủ repo |
 | Gửi mail nghiệp vụ | A | T4 mới cần; C batch NC dùng lại nếu chọn NC |
 | SQL chung và thay đổi cấu trúc | C quản lý tích hợp, A/B chịu trách nhiệm phần mình | Thay đổi phá tương thích phải có PR/tài liệu trước khi ghép |
 

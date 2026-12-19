@@ -98,4 +98,4 @@ npm run build
 node tests/announcement.smoke.js
 ```
 
-Không gọi session trong smoke, không import lại/ghi DB, không đổi sample/default5 hoặc bỏ quyền để thử. A đã review cách dùng, vòng đời token và fixtures trên PR #15. B cần xác nhận đã nhận hướng dẫn JSON/FormData. Xem [kết quả trước và sau review](<checkpoints/t2-c01-api-client.md>).
+Không gọi session trong smoke, không import lại/ghi DB, không đổi sample/default5 hoặc bỏ quyền để thử. A đã review cách dùng, vòng đời token và fixtures trên PR #15. Theo xác nhận của chủ repo tại checklist #10, B đã nhận hướng dẫn JSON/FormData. Xem [kết quả trước và sau review](<checkpoints/t2-c01-api-client.md>).
