@@ -1,11 +1,11 @@
 # T2-C03 · No6 — Đăng ký loại thiết bị
 
-[Issue #12](https://github.com/Nanromii/team_16_no_1/issues/12) · C — Vũ Quang Nam · review: A — Hoàng Lê Tuấn · **In Progress**. Kiểm thử local 17/12/2026 trên nhánh `feat/t2-c03-device-type-create`, tách từ `20d1d11` sau khi #4 và #10 đủ điều kiện. Chưa nghiệm thu chung với C02, chưa có review của A hoặc merge.
+[Issue #12](https://github.com/Nanromii/team_16_no_1/issues/12) · [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) · C — Vũ Quang Nam · review: A — Hoàng Lê Tuấn · **In Progress**, chờ CI/merge. Kiểm thử ban đầu 17/12/2026; xử lý review A ngày 18/12 và chạy lại bản kết hợp C02/C03 ngày **19/12/2026 (UTC+7)**. Nhánh tách từ `20d1d11` sau khi #4/#10 đủ gate, nay đã ghép `main` tại `5d0b355` (bao gồm PR #20). Không ghi Completed trước PR merge và Issue Closed.
 
 ## Phạm vi và cách chạy
 
 - [No6](../requirements/No1_muon_tra_thiet_bi.md#L605-L677), [hợp đồng](../api-contract.md#L185-L205), [Model](../../final-api/app/model/device_types.php), [Controller](../../final-api/app/controller/device_types.php), [Vue](../../final-frontend/src/views/DeviceTypeCreateView.vue). POST `/app/controller/device_types.php` nhận JSON `step`, `code`, `name`, `max_hours`, `description` (bỏ qua mô tả thì lưu chuỗi rỗng). Cả hai bước kiểm tra phiên admin A01 và `X-CSRF-Token` từ `GET session.php` qua C01.
-- **Chỉ dùng bản sao tạm** của `final-api` ngoài repo. Tạo DB rỗng riêng `final_course_c03` theo [hướng dẫn seed](../../database/README.md), trỏ cấu hình DB của bản sao vào đó. Lần chạy này dùng MariaDB 10.4.32 trên loopback:3393, không sửa cấu hình starter. Dùng cùng PHP 8.6.0 với pdo_mysql, mbstring, curl và cùng `session.save_path` riêng cho CLI và cả hai worker. Không chạy song song với người dùng khác trên DB này: test khóa đọc bảng trong thời gian ngắn, ghi rồi dọn các mã ZA–ZE, không đặt lại AUTO_INCREMENT. Tài khoản test cần quyền LOCK TABLES và thấy các kết nối cùng tài khoản trong SHOW FULL PROCESSLIST.
+- **Chỉ dùng bản sao tạm** của `final-api` ngoài repo. Tạo DB rỗng riêng `final_course_c03` theo [hướng dẫn seed](../../database/README.md), trỏ cấu hình DB của bản sao vào đó. Lần chạy này dùng MariaDB 10.4.32 trên loopback:3393, không sửa cấu hình starter. Dùng cùng PHP 8.6.0 với pdo_mysql, mbstring, curl và cùng `session.save_path` riêng cho CLI và cả hai worker. Không chạy song song với người dùng khác trên DB này: test khóa đọc bảng trong thời gian ngắn, ghi rồi dọn các mã ZA–ZF, không đặt lại AUTO_INCREMENT. Tài khoản test cần quyền LOCK TABLES và thấy các kết nối cùng tài khoản trong SHOW FULL PROCESSLIST.
 - Từ thư mục gốc, đặt `$api` là đường dẫn tuyệt đối tới bản sao. Chạy mỗi worker ở một terminal, rồi [bộ kiểm tra CLI](../../tests/device_type_create_check.php) ở terminal thứ ba:
 
 ```powershell
@@ -45,8 +45,21 @@ PHP lint 11/11 file API và 1 file test; **439 assertion đạt** trong bài HTT
 
 Sau khi dọn các dòng test, [verify.sql](../../database/verify.sql) trả 21 loại, tất cả 9 chỉ số vi phạm bằng 0. Ảnh không chứa thông tin phiên: [nhập](no6/edit.png) · [xác nhận](no6/confirm.png) · [hoàn tất](no6/done.png) · [di động](no6/mobile.png).
 
-## Bàn giao trước merge
+## Xử lý review A và hồi quy bản ghép · 19/12/2026
 
-- Review tĩnh độc lập đã dẫn đến hai sửa đổi: không khôi phục bản nháp cho admin khác và nhận diện đúng chỉ mục UNIQUE khi dòng gây lỗi 1062 vừa bị xóa. Đã chạy lại test; không tuyên bố đã tái hiện riêng việc xóa ngay sau INSERT hay đăng nhập admin thứ hai. Review này không thay review của A.
-- **C02 (#11) dự kiến merge trước.** Cập nhật từ `main`, ghép hai file PHP cùng tên vào một Model và một dispatcher; giữ GET danh sách/chi tiết, DELETE và options của C02. Chỉ kiểm tra `id` như trên trong nhánh POST. Giữ cả hai view trong [App](../../final-frontend/src/App.vue), nối `#/device-types` với No5 và `#/device-types/create` với No6. Chạy lại test C02/C03, GET sau tạo, options, DELETE, build và CI trên commit đã ghép. Không lấy nguyên một phía khi xử lý conflict.
-- A02/A03 chưa có trên base: khách/user hiện thấy thông báo quyền và nút kiểm tra lại phiên, breadcrumb danh sách về khung starter. ALL01 cần kiểm thử chuyển về đăng nhập, đăng nhập thật, menu và trang chủ đúng vai trò. Không mở khóa #13 chỉ vì C03 có PR.
+[Review A ngày 18/12](https://github.com/Nanromii/team_16_no_1/pull/19#pullrequestreview-6411868740) đã xác nhận hợp đồng, quyền/CSRF, `draftOwner` và nhánh UNIQUE 1062. Đây là review trạng thái COMMENTED, không phải approval mới do công cụ tạo. Các góp ý được xử lý:
+
+- [x] PR #20 đã merge trước; ghép từng phương thức vào một Model/controller, giữ `search/find/options/delete`, `index/show/destroy` cùng `duplicateFields/create/store`. Dispatcher GET/POST/DELETE chỉ khởi tạo A01 một lần; không thay schema/helper/CI hay làm No7.
+- [x] POST `?id` vẫn 400 (kể cả rỗng/array); các query dư như `q`, `page`, `extra[]` trả 422 ở cả hai bước qua `allowOnly`. GET/DELETE có id vẫn hoạt động.
+- [x] Trim Unicode `description` ở Vue và PHP trước đếm giới hạn/gửi/lưu. Xác nhận toàn khoảng trắng hiện “Không có mô tả”; 500 ký tự sau trim được chấp nhận, xuống dòng bên trong giữ nguyên. Sửa lại vẫn giữ raw input.
+- [x] [App](../../final-frontend/src/App.vue) giữ cả hai route, đăng ký/hủy `hashchange` trong lifecycle. Form dùng template ref, cờ unmounted chặn xử lý POST muộn và focus vào trang đã rời.
+- [x] PHP 8.6.0 lint **16/16 file** (12 API + 4 test); A01 **46/46**, B01 **48/48**, C02 **27/27**. C03 mở rộng từ 439 lên **553 assertion**, gồm query dư, trim Unicode/500, tạo → chi tiết/danh sách/options → xóa, 409 loại còn thiết bị, 403 và hai cặp INSERT cạnh tranh. Các test dùng DB riêng `final_course_c02`/`final_course_c03` trên MariaDB 10.4.32:3393, SQL +07:00.
+- [x] Node 26.14.0 / npm 11.21.3: `npm ci --no-audit --no-fund`, C01 **26/26**, `npm run build` đạt. Chrome thật qua Vue → PHP → DB: No5 → No6 → No5, trim/rỗng/500 Unicode, Sửa lại, nhấn tạo hai lần chỉ một POST, tìm/options, Hủy/xóa; hai route không tràn ngang 360 px. Phản hồi validate 200/422 bị trì hoãn tới sau rời trang không đổi focus ở No5, không lỗi JavaScript. Hai phản hồi trễ là mô phỏng browser, không phải lỗi PHP thật.
+- [x] Sau dọn: cả hai DB còn 21 loại, 24 thiết bị, **9/9 chỉ số vi phạm seed bằng 0**. Không thử Oracle MySQL hoặc tái hiện riêng DELETE sát 1062/admin thứ hai; hai nhánh này được A review tĩnh.
+- [ ] Required CI `PHP lint` + `Frontend build` trên commit ghép mới nhất đạt, PR merge vào main và #12 Closed — xác nhận trên GitHub trước khi ghi Completed.
+
+Ảnh hồi quy bản ghép: [xác nhận mô tả rỗng](no6/review-confirm.png) · [loại vừa tạo xuất hiện trong No5](no6/review-list.png). Kết quả ngày 17/12 ở trên được giữ như lịch sử, không coi là lần chạy mới.
+
+## Bàn giao còn lại
+
+A02/A03 chưa có trên base: khách/user thấy thông báo quyền và nút kiểm tra lại phiên; breadcrumb nay vào No5 thật. ALL01 cần kiểm thử redirect/login thật, menu và trang chủ đúng vai trò, đồng bộ refresh CSRF của danh sách theo góp ý PR #20. Fixture CLI không thay kiểm thử login. **#13 vẫn blocked** đến khi đủ cả chín tiên quyết; không tuyên bố nghiệm thu/nộp toàn T2.

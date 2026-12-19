@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import api, { ApiError } from '../services/api.js'
 
 const steps = { edit: 'Nhập thông tin', confirm: 'Xác nhận thông tin', done: 'Hoàn tất' }
@@ -18,10 +18,13 @@ const notice = ref('')
 const busy = ref(false)
 const authorized = ref(false)
 let draftOwner = null
+let unmounted = false
+const formElement = ref(null)
+onUnmounted(() => { unmounted = true })
 const title = ref(null)
 const alert = ref(null)
 const lengthOf = text => [...text].length
-const descriptionLength = computed(() => lengthOf(form.description))
+const descriptionLength = computed(() => lengthOf(form.description.trim()))
 
 async function checkSession() {
   if (busy.value) return
@@ -29,6 +32,7 @@ async function checkSession() {
   notice.value = ''
   try {
     const { code, data } = await api.refreshSession()
+    if (unmounted) return
     const id = data?.account?.id
     authorized.value = code === 200 && data?.authenticated === true && data.role === 'admin'
       && Number.isInteger(id) && id > 0
@@ -75,7 +79,9 @@ function edit(issues = {}) {
   errors.value = issues
   notice.value = ''
   const field = Object.keys(labels).find(key => issues[key])
-  nextTick(() => document.getElementById(field || 'code')?.focus())
+  nextTick(() => {
+    if (!unmounted) formElement.value?.elements.namedItem(field || 'code')?.focus()
+  })
 }
 
 function handleFailure(error, creating) {
@@ -114,13 +120,14 @@ async function submit() {
     code: form.code,
     name: form.name.trim(),
     max_hours: Number(form.max_hours),
-    description: form.description,
+    description: form.description.trim(),
   }
   busy.value = true
   notice.value = ''
   errors.value = {}
   try {
     const { code, data } = await api.post('device_types.php', payload)
+    if (unmounted) return
     if (creating) {
       if (code !== 201 || !Number.isInteger(data?.id) || data.id <= 0 || data.device_count !== 0
         || data.code !== payload.code || data.name !== payload.name
@@ -136,7 +143,7 @@ async function submit() {
     }
     nextTick(() => title.value?.focus())
   } catch (error) {
-    handleFailure(error, creating)
+    if (!unmounted) handleFailure(error, creating)
   } finally {
     busy.value = false
   }
@@ -166,7 +173,7 @@ async function submit() {
             <button v-else type="button" @click="checkSession">Kiểm tra lại phiên</button>
           </template>
 
-          <form v-else-if="step === 'edit'" novalidate @submit.prevent="submit">
+          <form v-else-if="step === 'edit'" ref="formElement" novalidate @submit.prevent="submit">
             <div class="fields">
               <div v-for="(hint, key) in hints" :key="key" :class="key">
                 <label :for="key">{{ labels[key] }} <span aria-hidden="true">*</span></label>
@@ -203,7 +210,7 @@ async function submit() {
               <dt>Mã loại</dt><dd>{{ form.code }}</dd>
               <dt>Tên loại</dt><dd>{{ form.name.trim() }}</dd>
               <dt>Số giờ mượn tối đa</dt><dd>{{ Number(form.max_hours) }} giờ</dd>
-              <dt>Mô tả</dt><dd>{{ form.description || 'Không có mô tả' }}</dd>
+              <dt>Mô tả</dt><dd>{{ form.description.trim() || 'Không có mô tả' }}</dd>
             </dl>
             <div class="actions">
               <button class="secondary" type="button" :disabled="busy" @click="edit()">Sửa lại</button>

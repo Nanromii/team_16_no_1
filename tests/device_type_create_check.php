@@ -136,7 +136,7 @@ $user = fixture('user');
 $admin = fixture('admin');
 $second = fixture('admin', 18002);
 $before = snapshot($db);
-$codes = ['ZA', 'ZB', 'ZC', 'ZD', 'ZE'];
+$codes = ['ZA', 'ZB', 'ZC', 'ZD', 'ZE', 'ZF'];
 check(!array_intersect($codes, array_column($before, 'code')), 'Use fresh seed data');
 $base = ['code' => 'ZA', 'name' => '  Đ  ', 'max_hours' => 1];
 try {
@@ -146,7 +146,14 @@ try {
     result(request($admin, '[]'), 400);
     result(request($admin, $base, type: 'text/plain'), 415);
     result(request($admin, str_repeat('x', 1048577)), 413);
-    result(request($admin, $base, path: 'device_types.php?id=1'), 400);
+    foreach (['id=1', 'id=', 'id[]=1', 'id=1&q=test'] as $query) {
+        result(request($admin, $base, path: "device_types.php?$query"), 400);
+    }
+    foreach (['validate', 'create'] as $step) {
+        foreach (['q=test', 'page=1', 'extra[]=1'] as $query) {
+            result(request($admin, ['step' => $step] + $base, path: "device_types.php?$query"), 422);
+        }
+    }
     result(request($admin, $base), 422, 'step');
     result(request($admin, ['step' => 'update'] + $base), 422, 'step');
     foreach (['validate', 'create'] as $step) {
@@ -200,8 +207,36 @@ try {
         ['code' => 'ZE', 'name' => 'c03 c', 'max_hours' => 8],
     ], 'name');
     check(count(snapshot($db)) === count($before) + 4, 'Two direct creates + two race winners');
+
+    // Review regression: trim optional description before counting and storing.
+    foreach ([" \t\u{a0}\u{FEFF}\n" => '', " \u{a0}Nội dung\nở giữa\u{FEFF} " => "Nội dung\nở giữa",
+              ' ' . str_repeat('ệ', 500) . ' ' => str_repeat('ệ', 500)] as $raw => $expected) {
+        $input = ['code' => 'ZF', 'name' => 'C03 ghép C02', 'max_hours' => 8, 'description' => $raw];
+        result(request($admin, ['step' => 'validate'] + $input), 200);
+        $created = result(request($admin, ['step' => 'create'] + $input), 201);
+        try {
+            check($created->description === $expected, 'Trimmed public description');
+            $stored = $db->prepare('SELECT description FROM device_types WHERE id = ?');
+            $stored->execute([$created->id]);
+            check($stored->fetchColumn() === $expected, 'Trimmed stored description');
+            $detail = result(request($admin, '', method: 'GET', path: 'device_types.php?id=' . $created->id), 200);
+            check($detail == $created, 'C02 detail reads C03 create');
+            $list = result(request($admin, '', method: 'GET', path: 'device_types.php?q=ZF'), 200);
+            check(count($list->items) === 1 && $list->items[0] == $created, 'C02 list reads C03 create');
+            $options = result(request($admin, '', method: 'GET', path: 'device_type_options.php'), 200);
+            $option = array_values(array_filter($options->items, fn($item) => $item->id === $created->id));
+            check(count($option) === 1 && count((array) $option[0]) === 4 && $option[0]->code === 'ZF', 'C02 options includes C03 create');
+            result(request([], '', method: 'GET', path: 'device_types.php'), 403);
+            result(request($user, '', method: 'GET', path: 'device_type_options.php'), 403);
+            result(request($admin, '', method: 'DELETE', path: 'device_types.php?id=4'), 409);
+            result(request($admin, '', method: 'DELETE', path: 'device_types.php?id=' . $created->id), 200);
+            result(request($admin, '', method: 'GET', path: 'device_types.php?id=' . $created->id), 404);
+        } finally {
+            $db->prepare('DELETE FROM device_types WHERE id = ?')->execute([$created->id]);
+        }
+    }
 } finally {
-    $db->prepare('DELETE FROM device_types WHERE code IN (?, ?, ?, ?, ?)')->execute($codes);
+    $db->prepare('DELETE FROM device_types WHERE code IN (?, ?, ?, ?, ?, ?)')->execute($codes);
 }
 check(snapshot($db) === $before, 'Restored fixture rows');
 echo "PASS: $checks assertions, including two concurrent INSERT pairs.\n";
