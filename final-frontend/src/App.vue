@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ApiError } from './services/api.js'
+import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref } from 'vue'
+import api, { ApiError } from './services/api.js'
 import {
   authSession,
   formatApiErrorMessage,
@@ -28,253 +28,6 @@ const actionError = ref('')
 const loggingOut = ref(false)
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
-
-/* 
- * Navigate via URL hash without triggering duplicate hash assignments.
- */
-function navigateTo(targetHash) {
-  if (window.location.hash !== targetHash) {
-    window.location.hash = targetHash
-  }
-
-  hash.value = targetHash
-}
-
-/* 
- * Enforce role-based routing using only the server-verified authentication state.
- */
-function enforceRouteGuard() {
-  const currentHash = window.location.hash
-
-  if (!authSession.authenticated) {
-    if (currentHash !== '#/login') {
-      navigateTo('#/login')
-    }
-    return
-  }
-
-  if (isAdmin.value) {
-    if (!ADMIN_ROUTES.has(currentHash)) {
-      navigateTo('#/admin')
-    }
-    return
-  }
-
-  if (isUser.value) {
-    if (ADMIN_ROUTES.has(currentHash)) {
-      notice.value = 'Bạn không có quyền truy cập chức năng quản trị.'
-    }
-
-    if (currentHash !== '#/user') {
-      navigateTo('#/user')
-    }
-  }
-}
-
-/* 
- * Synchronize the session with the server and detect revoked or expired sessions.
- */
-async function refreshAndGuard(showRevokedNotice = false) {
-  const wasAuthenticated = authSession.authenticated
-  actionError.value = ''
-
-  try {
-    const session = await syncSession()
-
-    if (showRevokedNotice && wasAuthenticated && !session.authenticated) {
-      notice.value = 'Phiên đăng nhập đã hết hiệu lực hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.'
-    }
-
-    enforceRouteGuard()
-  } catch (error) {
-    actionError.value = formatApiErrorMessage(error)
-  }
-}
-
-/* 
- * Handle hash changes and re-verify server session state for authenticated navigation.
- */
-async function handleHashChange() {
-  hash.value = window.location.hash
-
-  if (authSession.authenticated) {
-    await refreshAndGuard(true)
-  } else {
-    enforceRouteGuard()
-  }
-}
-
-/* 
- * Redirect to the role-appropriate home route after a successful login.
- */
-function handleLoggedIn(session) {
-  notice.value = ''
-  actionError.value = ''
-  navigateTo(resolveHomeHash(session.role))
-}
-
-/* 
- * Log out through POST /app/controller/logout.php, refresh the guest CSRF token, and return to login.
- */
-async function handleLogout() {
-  if (loggingOut.value) return
-
-  loggingOut.value = true
-  actionError.value = ''
-  notice.value = ''
-
-  try {
-    await logoutCurrentSession()
-    notice.value = 'Bạn đã đăng xuất thành công.'
-    navigateTo('#/login')
-  } catch (error) {
-    if (error instanceof ApiError && error.kind === 'network') {
-      actionError.value = formatApiErrorMessage(error)
-    } else if (!authSession.authenticated) {
-      notice.value = 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.'
-      navigateTo('#/login')
-    } else {
-      actionError.value = formatApiErrorMessage(error)
-    }
-  } finally {
-    loggingOut.value = false
-  }
-}
-
-onMounted(async () => {
-  window.addEventListener('hashchange', handleHashChange)
-  await refreshAndGuard(false)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('hashchange', handleHashChange)
-})
-</script>
-
-<template>
-  <main v-if="!authSession.initialized && authSession.loading" class="status-page">
-    <p>Đang kiểm tra trạng thái đăng nhập...</p>
-  </main>
-
-  <main
-    v-else-if="authSession.initialized && isAdmin && hash === '#/classrooms/create'"
-    class="page"
-  >
-    <h1>Đăng ký phòng học</h1>
-
-    <section v-if="step === 1" aria-labelledby="input-title">
-      <h2 id="input-title">1. Nhập thông tin</h2>
-      <form @submit.prevent="submitValidate">
-        <label for="name">Tên phòng học</label>
-        <input id="name" v-model="form.name" type="text" maxlength="101" />
-        <p v-if="errors.name" class="error">{{ errors.name }}</p>
-
-        <label for="building">Tòa nhà</label>
-        <select id="building" v-model="form.building">
-          <option value="">-- Chọn tòa nhà --</option>
-          <option v-for="building in buildings" :key="building" :value="building">
-            {{ building }}
-          </option>
-        </select>
-        <p v-if="errors.building" class="error">{{ errors.building }}</p>
-
-        <label for="description">Mô tả chi tiết</label>
-        <textarea id="description" v-model="form.description" rows="5" maxlength="1001"></textarea>
-        <p v-if="errors.description" class="error">{{ errors.description }}</p>
-
-        <label for="avatar">Avatar</label>
-        <input
-          id="avatar"
-          ref="avatarInput"
-          type="file"
-          accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
-          @change="onAvatarChange"
-        />
-        <p v-if="errors.avatar" class="error">{{ errors.avatar }}</p>
-        <img v-if="avatarPreview" class="preview" :src="avatarPreview" alt="Xem trước avatar phòng học" />
-
-        <p v-if="requestError" class="error">{{ requestError }}</p>
-        <button type="submit" :disabled="submitting">Xác nhận</button>
-      </form>
-    </section>
-
-    <section v-else-if="step === 2" aria-labelledby="confirm-title">
-      <h2 id="confirm-title">2. Xác nhận thông tin</h2>
-      <dl>
-        <dt>Tên phòng học</dt>
-        <dd>{{ form.name }}</dd>
-        <dt>Tòa nhà</dt>
-        <dd>{{ form.building }}</dd>
-        <dt>Mô tả chi tiết</dt>
-        <dd>{{ form.description }}</dd>
-        <dt>Avatar</dt>
-        <dd>
-          <img v-if="avatarPreview" class="preview" :src="avatarPreview" alt="Avatar phòng học đã chọn" />
-        </dd>
-      </dl>
-      <p v-if="requestError" class="error">{{ requestError }}</p>
-      <button type="button" :disabled="submitting" @click="step = 1">Sửa lại</button>
-      <button type="button" :disabled="submitting" @click="submitCreate">Đăng ký</button>
-    </section>
-
-    <section v-else aria-labelledby="complete-title">
-      <h2 id="complete-title">3. Hoàn tất</h2>
-      <p>Bạn đã đăng ký thành công phòng học.</p>
-      <p v-if="createdClassroom">
-        {{ createdClassroom.name }} — {{ createdClassroom.building }}
-      </p>
-      <a href="/">Trở về trang chủ</a>
-    </section>
-  </main>
-
-  <main v-else-if="!authSession.initialized && authSession.syncError" class="status-page">
-    <section class="status-card">
-      <h1>Không thể khởi tạo phiên làm việc</h1>
-      <p class="status-error" role="alert">{{ authSession.syncError }}</p>
-      <button type="button" class="retry-button" @click="refreshAndGuard(false)">
-        Thử lại
-      </button>
-    </section>
-  </main>
-
-  <LoginView
-    v-else-if="!authSession.authenticated || hash === '#/login'"
-    :notice="notice"
-    @logged-in="handleLoggedIn"
-  />
-
-  <div v-else-if="isAdmin && ADMIN_SUBPAGES.has(hash)">
-    <nav class="subpage-bar" aria-label="Điều hướng nhanh">
-      <a class="subpage-link" href="#/admin">Về trang chủ quản trị</a>
-      <button
-        type="button"
-        class="subpage-logout"
-        :disabled="loggingOut"
-        @click="handleLogout"
-      >
-        {{ loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất' }}
-      </button>
-    </nav>
-    <DeviceTypeCreateView v-if="hash === '#/device-types/create'" />
-    <DeviceTypeListView v-else-if="hash === '#/device-types'" />
-    <ClassroomListView v-else-if="hash === '#/classrooms'" />
-  </div>
-
-  <RoleHomePlaceholderView
-    v-else-if="authSession.role && authSession.account"
-    :role="authSession.role"
-    :account="authSession.account"
-    :logging-out="loggingOut"
-    :notice="notice"
-    :error-message="actionError"
-    @logout="handleLogout"
-    @verify-session="refreshAndGuard(true)"
-  />
-</template>
-
-<script setup>
-import { onBeforeUnmount, reactive, ref } from 'vue'
-import api, { ApiError } from './services/api.js'
 
 const buildings = ['A5', 'T3', 'T4', 'T5']
 const maxAvatarBytes = 2 * 1024 * 1024
@@ -416,10 +169,252 @@ function applyRequestError(error) {
   }
 }
 
+/* 
+ * Navigate via URL hash without triggering duplicate hash assignments.
+ */
+function navigateTo(targetHash) {
+  if (window.location.hash !== targetHash) {
+    window.location.hash = targetHash
+  }
+
+  hash.value = targetHash
+}
+
+/* 
+ * Enforce role-based routing using only the server-verified authentication state.
+ */
+function enforceRouteGuard() {
+  const currentHash = window.location.hash
+
+  if (!authSession.authenticated) {
+    if (currentHash !== '#/login') {
+      navigateTo('#/login')
+    }
+    return
+  }
+
+  if (isAdmin.value) {
+    if (!ADMIN_ROUTES.has(currentHash)) {
+      navigateTo('#/admin')
+    }
+    return
+  }
+
+  if (isUser.value) {
+    if (ADMIN_ROUTES.has(currentHash)) {
+      notice.value = 'Bạn không có quyền truy cập chức năng quản trị.'
+    }
+
+    if (currentHash !== '#/user') {
+      navigateTo('#/user')
+    }
+  }
+}
+
+/* 
+ * Synchronize the session with the server and detect revoked or expired sessions.
+ */
+async function refreshAndGuard(showRevokedNotice = false) {
+  const wasAuthenticated = authSession.authenticated
+  actionError.value = ''
+
+  try {
+    const session = await syncSession()
+
+    if (showRevokedNotice && wasAuthenticated && !session.authenticated) {
+      notice.value = 'Phiên đăng nhập đã hết hiệu lực hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.'
+    }
+
+    enforceRouteGuard()
+  } catch (error) {
+    actionError.value = formatApiErrorMessage(error)
+  }
+}
+
+/* 
+ * Handle hash changes and re-verify server session state for authenticated navigation.
+ */
+async function handleHashChange() {
+  hash.value = window.location.hash
+
+  if (authSession.authenticated) {
+    await refreshAndGuard(true)
+  } else {
+    enforceRouteGuard()
+  }
+}
+
+/* 
+ * Redirect to the role-appropriate home route after a successful login.
+ */
+function handleLoggedIn(session) {
+  notice.value = ''
+  actionError.value = ''
+  navigateTo(resolveHomeHash(session.role))
+}
+
+/* 
+ * Log out through POST /app/controller/logout.php, refresh the guest CSRF token, and return to login.
+ */
+async function handleLogout() {
+  if (loggingOut.value) return
+
+  loggingOut.value = true
+  actionError.value = ''
+  notice.value = ''
+
+  try {
+    await logoutCurrentSession()
+    notice.value = 'Bạn đã đăng xuất thành công.'
+    navigateTo('#/login')
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'network') {
+      actionError.value = formatApiErrorMessage(error)
+    } else if (!authSession.authenticated) {
+      notice.value = 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.'
+      navigateTo('#/login')
+    } else {
+      actionError.value = formatApiErrorMessage(error)
+    }
+  } finally {
+    loggingOut.value = false
+  }
+}
+
+onMounted(async () => {
+  window.addEventListener('hashchange', handleHashChange)
+  await refreshAndGuard(false)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('hashchange', handleHashChange)
+})
+
 onBeforeUnmount(() => {
   if (avatarPreview.value) URL.revokeObjectURL(avatarPreview.value)
 })
 </script>
+
+<template>
+  <main v-if="!authSession.initialized && authSession.loading" class="status-page">
+    <p>Đang kiểm tra trạng thái đăng nhập...</p>
+  </main>
+
+  <main
+    v-else-if="authSession.initialized && isAdmin && hash === '#/classrooms/create'"
+    class="page"
+  >
+    <h1>Đăng ký phòng học</h1>
+
+    <section v-if="step === 1" aria-labelledby="input-title">
+      <h2 id="input-title">1. Nhập thông tin</h2>
+      <form @submit.prevent="submitValidate">
+        <label for="name">Tên phòng học</label>
+        <input id="name" v-model="form.name" type="text" maxlength="101" />
+        <p v-if="errors.name" class="error">{{ errors.name }}</p>
+
+        <label for="building">Tòa nhà</label>
+        <select id="building" v-model="form.building">
+          <option value="">-- Chọn tòa nhà --</option>
+          <option v-for="building in buildings" :key="building" :value="building">
+            {{ building }}
+          </option>
+        </select>
+        <p v-if="errors.building" class="error">{{ errors.building }}</p>
+
+        <label for="description">Mô tả chi tiết</label>
+        <textarea id="description" v-model="form.description" rows="5" maxlength="1001"></textarea>
+        <p v-if="errors.description" class="error">{{ errors.description }}</p>
+
+        <label for="avatar">Avatar</label>
+        <input
+          id="avatar"
+          ref="avatarInput"
+          type="file"
+          accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+          @change="onAvatarChange"
+        />
+        <p v-if="errors.avatar" class="error">{{ errors.avatar }}</p>
+        <img v-if="avatarPreview" class="preview" :src="avatarPreview" alt="Xem trước avatar phòng học" />
+
+        <p v-if="requestError" class="error">{{ requestError }}</p>
+        <button type="submit" :disabled="submitting">Xác nhận</button>
+      </form>
+    </section>
+
+    <section v-else-if="step === 2" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">2. Xác nhận thông tin</h2>
+      <dl>
+        <dt>Tên phòng học</dt>
+        <dd>{{ form.name }}</dd>
+        <dt>Tòa nhà</dt>
+        <dd>{{ form.building }}</dd>
+        <dt>Mô tả chi tiết</dt>
+        <dd>{{ form.description }}</dd>
+        <dt>Avatar</dt>
+        <dd>
+          <img v-if="avatarPreview" class="preview" :src="avatarPreview" alt="Avatar phòng học đã chọn" />
+        </dd>
+      </dl>
+      <p v-if="requestError" class="error">{{ requestError }}</p>
+      <button type="button" :disabled="submitting" @click="step = 1">Sửa lại</button>
+      <button type="button" :disabled="submitting" @click="submitCreate">Đăng ký</button>
+    </section>
+
+    <section v-else aria-labelledby="complete-title">
+      <h2 id="complete-title">3. Hoàn tất</h2>
+      <p>Bạn đã đăng ký thành công phòng học.</p>
+      <p v-if="createdClassroom">
+        {{ createdClassroom.name }} — {{ createdClassroom.building }}
+      </p>
+      <a href="/">Trở về trang chủ</a>
+    </section>
+  </main>
+
+  <main v-else-if="!authSession.initialized && authSession.syncError" class="status-page">
+    <section class="status-card">
+      <h1>Không thể khởi tạo phiên làm việc</h1>
+      <p class="status-error" role="alert">{{ authSession.syncError }}</p>
+      <button type="button" class="retry-button" @click="refreshAndGuard(false)">
+        Thử lại
+      </button>
+    </section>
+  </main>
+
+  <LoginView
+    v-else-if="!authSession.authenticated || hash === '#/login'"
+    :notice="notice"
+    @logged-in="handleLoggedIn"
+  />
+
+  <div v-else-if="isAdmin && ADMIN_SUBPAGES.has(hash)">
+    <nav class="subpage-bar" aria-label="Điều hướng nhanh">
+      <a class="subpage-link" href="#/admin">Về trang chủ quản trị</a>
+      <button
+        type="button"
+        class="subpage-logout"
+        :disabled="loggingOut"
+        @click="handleLogout"
+      >
+        {{ loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất' }}
+      </button>
+    </nav>
+    <DeviceTypeCreateView v-if="hash === '#/device-types/create'" />
+    <DeviceTypeListView v-else-if="hash === '#/device-types'" />
+    <ClassroomListView v-else-if="hash === '#/classrooms'" />
+  </div>
+
+  <RoleHomePlaceholderView
+    v-else-if="authSession.role && authSession.account"
+    :role="authSession.role"
+    :account="authSession.account"
+    :logging-out="loggingOut"
+    :notice="notice"
+    :error-message="actionError"
+    @logout="handleLogout"
+    @verify-session="refreshAndGuard(true)"
+  />
+</template>
 
 <style scoped>
 .page {
