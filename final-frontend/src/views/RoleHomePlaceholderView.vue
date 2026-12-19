@@ -87,6 +87,7 @@ const displayName = computed(() => (isAdmin.value ? props.account.login_id : pro
 
             <nav v-if="isAdmin" class="quick-links" aria-label="Điều hướng quản trị hiện có">
                 <a class="nav-link" href="#/classrooms">Danh sách phòng học</a>
+                <a class="nav-link" href="#/classrooms/create">Đăng ký phòng học</a>
                 <a class="nav-link" href="#/device-types">Danh sách loại thiết bị</a>
                 <a class="nav-link" href="#/device-types/create">Đăng ký loại thiết bị</a>
             </nav>

@@ -57,3 +57,85 @@ function validate_announcement(array $input): array
     }
     return $values;
 }
+
+function classroom_normalize_text(mixed $value, string $field, int $maxLength): string
+{
+    if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
+        throw new ApiException(422, 'Dữ liệu phòng học không hợp lệ.', [
+            $field => $field === 'name'
+                ? 'Hãy nhập tên phòng học.'
+                : 'Hãy nhập mô tả chi tiết.',
+        ]);
+    }
+
+    $normalized = $value;
+    if (class_exists('Normalizer')) {
+        $normalized = Normalizer::normalize($value, Normalizer::FORM_C);
+        if ($normalized === false) {
+            throw new ApiException(500, 'Không thể chuẩn hóa dữ liệu phòng học.');
+        }
+    }
+
+    $normalized = preg_replace(
+        '/^[\s\p{Z}\x{FEFF}]+|[\s\p{Z}\x{FEFF}]+$/u',
+        '',
+        $normalized
+    );
+    if ($normalized === null) {
+        throw new ApiException(500, 'Không thể chuẩn hóa dữ liệu phòng học.');
+    }
+    if ($normalized === '') {
+        throw new ApiException(422, 'Dữ liệu phòng học không hợp lệ.', [
+            $field => $field === 'name'
+                ? 'Hãy nhập tên phòng học.'
+                : 'Hãy nhập mô tả chi tiết.',
+        ]);
+    }
+
+    if (mb_strlen($normalized, 'UTF-8') > $maxLength) {
+        throw new ApiException(422, 'Dữ liệu phòng học không hợp lệ.', [
+            $field => $field === 'name'
+                ? 'Không nhập quá 100 ký tự.'
+                : 'Không nhập quá 1000 ký tự.',
+        ]);
+    }
+
+    return $normalized;
+}
+
+function validate_classroom_input(array $input): array
+{
+    $errors = [];
+    $values = [];
+
+    try {
+        $values['name'] = classroom_normalize_text($input['name'] ?? null, 'name', 100);
+    } catch (ApiException $exception) {
+        if ($exception->status !== 422) {
+            throw $exception;
+        }
+        $errors = array_merge($errors, $exception->errors);
+    }
+
+    try {
+        $values['description'] = classroom_normalize_text($input['description'] ?? null, 'description', 1000);
+    } catch (ApiException $exception) {
+        if ($exception->status !== 422) {
+            throw $exception;
+        }
+        $errors = array_merge($errors, $exception->errors);
+    }
+
+    $building = $input['building'] ?? null;
+    if (!is_string($building) || !in_array(trim($building), ['A5', 'T3', 'T4', 'T5'], true)) {
+        $errors['building'] = 'Hãy chọn tòa nhà.';
+    } else {
+        $values['building'] = trim($building);
+    }
+
+    if ($errors !== []) {
+        throw new ApiException(422, 'Dữ liệu phòng học không hợp lệ.', $errors);
+    }
+
+    return $values;
+}
