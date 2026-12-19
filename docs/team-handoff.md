@@ -6,7 +6,7 @@
 
 **Completed:** [A01 · #4 — Auth/Session/CSRF](<checkpoints/t2-a01-auth-session.md>), [B01 · #7 — Upload ảnh](<checkpoints/t2-b01-image-upload.md>) và [C01 · #10 — API client Vue](<checkpoints/t2-c01-api-client.md>). Cả ba PR đã merge vào `main`, các Issue đã đóng và chủ repo đã xác nhận checklist, gồm cả bàn giao. Các hồ sơ trên phân biệt xác nhận này với kết quả local, review công khai và CI.
 
-**Loại thiết bị:** [C02/No5](<checkpoints/t2-c02-device-type-search.md>) đã merge PR #20 và #11 Closed; [C03/No6](<checkpoints/t2-c03-device-type-create.md>) đã xử lý review A, ghép C02 và kiểm thử lại ngày 19/12, chờ CI/merge PR #19. Options của C dùng cho B; không tự tạo API danh mục trùng.
+**Loại thiết bị — Completed:** [C02/No5](<checkpoints/t2-c02-device-type-search.md>) và [C03/No6](<checkpoints/t2-c03-device-type-create.md>) đã xử lý review A, ghép và kiểm thử lại ngày 19/12; PR #20/#19 đã merge, #11/#12 Closed, checklist lần lượt 29/29 và 28/28. Bản ghép `74ff41a` vào main sau required CI của `78600b2` xanh 2/2. Options của C dùng cho B; không tự tạo API danh mục trùng.
 
 **Chưa nghiệm thu chung:** đăng nhập/đăng xuất, header và trang chủ theo vai trò, email nghiệp vụ, các API/màn hình còn lại và ALL01. `GET session.php` mở được phiên khách nhưng không xác thực mật khẩu.
 
@@ -23,7 +23,7 @@
 
 Đối chiếu từng tiên quyết trong [bảng Issue T2](<../PROGRESS.md>): hoàn tất checklist, có bằng chứng kiểm thử, PR đã merge vào `main` và Issue đã đóng. **Không tạo nhánh hay bắt đầu Model/form/validate khi còn thiếu điều kiện.**
 
-**Ngày 19/12/2026:** #5, #8, #9 đủ tiên quyết. #11 đã merge/Closed, còn đồng bộ checklist ghép C03; #12 **In Progress**, chờ CI/merge PR #19, không thêm C02 làm gate bắt đầu. #6 chờ #5; **#13 vẫn blocked** đến khi cả chín tiên quyết đủ checklist/test/merge/Closed.
+**Ngày 19/12/2026:** #5, #8, #9 đủ tiên quyết. #11/#12 **Completed** sau review/test/merge/Closed, không thêm C02 làm gate bắt đầu của C03. #6 chờ #5; **#13 vẫn blocked** đến khi cả chín tiên quyết đủ checklist/test/merge/Closed.
 
 | Người | Phạm vi tiếp theo | Đầu ra có thể kiểm tra |
 |---|---|---|
