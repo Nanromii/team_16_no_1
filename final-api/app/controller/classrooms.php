@@ -86,7 +86,7 @@ class ClassroomController
 
 function classroom_avatar_filename_is_safe(string $filename): bool
 {
-    return preg_match('/^[a-f0-9]{32}\.(?:jpg|jpeg|png|gif)$/', $filename) === 1;
+    return preg_match('/^[a-f0-9]{32}\.(?:jpg|jpeg|png|gif)$/D', $filename) === 1;
 }
 
 function classroom_remove_avatar(string $filename): bool
@@ -102,7 +102,7 @@ function classroom_remove_avatar(string $filename): bool
         return false;
     }
 
-    if (!unlink($target)) {
+    if (!@unlink($target)) {
         throw new RuntimeException('Không thể unlink avatar phòng học.');
     }
     return true;
@@ -123,7 +123,7 @@ function classroom_cleanup_after_delete(
             return ['status' => 'kept'];
         }
     } catch (Throwable $exception) {
-        error_log('Classroom avatar reference check failed: ' . (string) $exception);
+        error_log('Classroom avatar reference check failed for ' . $filename . ': ' . $exception->getMessage());
         return ['status' => 'pending'];
     }
 
@@ -131,7 +131,7 @@ function classroom_cleanup_after_delete(
         ($removeAvatar ?? 'classroom_remove_avatar')($filename);
         return ['status' => 'removed'];
     } catch (Throwable $exception) {
-        error_log('Classroom avatar cleanup failed: ' . (string) $exception);
+        error_log('Classroom avatar cleanup failed for ' . $filename . ': ' . $exception->getMessage());
         return ['status' => 'pending'];
     }
 }

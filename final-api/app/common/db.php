@@ -9,16 +9,22 @@ function db(): PDO
         return $connection;
     }
 
-    $dsn = getenv('NO1_DB_DSN');
-    $username = getenv('NO1_DB_USER');
-    $password = getenv('NO1_DB_PASS');
-    if ($dsn === false || $dsn === '') {
-        $dsn = 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4';
-        $username = 'root';
-        $password = '';
-    }
+    // Update these settings for your local MySQL database.
+    $config = [
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'name' => 'final_course',
+        'username' => 'root',
+        'password' => '',
+    ];
+    $dsn = sprintf(
+        'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+        $config['host'],
+        $config['port'],
+        $config['name']
+    );
 
-    $connection = new PDO($dsn, (string) $username, (string) $password, [
+    $connection = new PDO($dsn, $config['username'], $config['password'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,

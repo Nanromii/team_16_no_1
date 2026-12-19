@@ -109,7 +109,9 @@ function classroom_request(
 function create_session_fixture(string $sessionId, string $role, string $token): void
 {
     session_id($sessionId);
-    session_start();
+    if (!session_start()) {
+        throw new RuntimeException('Không thể mở session fixture.');
+    }
     $_SESSION = [];
     $_SESSION[$role] = [
         'id' => 1,
@@ -160,23 +162,23 @@ function create_avatar_file(string $filename): string
         throw new RuntimeException('Không thể tạo avatar fixture.');
     }
 
-    function insert_user(PDO $db, string $email, string $avatar): int
-    {
-        $statement = $db->prepare(
-            'INSERT INTO users (email, password, name, avatar, introduction) '
-            . 'VALUES (:email, :password, :name, :avatar, :introduction)'
-        );
-        $statement->execute([
-            'email' => $email,
-            'password' => 'fixture',
-            'name' => 'B02 fixture',
-            'avatar' => $avatar,
-            'introduction' => '',
-        ]);
-        return (int) $db->lastInsertId();
-    }
-
     return $path;
+}
+
+function insert_user(PDO $db, string $email, string $avatar): int
+{
+    $statement = $db->prepare(
+        'INSERT INTO users (email, password, name, avatar, introduction) '
+        . 'VALUES (:email, :password, :name, :avatar, :introduction)'
+    );
+    $statement->execute([
+        'email' => $email,
+        'password' => 'fixture',
+        'name' => 'B02 fixture',
+        'avatar' => $avatar,
+        'introduction' => '',
+    ]);
+    return (int) $db->lastInsertId();
 }
 
 $db = open_test_pdo();
@@ -370,8 +372,9 @@ try {
     $page100 = classroom_request('GET', ['page' => 100], $adminSession);
     check(
         $page100['status'] === 200
-            && $page100['json']['data']['pagination']['page'] === 100,
-        'GET page=100 giữ nguyên page'
+            && $page100['json']['data']['pagination']['page'] === 100
+            && $page100['json']['data']['items'] === [],
+        'GET page=100 giữ nguyên page và trả danh sách rỗng'
     );
 
     $unsupportedList = classroom_request(
@@ -415,12 +418,31 @@ try {
     $userRole = classroom_request('GET', [], $userSession);
     check($userRole['status'] === 403, 'Phiên user bị chặn quyền admin 403');
 
-    $csrfMissing = classroom_request('DELETE', ['id' => 1], $adminSession);
+    // Verify that HTTP sees this exact disposable DB before sending any DELETE.
+    $queryDeleteId = insert_classroom(
+        $db,
+        $namespace . ' Query DELETE',
+        'A5',
+        'Query fixture',
+        $queryAvatar
+    );
+    $tempIds[] = $queryDeleteId;
+    $queryDeletePath = create_avatar_file($queryAvatar);
+    $tempFiles[] = $queryDeletePath;
+    $marker = classroom_request('GET', ['id' => $queryDeleteId], $adminSession);
+    check(
+        $marker['status'] === 200
+            && $marker['json']['data']['name'] === $namespace . ' Query DELETE'
+            && $marker['json']['data']['avatar'] === $queryAvatar,
+        'API và CLI cùng thấy bản ghi riêng của lần chạy trước DELETE'
+    );
+
+    $csrfMissing = classroom_request('DELETE', ['id' => $queryDeleteId], $adminSession);
     check($csrfMissing['status'] === 403, 'DELETE thiếu CSRF trả 403');
 
     $csrfWrong = classroom_request(
         'DELETE',
-        ['id' => 1],
+        ['id' => $queryDeleteId],
         $adminSession,
         str_repeat('f', 64)
     );
@@ -450,16 +472,6 @@ try {
     );
     check($deleteIdZero['status'] === 422, 'DELETE id 0 trả 422');
 
-    $queryDeleteId = insert_classroom(
-        $db,
-        $namespace . ' Query DELETE',
-        'A5',
-        'Query fixture',
-        $queryAvatar
-    );
-    $tempIds[] = $queryDeleteId;
-    $queryDeletePath = create_avatar_file($queryAvatar);
-    $tempFiles[] = $queryDeletePath;
     $queryDelete = classroom_request(
         'DELETE',
         ['id' => $queryDeleteId, 'unsupported' => 'x'],

@@ -1,132 +1,73 @@
-# T2-B02 — Bằng chứng No2 quản lý phòng học
+# T2-B02 — No2: tìm kiếm và quản lý danh sách phòng học
 
-B — Vũ Thu Hằng (`Snowyn-856`). Issue [#8](https://github.com/Nanromii/team_16_no_1/issues/8) vẫn mở; PR [#22](https://github.com/Nanromii/team_16_no_1/pull/22) chưa merge. Tài liệu này phân biệt bằng chứng commit cũ, code hiện tại và ca chưa chạy.
+B — Vũ Thu Hằng (`Snowyn-856`); C review — Vũ Quang Nam (`Nanromii`). [Issue #8](https://github.com/Nanromii/team_16_no_1/issues/8) · [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22) · [đặc tả No2](<../requirements/No1_muon_tra_thiet_bi.md#L306-L375>).
 
-## Phạm vi và trạng thái
+## Phạm vi và checklist triển khai
 
-- [Controller](<../../final-api/app/controller/classrooms.php>): `GET` danh sách/chi tiết, `DELETE`, allowlist query, cleanup sau commit.
-- [Model](<../../final-api/app/model/classroom.php>): PDO prepared statements, lọc/phân trang, lịch sử, xóa và tham chiếu avatar `users` + `classrooms`.
-- [Vue](<../../final-frontend/src/App.vue>) + [classroomState](<../../final-frontend/src/composables/classroomState.js>): filter draft/applied, snapshot request, 403, pagination, xác nhận xóa.
-- [Harness CLI](<../../tests/classroom_check.php>): opt-in DB/base URL, namespace/session/file riêng, 52 checks.
-- Không POST tạo/sửa, không No4, không thêm B01 gate, schema, login giả hoặc endpoint bypass.
+- [x] [Model](<../../final-api/app/model/classroom.php>) nhận PDO, prepared statements, đếm trước LIMIT, bind số nguyên, `id DESC`, không đọc request hay gửi JSON.
+- [x] [Controller](<../../final-api/app/controller/classrooms.php>) dùng A01, envelope và allowlist theo method/mode; GET danh sách hoặc chi tiết, DELETE bắt buộc admin + CSRF. Xem [hợp đồng API](<../api-contract.md#L147-L157>).
+- [x] Chặn mọi lịch sử mượn kể cả đã trả, giữ FK RESTRICT. Chỉ dọn basename upload sau khi xóa thành công và không còn tham chiếu từ phòng hoặc user.
+- [x] [Vue No2](<../../final-frontend/src/views/ClassroomListView.vue>) tại `#/classrooms`, dùng client C01. [State](<../../final-frontend/src/composables/classroomState.js>) tách bộ lọc đang nhập/đã áp dụng, giữ trang và số dòng khớp dữ liệu, hủy hiệu lực request khi rời màn hình, xóa dữ liệu khi mất quyền.
+- [x] Rà diff với `main` (`0d6407c`): chưa có POST B03 để ghép. B03 #9 thêm POST validate/create vào cùng controller/model, cập nhật `Allow` và ca sai method khi ghép, giữ GET/DELETE. Không thêm gate, đổi schema/UNIQUE, starter hay CI. Nút Sửa chỉ dành chỗ cho No4/T4.
 
-## Môi trường và bằng chứng thực tế
+## Bằng chứng kiểm thử ngày 19/12/2026 (UTC+7)
 
-| Kết quả | Actual |
-|---|---|
-| PHP local | `PHP 8.0.30`; lint controller/model/test đạt. Không tuyên bố runtime CI 8.6.0. |
-| Node | Không có `node` trong môi trường hiện tại; chưa chạy test frontend/build. |
-| DB/API HTTP | Chưa chạy vì chưa có `NO1_TEST_DSN` và `NO1_TEST_BASE_URL`; harness từ chối mặc định. |
-| Reviewer commit cũ | Trên commit `b84c047`, reviewer ghi 35/35 HTTP/DB, PHP 8.2.12 và Node 24.22.3; không dùng làm CI/code hiện tại. |
-| Code hiện tại | PHP lint/probe cleanup lookup/unlink đạt; chưa chạy HTTP/DB hoặc Node. |
-| CI head code mới nhất | [Run 50461190442](https://github.com/Nanromii/team_16_no_1/actions/runs/50461190442) tại SHA `8f4a447`: `PHP lint` + `Frontend build` success. Không chạy HTTP/DB hoặc Node test. |
+C kiểm tra trên bản sửa sau `b1914df`, Windows, PHP 8.2.12, MariaDB 10.4.32 riêng, Node 26.14.0, Vite 8.4.1 và Chrome 159 (Playwright). PHP lint local đạt; `npm ci` và `npm run build` đạt. CI chỉ lint/build, không thay các ca nghiệp vụ bên dưới.
 
-## Chạy lại đầy đủ
+| Ca kiểm tra | Kỳ vọng | Kết quả thực tế |
+|---|---|---|
+| [Harness CLI](<../../tests/classroom_check.php>) | Không có DSN/URL phải dừng; khi cấu hình đúng, CLI và HTTP cùng thấy marker trước DELETE | Đạt cả hai; **52/52** gồm HTTP/DB và probe helper. Sau dọn: 21 phòng, 21 giao dịch, không còn trigger test. |
+| Seed, phân trang và chi tiết | 10/20 dòng, STT theo offset, phòng public đúng kiểu; API không tự đổi trang | 10+10+1 hoặc 20+1; Chrome trang 2 bắt đầu STT 11/21. `page=100` trả 200, `items=[]`, page 100. |
+| Tìm kiếm | Tòa AND (tên OR mô tả), Unicode, q trống, ký tự literal, không có kết quả | Đạt cả `%`, `_`, `!`; không lọt mô tả khác tòa. Chrome `A5` + `phân trang` có 6 phòng, từ khóa không khớp có 0. |
+| Validate / HTTP | 422 sai kiểu, tòa, q >100, phân trang, query lạ; 404 ID không tồn tại | Đạt GET/DELETE; POST 405 `Allow: GET, DELETE`, OPTIONS 204 rỗng. |
+| Quyền và CSRF | Guest/user bị chặn; thiếu/sai token không được xóa | 403, giữ DB/ảnh. Chrome mất phiên ở GET hoặc DELETE: ẩn dữ liệu admin, khóa thao tác. |
+| Hủy / đồng ý | Hủy không gửi DELETE; đồng ý tải lại đúng bộ lọc và trang | Chrome hủy giữ 21 phòng, 0 DELETE. Với 11 phòng tạm, xóa dòng duy nhất trang 2 trả 200 `data=null`, DB còn 10; Vue về trang 1, STT 1, không áp từ khóa nháp. |
+| Đang mượn, đã trả, phát sinh lịch sử sau kiểm tra | 409, giữ phòng và ảnh | Đạt với phòng 1 và 3, đúng thông báo No2; trigger `BEFORE DELETE` kiểm tra nhánh FK 1451. |
+| Dọn ảnh | Giữ seed/default, tên không hợp lệ, ảnh dùng chung; chỉ xóa ảnh riêng | Đạt cả tham chiếu user và phòng. Probe lỗi lookup/unlink ghi log và trả pending. Thử HTTP riêng khi khóa tệp trên Windows: **202**, `data.cleanup=pending`, DB mất phòng, tệp còn; mở khóa và dọn fixture sau kiểm tra. |
+| Lỗi kết nối | Không lộ SQL, đường dẫn, stack | Đổi tạm cổng DB trên bản sao: Chrome nhận 500 JSON, chỉ hiển thị thông báo chung; khôi phục cổng và tải lại thành công. |
+| [Test client](<../../final-frontend/tests/api.test.js>) + [state](<../../final-frontend/tests/classroom-state.test.js>) | Không ghi đè bằng GET cũ, không xóa lặp, không tải lại khi rời màn hình; phân biệt xóa thành công nhưng reload lỗi | **35/35** (26 + 9), gồm rollback bộ lọc/số dòng khi GET thất bại, 403 CSRF và cảnh báo cleanup. |
+| Chrome Vue → PHP → DB | Không tràn cả trang ở 375 px, chuyển màn hình không giữ dữ liệu cũ | Bảng cuộn ngang riêng ở 375×812; `#/classrooms` → `#/device-types` (10 dòng) → `#/classrooms` tải mới, không lỗi JS. |
 
-### 1. PHP và database
+**Xử lý 202:** không gửi lại DELETE. Dùng log server xác định basename upload, kiểm tra lại cả `users.avatar` và `classrooms.avatar` trước khi dọn thủ công trong `web/avatar/`. Nếu còn tham chiếu, chưa xác minh được hoặc không phải tên upload hợp lệ thì giữ tệp. Không có tác vụ dọn tự động.
 
-```powershell
-php -v
-php -m
-php -n -l final-api/app/controller/classrooms.php
-php -n -l final-api/app/model/classroom.php
-php -n -l tests/classroom_check.php
-```
+## Chạy lại trên môi trường riêng
 
-`pdo_mysql`, `mbstring`, `json` phải có; `session.save_path` của server và CLI phải cùng một thư mục có quyền ghi. Tạo database trống riêng, không dùng `final_course`:
-
-```sql
-CREATE DATABASE b02_test_<run_id>
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Import theo thứ tự:
+1. Cần PHP CLI có `pdo_mysql`, `mbstring`, JSON, session, HTTP stream và DB hỗ trợ trigger. Tạo **DB trống riêng** `b02_test_local` trên MariaDB local tách biệt (ví dụ cổng 43322); không dùng DB làm việc. Từ gốc repo chạy PowerShell, thay user local và nhập mật khẩu khi được hỏi:
 
 ```powershell
-mysql -u <user> -p b02_test_<run_id> < database/schema.sql
-mysql -u <user> -p b02_test_<run_id> < database/seed.sql
-mysql -u <user> -p b02_test_<run_id> < database/verify.sql
+$dbargs = @('-h127.0.0.1','-P43322','-u<user>','-p','--default-character-set=utf8mb4','b02_test_local')
+mysql @dbargs -e 'source database/schema.sql'
+mysql @dbargs -e 'source database/seed.sql'
+mysql @dbargs -e 'source database/verify.sql'
 ```
 
-Chỉ copy ảnh fixture vào `final-api/web/avatar/` khi API dùng đúng thư mục. Không dọn ảnh fixture có sẵn; harness chỉ dọn file tạo theo namespace run.
-
-### 2. API local ngoài Git
-
-Không commit secret. Chạy server với biến môi trường local; `NO1_DB_DSN` phải trỏ đúng DB test:
+2. Sao chép `final-api/` và `tests/` thành hai thư mục ngang hàng ngoài Git. **Chỉ trong bản sao** cấu hình [db.php](<../../final-api/app/common/db.php>) đúng host/cổng/DB/tài khoản test; starter không đọc `NO1_TEST_DSN`. Server và CLI dùng chung `web/avatar/` của bản sao và cùng `session.save_path` riêng có quyền ghi. Từ thư mục chứa hai bản sao, chạy ở hai terminal:
 
 ```powershell
-$env:NO1_DB_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=b02_test_<run_id>;charset=utf8mb4'
-$env:NO1_DB_USER = '<local-user>'
-$env:NO1_DB_PASS = '<local-password>'
-php -S 127.0.0.1:8000 -t final-api
-```
+# Terminal 1
+php -S 127.0.0.1:18222 -t final-api
 
-Nếu dùng Apache/XAMPP, đặt cùng ba biến trong cấu hình local ngoài Git. `NO1_TEST_DSN` của CLI phải cùng database:
-
-```powershell
-$env:NO1_TEST_DSN = $env:NO1_DB_DSN
-$env:NO1_TEST_USER = $env:NO1_DB_USER
-$env:NO1_TEST_PASS = $env:NO1_DB_PASS
-$env:NO1_TEST_BASE_URL = 'http://127.0.0.1:8000/app/controller/classrooms.php'
+# Terminal 2: đặt NO1_TEST_USER và NO1_TEST_PASS cục bộ nếu cần
+$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=43322;dbname=b02_test_local;charset=utf8mb4'
+$env:NO1_TEST_BASE_URL = 'http://127.0.0.1:18222/app/controller/classrooms.php'
 php tests/classroom_check.php
 ```
 
-Harness từ chối khi thiếu `NO1_TEST_DSN`/`NO1_TEST_BASE_URL`. Nó tạo namespace, id, file, session riêng và chỉ dọn tài nguyên lần chạy đó. Chạy HTTP phải được xác nhận cùng DB bằng marker namespace; không dựa vào tên DB ở log.
-
-### 3. Frontend
+3. Trong `final-frontend/` của repo, dùng Node 26.14.0:
 
 ```powershell
-Set-Location final-frontend
-$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000/app/controller'
 npm ci
 node --test tests/api.test.js tests/classroom-state.test.js
 npm run build
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18222/app/controller'
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-`VITE_API_BASE_URL` chỉ dùng cho local; không commit `.env`/secret. Browser thật cần mở `http://127.0.0.1:5173/#/classrooms`, login admin thật ở ALL01.
+4. Mở `http://127.0.0.1:5173/#/classrooms`. Kiểm tra guest trước. Khi chưa có A02, dùng CLI ngoài web root gọi `auth_establish_admin_session` với admin seed từ DB test, dùng phiên sau khi đổi ID trong trình duyệt thử riêng. C01 lấy CSRF thật qua `session.php`. Không tạo endpoint cấp phiên, không chia sẻ cookie/token/log thô. Chạy các ca Chrome trong bảng, dọn phiên, bản ghi, tệp và DB thử sau khi xong.
 
-## Bước thử / expected / actual
+## Nghiệm thu
 
-| Bước thử | Expected | Actual |
-|---|---|---|
-| Chạy harness không opt-in | Từ chối, không nối DB/default URL | Đạt: error yêu cầu `NO1_TEST_DSN` + `NO1_TEST_BASE_URL` |
-| `GET page=100` | 200, `items=[]`, giữ page 100 | Chưa chạy trên code hiện tại; đã bổ sung request |
-| GET list/detail query lạ | 422 trước side effect | Chưa chạy HTTP; code allowlist đã bổ sung |
-| DELETE query lạ/id sai | 422/404, DB/avatar giữ | Chưa chạy HTTP; regression đã bổ sung |
-| OPTIONS | 204, body rỗng | Chưa chạy HTTP; regression đã bổ sung |
-| POST | 405 + `Allow: GET, DELETE` | Chưa chạy HTTP; helper trả headers đã bổ sung |
-| Guest/user DELETE | 403, DB/avatar giữ | Chưa chạy HTTP; regression đã bổ sung |
-| Avatar user+phòng/shared | Chỉ dọn khi không còn tham chiếu | Chưa chạy HTTP; regression đã bổ sung |
-| Lookup/unlink sau DELETE | 202 cleanup pending, không trả 500 thuần túy | Probe helper đạt; chưa chạy HTTP |
-| FK race sau confirm | 409, DB/avatar giữ | Chưa chạy HTTP; trigger regression đã bổ sung |
-| Stale response / loading | Response mới nhất thắng; loading đúng | Test mới chưa chạy vì Node unavailable |
-| Draft filter → page/delete | Không áp draft; search reset page 1 | Test mới chưa chạy vì Node unavailable |
-| Reload/DELETE 403 | Xóa data admin, chặn thao tác, hướng dẫn phiên | Test mới chưa chạy vì Node unavailable |
-| Browser Cancel/đổi trang/500/clamp | Không phát DELETE khi Cancel; UI an toàn | Chưa có browser thật/log; giữ `[ ]` |
+- [x] C review, đối chiếu DB, quyền, validation, lịch sử, ảnh và kết quả Vue → PHP → DB trên bản sửa.
+- [ ] CI của head cuối xanh, review đã giải quyết, PR #22 merged, #8 Closed và đồng bộ [tiến độ](<../../PROGRESS.md>) qua PR.
 
-## Checklist theo Issue
-
-### Triển khai
-
-- [x] Model nhận PDO; không đọc request hoặc gửi JSON.
-- [x] Controller `GET` list/detail và `DELETE`, envelope, prepared statements.
-- [x] Allowlist theo method/mode trước auth/side effect.
-- [x] Avatar bảo vệ tham chiếu `users`/`classrooms`, basename server và seed/default.
-- [x] Cleanup sau DELETE trả recovery pending; UI reload và không retry blind.
-- [x] Vue tách draft/applied, revision snapshot, 403 ẩn data admin.
-- [x] Không POST tạo/sửa, No4, schema, login giả hoặc B01 gate.
-
-### Kiểm thử và nghiệm thu còn chờ
-
-- [ ] Harness 52/52 chạy HTTP → PHP → MariaDB trên DB riêng.
-- [ ] Frontend `api.test.js` + `classroom-state.test.js` chạy Node.
-- [ ] Frontend build chạy trên Node 26.14.0.
-- [ ] Browser thật: Cancel, đổi trang, 500, clamp, 403, mobile.
-- [ ] Login thật admin/user qua ALL01.
-- [ ] C review trọn luồng và đối chiếu DB.
-- [x] CI của head code mới nhất: [run 50461190442](https://github.com/Nanromii/team_16_no_1/actions/runs/50461190442), SHA `8f4a447`; `PHP lint` + `Frontend build` success. Không dùng CI `b84c047`.
-- [ ] PR merge vào `main`, Issue #8 Closed.
-
-## Kết luận
-
-Code/test hiện tại đã bổ sung các finding, nhưng chưa phải nghiệm thu. Hãy ghi `actual` sau khi chạy từng lệnh; không suy ra từ code hoặc CI. B02 vẫn **In Progress**. B03 sẽ ghép POST vào cùng controller/model sau khi cập nhật `main` và chạy hồi quy `#/classrooms` + `#/device-types`; A03/ALL01 chịu trách nhiệm login thật/header.
+**Bàn giao ALL01 #13, không phải gate B02:** đăng nhập bằng mật khẩu admin/user, menu/điều hướng và đổi phiên thật A02/A03. Fixture CLI không chứng minh luồng login thật.

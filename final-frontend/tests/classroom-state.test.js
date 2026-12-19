@@ -38,10 +38,9 @@ test('response cũ không ghi đè snapshot mới hoặc tắt loading mới', a
 
   const oldLoad = state.load(2)
   state.perPageDraft.value = 20
-  state.changePerPage()
+  const latestLoad = state.changePerPage()
   latest.resolve(pageResponse(1, 20, [{ id: 20 }], 20))
-  await Promise.resolve()
-  await Promise.resolve()
+  await latestLoad
   assert.equal(state.loading.value, false)
   assert.equal(state.page.value, 1)
   assert.equal(state.perPage.value, 20)
@@ -117,4 +116,114 @@ test('403 xóa dữ liệu admin, chặn thao tác và không phát lại DELETE
 
   await state.remove({ id: 1, name: 'A', building: 'A5' })
   assert.equal(deleteCalls, 0)
+})
+
+test('GET cũ hoàn tất trước không tắt loading của GET mới', async () => {
+  const pending = deferred()
+  const state = createClassroomState({ api: {
+    get: (_, { page }) => page === 2 ? pending.promise : pageResponse(1, 10, []),
+  } })
+  const first = state.load()
+  const second = state.load(2)
+  await first
+  assert.equal(state.loading.value, true)
+  pending.resolve(pageResponse(2, 10, [{ id: 1 }], 11))
+  await second
+  assert.equal(state.loading.value, false)
+  assert.equal(state.paginationOffset.value, 10)
+})
+
+const room = { id: 1, name: 'Phòng 1', building: 'A5' }
+
+test('Cancel không gửi DELETE; 409 giữ nguyên phòng', async () => {
+  let confirmed = false
+  let calls = 0
+  const state = createClassroomState({ confirm: () => confirmed, api: {
+    get: () => pageResponse(1, 10, [room]),
+    delete: () => { calls++; throw new ApiError('Có lịch sử', { status: 409 }) },
+  } })
+  await state.load()
+  await state.remove(room)
+  assert.equal(calls, 0)
+  confirmed = true
+  await state.remove(room)
+  assert.equal(calls, 1)
+  assert.equal(state.error.value, 'Có lịch sử')
+  assert.deepEqual(state.items.value, [room])
+})
+
+test('DELETE chặn request song song; 403 không thể hiện lại dữ liệu', async () => {
+  const pending = deferred()
+  let deletes = 0
+  let gets = 0
+  const state = createClassroomState({ confirm: () => true, api: {
+    get: () => { gets++; return pageResponse(1, 10, [room]) },
+    delete: () => { deletes++; return pending.promise },
+  } })
+  await state.load()
+  const deleting = state.remove(room)
+  await state.remove(room)
+  await state.load()
+  pending.reject(new ApiError('Denied', { status: 403, errors: { csrf: 'expired' } }))
+  await deleting
+  await state.load()
+  assert.equal(deletes, 1)
+  assert.equal(gets, 1)
+  assert.equal(state.permissionDenied.value, true)
+  assert.match(state.error.value, /CSRF/)
+  assert.deepEqual(state.items.value, [])
+})
+
+test('GET 500 không áp bộ lọc hoặc số dòng chưa tải được', async () => {
+  const calls = []
+  const state = createClassroomState({ api: {
+    get: (_, query) => {
+      calls.push(query)
+      if (query.q || query.per_page === 20) throw new ApiError('Lỗi', { status: 500 })
+      return pageResponse(query.page, 10, [room], 11)
+    },
+  } })
+  await state.load()
+  state.draftFilters.keyword = 'new'
+  await state.search()
+  state.perPageDraft.value = 20
+  await state.changePerPage()
+  assert.equal(state.perPageDraft.value, 10)
+  await state.goToPage(2)
+  assert.deepEqual(calls.at(-1), { building: '', q: '', page: 2, per_page: 10 })
+})
+
+test('DELETE dòng cuối về trang hợp lệ; reload lỗi không cho xóa lại', async () => {
+  const calls = []
+  const state = createClassroomState({ confirm: () => true, api: {
+    get: (_, { page }) => {
+      calls.push(page)
+      if (calls.length === 4) throw new ApiError('Lỗi', { status: 500 })
+      if (calls.length === 1) return pageResponse(2, 10, [room], 11)
+      return pageResponse(page, 10, page === 2 ? [] : [{ id: 2 }], 10)
+    },
+    delete: () => ({ data: null }),
+  } })
+  await state.load(2)
+  await state.remove(room)
+  assert.deepEqual(calls, [2, 2, 1])
+  assert.equal(state.page.value, 1)
+  await state.remove(state.items.value[0])
+  assert.match(state.error.value, /Đã xóa phòng/)
+  assert.deepEqual(state.items.value, [])
+})
+
+test('rời màn hình trong lúc DELETE không kích hoạt reload', async () => {
+  const pending = deferred()
+  let gets = 0
+  const state = createClassroomState({ confirm: () => true, api: {
+    get: () => { gets++; return pageResponse(1, 10, [room]) },
+    delete: () => pending.promise,
+  } })
+  const deleting = state.remove(room)
+  state.dispose()
+  pending.resolve({ data: { cleanup: 'pending' } })
+  await deleting
+  assert.equal(gets, 0)
+  assert.equal(state.cleanupPending.value, false)
 })

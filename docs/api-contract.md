@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [classrooms GET/DELETE](<../final-api/app/controller/classrooms.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -144,10 +144,10 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 
 | Endpoint / method | Quyền | Input | Trả về / mốc |
 |---|---|---|---|
-| `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; **GET đang có trên nhánh PR #22**, chưa merge `main` |
-| `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; **B03 sở hữu, chưa ghép vào PR #22** |
+| `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; B02, không trộn `id` với lọc; trang vượt cuối giữ `page`, `items=[]` |
+| `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; B03 (không thuộc B02) |
 | `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | valid hoặc phòng sau update; T4 |
-| `classrooms.php?id=…` DELETE | Admin + CSRF | Không | null; không xóa có lịch sử; **DELETE đang có trên nhánh PR #22**, chưa merge `main` |
+| `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
 | `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4 |
 | `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 |
 | `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update, các field như tạo, image tùy chọn | valid hoặc thiết bị; giữ ảnh cũ, chỉ đang rảnh; T4 |
@@ -228,6 +228,7 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 - [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout, header/menu hay giao diện nghiệp vụ.
 - [B01](<upload-integration.md>): helper PHP kiểm tra, lưu và dọn một ảnh; không phải endpoint upload độc lập.
+- [B02](<checkpoints/t2-b02-classroom-search.md>): GET danh sách/chi tiết, DELETE phòng học và Vue `#/classrooms`. Chỉ nhận query đúng mode; GET danh sách dùng `building`, `q`, `page`, `per_page`, chi tiết và DELETE chỉ dùng `id`. Khóa ngoài danh sách trả 422.
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
 
 - [C02](<checkpoints/t2-c02-device-type-search.md>): GET danh sách/chi tiết, DELETE loại thiết bị và GET options; PR #20 đã merge, #11 Closed.

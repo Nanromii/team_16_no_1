@@ -3,7 +3,7 @@ import { ApiError } from '../services/api.js'
 
 export function createClassroomState({ api, confirm }) {
   const draftFilters = reactive({ building: '', keyword: '' })
-  const appliedFilters = reactive({ building: '', keyword: '' })
+  let applied = { building: '', q: '' }
   const items = ref([])
   const loading = ref(false)
   const error = ref('')
@@ -13,7 +13,6 @@ export function createClassroomState({ api, confirm }) {
   const page = ref(1)
   const perPage = ref(10)
   const perPageDraft = ref(10)
-  const appliedPerPage = ref(10)
   const pagination = reactive({ total: 0, total_pages: 1 })
   const paginationOffset = computed(() => (page.value - 1) * perPage.value)
 
@@ -25,87 +24,80 @@ export function createClassroomState({ api, confirm }) {
     pagination.total = 0
     pagination.total_pages = 1
     page.value = 1
-    perPage.value = 10
-    cleanupPending.value = false
   }
 
   function applyError(requestError) {
-    if (requestError instanceof ApiError) {
-      if (requestError.status === 403) {
-        permissionDenied.value = true
-        clearAdminData()
-        if (requestError.errors.csrf) {
-          error.value = 'Phiên CSRF đã hết hạn. Hãy kiểm tra lại phiên đăng nhập admin.'
-        } else {
-          error.value = 'Phiên admin không còn quyền truy cập. Hãy kiểm tra lại phiên đăng nhập.'
-        }
-        return
-      }
-      error.value = requestError.message
+    if (requestError instanceof ApiError && requestError.status === 403) {
+      permissionDenied.value = true
+      clearAdminData()
+      cleanupPending.value = false
+      error.value = requestError.errors.csrf
+        ? 'Phiên CSRF đã hết hạn. Hãy kiểm tra lại phiên đăng nhập admin.'
+        : 'Phiên admin không còn quyền truy cập. Hãy kiểm tra lại phiên đăng nhập.'
       return
     }
-    error.value = 'Không thể kết nối tới API.'
+    error.value = requestError instanceof ApiError
+      ? requestError.message : 'Không thể kết nối tới API.'
   }
 
-  async function load(targetPage = page.value) {
+  async function fetchPage(targetPage, filters, size) {
     const revision = ++requestRevision
-    const snapshot = {
-      building: appliedFilters.building,
-      q: appliedFilters.keyword,
-      page: targetPage,
-      per_page: appliedPerPage.value,
-    }
-
     loading.value = true
     error.value = ''
+    cleanupPending.value = false
     try {
-      const response = await api.get('classrooms.php', snapshot)
+      const { data } = await api.get('classrooms.php', {
+        ...filters, page: targetPage, per_page: size,
+      })
       if (!active || revision !== requestRevision) return
 
-      const data = response.data
-      const responsePagination = data.pagination
-      items.value = data.items
-      pagination.total = responsePagination.total
-      pagination.total_pages = responsePagination.total_pages
-      page.value = responsePagination.page
-      perPage.value = responsePagination.per_page
-      perPageDraft.value = responsePagination.per_page
+      const result = data.pagination
+      if (result.page > result.total_pages && result.page > 1) {
+        return await fetchPage(Math.max(1, result.total_pages), filters, size)
+      }
 
-      if (responsePagination.page > responsePagination.total_pages
-        && responsePagination.page > 1) {
-        await load(Math.max(1, responsePagination.total_pages))
-      }
+      // Keep the displayed rows, filters and page size from one successful GET.
+      applied = filters
+      items.value = data.items
+      pagination.total = result.total
+      pagination.total_pages = result.total_pages
+      page.value = result.page
+      perPage.value = result.per_page
     } catch (requestError) {
-      if (active && revision === requestRevision) {
-        applyError(requestError)
-      }
+      if (active && revision === requestRevision) applyError(requestError)
     } finally {
       if (active && revision === requestRevision) {
+        perPageDraft.value = perPage.value
         loading.value = false
       }
     }
   }
 
-  async function search() {
-    if (permissionDenied.value) return
-    appliedFilters.building = draftFilters.building
-    appliedFilters.keyword = draftFilters.keyword
-    await load(1)
+  function canLoad() {
+    return active && !permissionDenied.value && deletingId.value === null
   }
 
-  async function changePerPage() {
-    if (permissionDenied.value) return
-    appliedPerPage.value = perPageDraft.value
-    await load(1)
+  function load(targetPage = page.value) {
+    if (canLoad()) return fetchPage(targetPage, applied, perPage.value)
   }
 
-  async function goToPage(targetPage) {
-    if (permissionDenied.value || loading.value) return
-    await load(targetPage)
+  function search() {
+    if (!canLoad()) return
+    return fetchPage(1, {
+      building: draftFilters.building, q: draftFilters.keyword,
+    }, perPage.value)
+  }
+
+  function changePerPage() {
+    if (canLoad()) return fetchPage(1, applied, perPageDraft.value)
+  }
+
+  function goToPage(targetPage) {
+    if (!loading.value) return load(targetPage)
   }
 
   async function remove(classroom) {
-    if (permissionDenied.value) return
+    if (!canLoad() || loading.value) return
     const confirmed = confirm(
       `Bạn có chắc chắn muốn xóa phòng học ${classroom.name} (${classroom.building})?`
     )
@@ -113,12 +105,19 @@ export function createClassroomState({ api, confirm }) {
 
     deletingId.value = classroom.id
     error.value = ''
+    cleanupPending.value = false
     try {
       const response = await api.delete('classrooms.php', { id: classroom.id })
-      await load(page.value)
+      if (!active) return
+      // Never offer to delete a committed row again, even if the reload fails.
+      const targetPage = page.value
+      clearAdminData()
+      await fetchPage(targetPage, applied, perPage.value)
+      if (!active || permissionDenied.value) return
       cleanupPending.value = response?.data?.cleanup === 'pending'
+      if (error.value) error.value = `Đã xóa phòng. Không tải lại được danh sách: ${error.value}`
     } catch (requestError) {
-      applyError(requestError)
+      if (active) applyError(requestError)
     } finally {
       deletingId.value = null
     }

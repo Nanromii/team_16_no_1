@@ -33,7 +33,7 @@
 
 Mỗi người thực hiện trọn luồng Vue → PHP → DB, dùng chung kiểm tra quyền và CSRF; không tạo login giả hay bỏ quyền để demo. ALL01 #13 tích hợp sau khi đủ cả chín Issue cá nhân.
 
-B02 đang trên [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22), màn hình local là `#/classrooms`, và có [checkpoint](<checkpoints/t2-b02-classroom-search.md>). PR chưa merge; B03 sẽ ghép POST vào cùng controller/model sau khi cập nhật `main`, không ghi đè GET/DELETE. C02 giữ route `#/device-types` và chạy hồi quy cả hai route khi ghép.
+[B02 — No2](<checkpoints/t2-b02-classroom-search.md>) ([PR #22](https://github.com/Nanromii/team_16_no_1/pull/22)): `#/classrooms` dùng A01/C01. B03 cập nhật `main`, ghép POST validate/create bên cạnh GET/DELETE trong cùng controller/model, cập nhật `Allow` và test 405, chạy lại cả `#/classrooms` và `#/device-types`. Không đặt thêm gate B02 ↔ B03. ALL01 kiểm tra đăng nhập thật, menu và đổi phiên A02/A03.
 
 ## 4. Chủ sở hữu các phần dùng chung
 
