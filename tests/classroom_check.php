@@ -9,6 +9,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../final-api/app/common/auth.php';
+require_once __DIR__ . '/../final-api/app/controller/classrooms.php';
 
 $tests = 0;
 
@@ -24,7 +25,13 @@ function check(bool $condition, string $label): void
 
 function open_test_pdo(): PDO
 {
-    $dsn = getenv('NO1_TEST_DSN') ?: 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4';
+    $dsn = getenv('NO1_TEST_DSN');
+    $baseUrl = getenv('NO1_TEST_BASE_URL');
+    if ($dsn === false || $dsn === '' || $baseUrl === false || $baseUrl === '') {
+        throw new RuntimeException(
+            'Cần NO1_TEST_DSN và NO1_TEST_BASE_URL tường minh; không dùng DB/default URL.'
+        );
+    }
     $user = getenv('NO1_TEST_USER') ?: 'root';
     $pass = getenv('NO1_TEST_PASS') ?: '';
 
@@ -42,8 +49,10 @@ function classroom_request(
     ?string $sessionId = null,
     ?string $csrf = null
 ): array {
-    $baseUrl = getenv('NO1_TEST_BASE_URL')
-        ?: 'http://127.0.0.1:8000/app/controller/classrooms.php';
+    $baseUrl = getenv('NO1_TEST_BASE_URL');
+    if ($baseUrl === false || $baseUrl === '') {
+        throw new RuntimeException('Cần NO1_TEST_BASE_URL tường minh.');
+    }
     $url = $baseUrl;
     if ($query !== []) {
         $url .= '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
@@ -77,12 +86,24 @@ function classroom_request(
         }
     }
 
+    $headers = [];
+    foreach ($http_response_header ?? [] as $line) {
+        if (str_contains($line, ':')) {
+            [$name, $value] = explode(':', $line, 2);
+            $headers[strtolower(trim($name))] = trim($value);
+        }
+    }
+
+    if ($body === '' && $status === 204) {
+        return ['status' => $status, 'json' => null, 'headers' => $headers];
+    }
+
     $json = json_decode($body, true);
     if (!is_array($json)) {
         throw new RuntimeException('API không trả JSON hợp lệ.');
     }
 
-    return ['status' => $status, 'json' => $json];
+    return ['status' => $status, 'json' => $json, 'headers' => $headers];
 }
 
 function create_session_fixture(string $sessionId, string $role, string $token): void
@@ -132,8 +153,27 @@ function create_avatar_file(string $filename): string
         . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar'
         . DIRECTORY_SEPARATOR . $filename;
 
+    if (is_file($path)) {
+        throw new RuntimeException('Avatar fixture trùng tên; hãy chạy lại với namespace mới.');
+    }
     if (file_put_contents($path, 'fixture') === false) {
         throw new RuntimeException('Không thể tạo avatar fixture.');
+    }
+
+    function insert_user(PDO $db, string $email, string $avatar): int
+    {
+        $statement = $db->prepare(
+            'INSERT INTO users (email, password, name, avatar, introduction) '
+            . 'VALUES (:email, :password, :name, :avatar, :introduction)'
+        );
+        $statement->execute([
+            'email' => $email,
+            'password' => 'fixture',
+            'name' => 'B02 fixture',
+            'avatar' => $avatar,
+            'introduction' => '',
+        ]);
+        return (int) $db->lastInsertId();
     }
 
     return $path;
@@ -141,26 +181,24 @@ function create_avatar_file(string $filename): string
 
 $db = open_test_pdo();
 $db->exec("SET time_zone = '+07:00'");
-$adminSession = 'b02admin';
-$userSession = 'b02user';
+$runId = bin2hex(random_bytes(8));
+$namespace = 'B02 test ' . $runId;
+$adminSession = 'b02admin' . $runId;
+$userSession = 'b02user' . $runId;
 $adminToken = str_repeat('a', 64);
 $userToken = str_repeat('b', 64);
-$deleteAvatar = 'd0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0.png';
-$sharedAvatar = 'e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1.png';
+$deleteAvatar = substr(hash('sha256', $runId . 'delete'), 0, 32) . '.png';
+$sharedAvatar = substr(hash('sha256', $runId . 'shared'), 0, 32) . '.png';
+$userAvatar = substr(hash('sha256', $runId . 'user'), 0, 32) . '.png';
+$queryAvatar = substr(hash('sha256', $runId . 'query'), 0, 32) . '.png';
+$raceAvatar = substr(hash('sha256', $runId . 'race'), 0, 32) . '.png';
 $tempIds = [];
 $tempFiles = [];
+$tempUserIds = [];
+$tempTriggers = [];
+$tempTransactionClassroomIds = [];
 
 try {
-    $db->exec("DELETE FROM classrooms WHERE name LIKE 'B02 test%'");
-    foreach ([$deleteAvatar, $sharedAvatar] as $filename) {
-        $path = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'final-api'
-            . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar'
-            . DIRECTORY_SEPARATOR . $filename;
-        if (is_file($path)) {
-            unlink($path);
-        }
-    }
-
     create_session_fixture($adminSession, 'admin', $adminToken);
     create_session_fixture($userSession, 'user', $userToken);
 
@@ -237,21 +275,21 @@ try {
 
     $tempIds[] = insert_classroom(
         $db,
-        'B02 test Unicode Phòng thử',
+        $namespace . ' Unicode Phòng thử',
         'A5',
         'Mô tả only',
         'seed-classroom-01.png'
     );
     $tempIds[] = insert_classroom(
         $db,
-        'B02 test Description T3',
+        $namespace . ' Description T3',
         'T3',
         'Mô tả only',
         'seed-classroom-02.png'
     );
     $tempIds[] = insert_classroom(
         $db,
-        'B02 test Literal 100%_!',
+        $namespace . ' Literal 100%_!',
         'A5',
         'Literal description',
         'seed-classroom-03.png'
@@ -280,7 +318,7 @@ try {
     check(
         $unicode['status'] === 200
             && count($unicode['json']['data']['items']) === 1
-            && $unicode['json']['data']['items'][0]['name'] === 'B02 test Unicode Phòng thử',
+            && $unicode['json']['data']['items'][0]['name'] === $namespace . ' Unicode Phòng thử',
         'Tìm Unicode theo name'
     );
 
@@ -295,7 +333,7 @@ try {
     check(
         $literal['status'] === 200
             && count($literal['json']['data']['items']) === 1
-            && $literal['json']['data']['items'][0]['name'] === 'B02 test Literal 100%_!',
+            && $literal['json']['data']['items'][0]['name'] === $namespace . ' Literal 100%_!',
         'Ký tự %, _, ! được tìm literal'
     );
 
@@ -329,6 +367,27 @@ try {
     $idFloat = classroom_request('GET', ['id' => 1.5], $adminSession);
     check($idFloat['status'] === 422, 'id float trả 422');
 
+    $page100 = classroom_request('GET', ['page' => 100], $adminSession);
+    check(
+        $page100['status'] === 200
+            && $page100['json']['data']['pagination']['page'] === 100,
+        'GET page=100 giữ nguyên page'
+    );
+
+    $unsupportedList = classroom_request(
+        'GET',
+        ['unsupported' => 'x'],
+        $adminSession
+    );
+    check($unsupportedList['status'] === 422, 'GET list query lạ trả 422');
+
+    $unsupportedDetail = classroom_request(
+        'GET',
+        ['id' => 1, 'building' => 'A5'],
+        $adminSession
+    );
+    check($unsupportedDetail['status'] === 422, 'GET detail query ngoài mode trả 422');
+
     $qLong = classroom_request('GET', ['q' => str_repeat('x', 101)], $adminSession);
     check($qLong['status'] === 422, 'q dài hơn 100 ký tự trả 422');
 
@@ -338,8 +397,16 @@ try {
     $post = classroom_request('POST', [], $adminSession, $adminToken);
     check(
         $post['status'] === 405
-            && str_contains($post['json']['message'], 'HTTP method'),
-        'POST sai method trả 405'
+            && str_contains($post['json']['message'], 'HTTP method')
+            && ($post['headers']['allow'] ?? '') === 'GET, DELETE',
+        'POST sai method trả 405 và Allow header đúng'
+    );
+
+    $options = classroom_request('OPTIONS');
+    check(
+        $options['status'] === 204
+            && $options['json'] === null,
+        'OPTIONS trả 204 với body rỗng'
     );
 
     $noSession = classroom_request('GET');
@@ -358,6 +425,79 @@ try {
         str_repeat('f', 64)
     );
     check($csrfWrong['status'] === 403, 'DELETE sai CSRF trả 403');
+
+    $deleteMissing = classroom_request(
+        'DELETE',
+        ['id' => 999999],
+        $adminSession,
+        $adminToken
+    );
+    check($deleteMissing['status'] === 404, 'DELETE ID không tồn tại trả 404');
+
+    $deleteIdArray = classroom_request(
+        'DELETE',
+        ['id' => ['1']],
+        $adminSession,
+        $adminToken
+    );
+    check($deleteIdArray['status'] === 422, 'DELETE id array trả 422');
+
+    $deleteIdZero = classroom_request(
+        'DELETE',
+        ['id' => 0],
+        $adminSession,
+        $adminToken
+    );
+    check($deleteIdZero['status'] === 422, 'DELETE id 0 trả 422');
+
+    $queryDeleteId = insert_classroom(
+        $db,
+        $namespace . ' Query DELETE',
+        'A5',
+        'Query fixture',
+        $queryAvatar
+    );
+    $tempIds[] = $queryDeleteId;
+    $queryDeletePath = create_avatar_file($queryAvatar);
+    $tempFiles[] = $queryDeletePath;
+    $queryDelete = classroom_request(
+        'DELETE',
+        ['id' => $queryDeleteId, 'unsupported' => 'x'],
+        $adminSession,
+        $adminToken
+    );
+    clearstatcache(true, $queryDeletePath);
+    check(
+        $queryDelete['status'] === 422
+            && (int) $db->query(
+                'SELECT COUNT(*) FROM classrooms WHERE id = ' . (int) $queryDeleteId
+            )->fetchColumn() === 1
+            && is_file($queryDeletePath),
+        'DELETE query lạ trả 422 và giữ DB/avatar'
+    );
+
+    $guestDelete = classroom_request(
+        'DELETE',
+        ['id' => $queryDeleteId],
+        null,
+        $adminToken
+    );
+    $userDelete = classroom_request(
+        'DELETE',
+        ['id' => $queryDeleteId],
+        $userSession,
+        $userToken
+    );
+    clearstatcache(true, $queryDeletePath);
+    check(
+        $guestDelete['status'] === 403
+            && $userDelete['status'] === 403
+            && (int) $db->query(
+                'SELECT COUNT(*) FROM classrooms WHERE id = ' . (int) $queryDeleteId
+            )->fetchColumn() === 1
+            && is_file($queryDeletePath),
+        'Guest/user DELETE trả 403 và giữ DB/avatar'
+    );
 
     $history = classroom_request(
         'DELETE',
@@ -383,9 +523,54 @@ try {
     )->fetchColumn();
     check($historyCount === 1, 'DELETE 409 không thay đổi DB');
 
+    $raceId = insert_classroom(
+        $db,
+        $namespace . ' FK Race',
+        'A5',
+        'FK race fixture',
+        $raceAvatar
+    );
+    $tempIds[] = $raceId;
+    $tempTransactionClassroomIds[] = $raceId;
+    $racePath = create_avatar_file($raceAvatar);
+    $tempFiles[] = $racePath;
+    $deviceId = (int) $db->query(
+        'SELECT d.id FROM devices d '
+        . 'LEFT JOIN transactions t ON t.device_id = d.id AND t.returned_date IS NULL '
+        . 'WHERE t.id IS NULL ORDER BY d.id LIMIT 1'
+    )->fetchColumn();
+    $userId = (int) $db->query('SELECT id FROM users ORDER BY id LIMIT 1')->fetchColumn();
+    $triggerName = 'b02race' . $runId;
+    $tempTriggers[] = $triggerName;
+    $db->exec(
+        'CREATE TRIGGER `' . $triggerName . '` BEFORE DELETE ON classrooms '
+        . 'FOR EACH ROW BEGIN '
+        . 'IF OLD.id = ' . (int) $raceId . ' THEN '
+        . 'INSERT INTO transactions '
+        . '(device_id, user_id, classroom_id, start_transaction_plan, end_transaction_plan, borrow_note) '
+        . 'VALUES (' . $deviceId . ', ' . $userId . ', OLD.id, NOW(), '
+        . 'DATE_ADD(NOW(), INTERVAL 1 HOUR), \'\'); '
+        . 'END IF; END'
+    );
+    $raceResponse = classroom_request(
+        'DELETE',
+        ['id' => $raceId],
+        $adminSession,
+        $adminToken
+    );
+    clearstatcache(true, $racePath);
+    check(
+        $raceResponse['status'] === 409
+            && (int) $db->query(
+                'SELECT COUNT(*) FROM classrooms WHERE id = ' . (int) $raceId
+            )->fetchColumn() === 1
+            && is_file($racePath),
+        'Lịch sử phát sinh sau confirm/FK race trả 409 và giữ DB/avatar'
+    );
+
     $deleteId = insert_classroom(
         $db,
-        'B02 test Delete',
+        $namespace . ' Delete',
         'A5',
         'Delete fixture',
         $deleteAvatar
@@ -413,16 +598,126 @@ try {
         'DELETE hợp lệ trả 200/null, DB mất và avatar được dọn'
     );
 
+    $userFixtureId = insert_user(
+        $db,
+        $runId . '@example.test',
+        $userAvatar
+    );
+    $tempUserIds[] = $userFixtureId;
+    $userRoomId = insert_classroom(
+        $db,
+        $namespace . ' User Avatar',
+        'A5',
+        'User shared avatar fixture',
+        $userAvatar
+    );
+    $tempIds[] = $userRoomId;
+    $userAvatarPath = create_avatar_file($userAvatar);
+    $tempFiles[] = $userAvatarPath;
+    $userAvatarResponse = classroom_request(
+        'DELETE',
+        ['id' => $userRoomId],
+        $adminSession,
+        $adminToken
+    );
+    clearstatcache(true, $userAvatarPath);
+    check(
+        $userAvatarResponse['status'] === 200
+            && is_file($userAvatarPath)
+            && (int) $db->query(
+                'SELECT COUNT(*) FROM users WHERE id = ' . (int) $userFixtureId
+            )->fetchColumn() === 1,
+        'DELETE phòng giữ avatar còn user tham chiếu'
+    );
+
+    $invalidRoomId = insert_classroom(
+        $db,
+        $namespace . ' Invalid Avatar',
+        'A5',
+        'Invalid basename fixture',
+        'seed-classroom-01.png'
+    );
+    $tempIds[] = $invalidRoomId;
+    $invalidResponse = classroom_request(
+        'DELETE',
+        ['id' => $invalidRoomId],
+        $adminSession,
+        $adminToken
+    );
+    check(
+        $invalidResponse['status'] === 200,
+        'Basename không hợp lệ không được dọn'
+    );
+
+    $lookupFailureModel = new class {
+        public function avatarIsReferenced(string $filename): bool
+        {
+            throw new RuntimeException('lookup failed');
+        }
+    };
+    $lookupFailure = classroom_cleanup_after_delete(
+        $deleteAvatar,
+        $lookupFailureModel,
+        static fn(string $filename): bool => true
+    );
+    check(
+        $lookupFailure['status'] === 'pending',
+        'Lỗi kiểm tra tham chiếu sau DELETE trả recovery pending'
+    );
+
+    $unlinkFailureModel = new class {
+        public function avatarIsReferenced(string $filename): bool
+        {
+            return false;
+        }
+    };
+    $unlinkFailure = classroom_cleanup_after_delete(
+        $deleteAvatar,
+        $unlinkFailureModel,
+        static function (string $filename): bool {
+            throw new RuntimeException('unlink failed');
+        }
+    );
+    check(
+        $unlinkFailure['status'] === 'pending',
+        'Lỗi unlink sau DELETE trả recovery pending'
+    );
+
+    $protectedCallbackCalled = false;
+    $protected = classroom_cleanup_after_delete(
+        'seed-classroom-01.png',
+        $unlinkFailureModel,
+        static function (string $filename) use (&$protectedCallbackCalled): bool {
+            $protectedCallbackCalled = true;
+            return true;
+        }
+    );
+    check(
+        $protected['status'] === 'protected'
+            && !$protectedCallbackCalled,
+        'Basename seed/default không gọi cleanup'
+    );
+
+    $defaultProtected = classroom_cleanup_after_delete(
+        '',
+        $unlinkFailureModel,
+        static fn(string $filename): bool => true
+    );
+    check(
+        $defaultProtected['status'] === 'protected',
+        'Avatar default rỗng không gọi cleanup'
+    );
+
     $shared1 = insert_classroom(
         $db,
-        'B02 test Shared 1',
+        $namespace . ' Shared 1',
         'A5',
         'Shared avatar fixture',
         $sharedAvatar
     );
     $shared2 = insert_classroom(
         $db,
-        'B02 test Shared 2',
+        $namespace . ' Shared 2',
         'T3',
         'Shared avatar fixture',
         $sharedAvatar
@@ -455,10 +750,21 @@ try {
         'Avatar dùng chung được giữ tới phòng cuối cùng rồi dọn'
     );
 } finally {
+    foreach ($tempTriggers as $triggerName) {
+        $db->exec('DROP TRIGGER IF EXISTS `' . $triggerName . '`');
+    }
+    foreach ($tempTransactionClassroomIds as $classroomId) {
+        $db->exec(
+            'DELETE FROM transactions WHERE classroom_id = '
+            . (int) $classroomId
+        );
+    }
     foreach ($tempIds as $id) {
         $db->exec('DELETE FROM classrooms WHERE id = ' . (int) $id);
     }
-    $db->exec("DELETE FROM classrooms WHERE name LIKE 'B02 test%'");
+    foreach ($tempUserIds as $id) {
+        $db->exec('DELETE FROM users WHERE id = ' . (int) $id);
+    }
     foreach ($tempFiles as $file) {
         clearstatcache(true, $file);
         if (is_file($file)) {
@@ -469,8 +775,8 @@ try {
     destroy_session_fixture($userSession);
 }
 
-if ($tests !== 35) {
-    throw new RuntimeException("Kỳ vọng 35 kiểm tra, thực tế {$tests}.");
+if ($tests !== 52) {
+    throw new RuntimeException("Kỳ vọng 52 kiểm tra, thực tế {$tests}.");
 }
 
-echo 'Hoàn tất: 35/35 kiểm tra classroom.' . PHP_EOL;
+echo 'Hoàn tất: 52/52 kiểm tra classroom.' . PHP_EOL;

@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
-import api, { ApiError } from './services/api.js'
+import api from './services/api.js'
+import { createClassroomState } from './composables/classroomState.js'
 
 const hash = ref(window.location.hash)
 function syncHash() {
@@ -10,87 +11,35 @@ function syncHash() {
 }
 
 const buildings = ['A5', 'T3', 'T4', 'T5']
-const filters = reactive({ building: '', keyword: '' })
-const items = ref([])
-const loading = ref(false)
-const error = ref('')
-const deletingId = ref(null)
-const page = ref(1)
-const perPage = ref(10)
-const pagination = reactive({ total: 0, total_pages: 1 })
-const paginationOffset = computed(() => (page.value - 1) * perPage.value)
-
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    const response = await api.get('classrooms.php', {
-      building: filters.building,
-      q: filters.keyword,
-      page: page.value,
-      per_page: perPage.value,
-    })
-    items.value = response.data.items
-    pagination.total = response.data.pagination.total
-    pagination.total_pages = response.data.pagination.total_pages
-
-    if (page.value > pagination.total_pages && page.value > 1) {
-      page.value = Math.max(1, pagination.total_pages)
-      await load()
-    }
-  } catch (requestError) {
-    applyError(requestError)
-  } finally {
-    loading.value = false
-  }
-}
-
-function search() {
-  page.value = 1
-  load()
-}
-
-function changePerPage() {
-  page.value = 1
-  load()
-}
-
-function goToPage(targetPage) {
-  page.value = targetPage
-  load()
-}
-
-async function remove(classroom) {
-  const confirmed = window.confirm(
-    `Bạn có chắc chắn muốn xóa phòng học ${classroom.name} (${classroom.building})?`
-  )
-  if (!confirmed) return
-
-  deletingId.value = classroom.id
-  error.value = ''
-  try {
-    await api.delete('classrooms.php', { id: classroom.id })
-    await load()
-  } catch (requestError) {
-    applyError(requestError)
-  } finally {
-    deletingId.value = null
-  }
-}
-
-function applyError(requestError) {
-  if (requestError instanceof ApiError) {
-    error.value = requestError.message
-  } else {
-    error.value = 'Không thể kết nối tới API.'
-  }
-}
+const {
+  draftFilters: filters,
+  items,
+  loading,
+  error,
+  cleanupPending,
+  permissionDenied,
+  deletingId,
+  page,
+  perPage,
+  perPageDraft,
+  pagination,
+  paginationOffset,
+  load,
+  search,
+  changePerPage,
+  goToPage,
+  remove,
+  dispose,
+} = createClassroomState({ api, confirm: window.confirm.bind(window) })
 
 onMounted(() => {
   window.addEventListener('hashchange', syncHash)
   if (hash.value === '#/classrooms') load()
 })
-onUnmounted(() => window.removeEventListener('hashchange', syncHash))
+onUnmounted(() => {
+  window.removeEventListener('hashchange', syncHash)
+  dispose()
+})
 </script>
 
 <template>
@@ -101,7 +50,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncHash))
 
     <form class="filters" @submit.prevent="search">
       <label for="building">Tòa nhà</label>
-      <select id="building" v-model="filters.building">
+      <select id="building" v-model="filters.building" :disabled="permissionDenied">
         <option value="">Tất cả</option>
         <option v-for="building in buildings" :key="building" :value="building">
           {{ building }}
@@ -109,23 +58,28 @@ onUnmounted(() => window.removeEventListener('hashchange', syncHash))
       </select>
 
       <label for="keyword">Từ khóa</label>
-      <input id="keyword" v-model="filters.keyword" type="text" maxlength="100" />
-      <button type="submit" :disabled="loading">Tìm kiếm</button>
+      <input id="keyword" v-model="filters.keyword" type="text" maxlength="100"
+        :disabled="permissionDenied" />
+      <button type="submit" :disabled="loading || permissionDenied">Tìm kiếm</button>
     </form>
 
     <p v-if="error" class="error">{{ error }}</p>
+    <p v-else-if="cleanupPending" class="notice">
+      Phòng đã xóa; avatar đang chờ dọn. Không cần thử xóa lại.
+    </p>
     <p v-else-if="loading">Đang tải...</p>
     <p v-else>Số phòng học tìm thấy: {{ pagination.total }}</p>
 
     <div class="per-page">
       <label for="per-page">Số dòng mỗi trang</label>
-      <select id="per-page" v-model.number="perPage" @change="changePerPage">
+      <select id="per-page" v-model.number="perPageDraft" @change="changePerPage"
+        :disabled="permissionDenied">
         <option :value="10">10</option>
         <option :value="20">20</option>
       </select>
     </div>
 
-    <table>
+    <table v-if="!permissionDenied">
       <thead>
         <tr>
           <th>STT</th>
@@ -143,7 +97,8 @@ onUnmounted(() => window.removeEventListener('hashchange', syncHash))
           <td>{{ classroom.description }}</td>
           <td>
             <button type="button" disabled title="Chức năng sửa chưa triển khai">Sửa</button>
-            <button type="button" :disabled="deletingId === classroom.id" @click="remove(classroom)">
+            <button type="button" :disabled="deletingId === classroom.id"
+              @click="remove(classroom)">
               Xóa
             </button>
           </td>
@@ -154,7 +109,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncHash))
       </tbody>
     </table>
 
-    <nav v-if="pagination.total_pages > 1" aria-label="Phân trang">
+    <nav v-if="!permissionDenied && pagination.total_pages > 1" aria-label="Phân trang">
       <button type="button" :disabled="page <= 1 || loading" @click="goToPage(page - 1)">
         Trang trước
       </button>
@@ -207,5 +162,9 @@ button {
 
 .error {
   color: #b00020;
+}
+
+.notice {
+  color: #8a5a00;
 }
 </style>

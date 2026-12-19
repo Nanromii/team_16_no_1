@@ -229,7 +229,8 @@ Mỗi thành viên cần chấp nhận lời mời cộng tác và tự bật **
 | [Database dùng chung](<database/README.md>) | Import SQL, quan hệ, dữ liệu mẫu và tài khoản demo |
 | [Hợp đồng API](<docs/api-contract.md>) | Endpoint, tham số, JSON, validate, phân trang và session/quyền |
 | [Bàn giao nhóm](<docs/team-handoff.md>) | Chủ sở hữu, cách tích hợp và điều kiện bắt đầu các việc tiếp theo |
-| Kiểm thử T2: [A01](<docs/checkpoints/t2-a01-auth-session.md>) · [B01](<docs/checkpoints/t2-b01-image-upload.md>) · [C01](<docs/checkpoints/t2-c01-api-client.md>) | Kết quả local, review, CI và xác nhận còn thiếu của từng phần |
+| Kiểm thử T2: [A01](<docs/checkpoints/t2-a01-auth-session.md>) · [B01](<docs/checkpoints/t2-b01-image-upload.md>) · [C01](<docs/checkpoints/t2-c01-api-client.md>) · [B02](<docs/checkpoints/t2-b02-classroom-search.md>) | Kết quả local, review, CI và xác nhận còn thiếu của từng phần |
+| B02 trên nhánh PR | Màn hình [#/classrooms](<#/classrooms>) — GET/detail/DELETE phòng; chưa merge vào `main` |
 | [Kết quả kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) | Kết quả thực tế và giới hạn chưa nghiệm thu |
 | [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>) | Quy tắc nghiệp vụ, điều kiện kiểm tra và thao tác từng màn hình |
 | [Bảng phân công và yêu cầu](<docs/requirements/assigne_list.md#L1-L92>) | Phạm vi bắt buộc/nâng cao và phân chia công việc theo đề tài |

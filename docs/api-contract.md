@@ -144,10 +144,10 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 
 | Endpoint / method | Quyền | Input | Trả về / mốc |
 |---|---|---|---|
-| `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; T2 |
-| `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; T2 |
+| `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; **GET đang có trên nhánh PR #22**, chưa merge `main` |
+| `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; **B03 sở hữu, chưa ghép vào PR #22** |
 | `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | valid hoặc phòng sau update; T4 |
-| `classrooms.php?id=…` DELETE | Admin + CSRF | Không | null; không xóa có lịch sử; T2 |
+| `classrooms.php?id=…` DELETE | Admin + CSRF | Không | null; không xóa có lịch sử; **DELETE đang có trên nhánh PR #22**, chưa merge `main` |
 | `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4 |
 | `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 |
 | `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update, các field như tạo, image tùy chọn | valid hoặc thiết bị; giữ ảnh cũ, chỉ đang rảnh; T4 |

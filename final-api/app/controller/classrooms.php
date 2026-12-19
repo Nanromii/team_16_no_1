@@ -66,8 +66,17 @@ class ClassroomController
             throw new ApiException(404, 'Không tìm thấy phòng học.');
         }
 
-        if (!$this->model->avatarIsReferenced($classroom['avatar'])) {
-            classroom_remove_avatar($classroom['avatar']);
+        $cleanup = classroom_cleanup_after_delete(
+            $classroom['avatar'],
+            $this->model
+        );
+        if ($cleanup['status'] === 'pending') {
+            json_response(
+                true,
+                'Phòng học đã được xóa; avatar đang chờ dọn.',
+                ['cleanup' => 'pending'],
+                202
+            );
         }
 
         json_response(true, 'Phòng học đã được xóa.', null);
@@ -75,22 +84,65 @@ class ClassroomController
 
 }
 
-function classroom_remove_avatar(string $filename): void
+function classroom_avatar_filename_is_safe(string $filename): bool
 {
-    if (!preg_match('/^[a-f0-9]{32}\.(?:jpg|jpeg|png|gif)$/', $filename)) {
-        return;
+    return preg_match('/^[a-f0-9]{32}\.(?:jpg|jpeg|png|gif)$/', $filename) === 1;
+}
+
+function classroom_remove_avatar(string $filename): bool
+{
+    if (!classroom_avatar_filename_is_safe($filename)) {
+        return false;
     }
 
     $target = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'web'
         . DIRECTORY_SEPARATOR . 'avatar' . DIRECTORY_SEPARATOR . $filename;
 
     if (!is_file($target)) {
-        return;
+        return false;
     }
 
     if (!unlink($target)) {
-        error_log('Classroom avatar cleanup failed.');
-        throw new ApiException(500, 'Không thể dọn avatar phòng học.');
+        throw new RuntimeException('Không thể unlink avatar phòng học.');
+    }
+    return true;
+}
+
+function classroom_cleanup_after_delete(
+    string $filename,
+    object $model,
+    ?callable $removeAvatar = null
+): array
+{
+    if (!classroom_avatar_filename_is_safe($filename)) {
+        return ['status' => 'protected'];
+    }
+
+    try {
+        if ($model->avatarIsReferenced($filename)) {
+            return ['status' => 'kept'];
+        }
+    } catch (Throwable $exception) {
+        error_log('Classroom avatar reference check failed: ' . (string) $exception);
+        return ['status' => 'pending'];
+    }
+
+    try {
+        ($removeAvatar ?? 'classroom_remove_avatar')($filename);
+        return ['status' => 'removed'];
+    } catch (Throwable $exception) {
+        error_log('Classroom avatar cleanup failed: ' . (string) $exception);
+        return ['status' => 'pending'];
+    }
+}
+
+function classroom_validate_query(array $query, array $allowed): void
+{
+    $unsupported = array_diff(array_keys($query), $allowed);
+    if ($unsupported !== []) {
+        throw new ApiException(422, 'Query parameters are not supported.', [
+            'query' => 'Unsupported query parameter: ' . implode(', ', $unsupported) . '.',
+        ]);
     }
 }
 
@@ -137,6 +189,14 @@ function classroom_pagination(array $query): array
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
     $method = require_method(['GET', 'DELETE']);
+
+    if ($method === 'DELETE') {
+        classroom_validate_query($_GET, ['id']);
+    } elseif (array_key_exists('id', $_GET)) {
+        classroom_validate_query($_GET, ['id']);
+    } else {
+        classroom_validate_query($_GET, ['building', 'q', 'page', 'per_page']);
+    }
 
     $db = auth_prepare_db(db());
     require_admin($db);

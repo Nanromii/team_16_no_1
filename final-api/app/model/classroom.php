@@ -88,9 +88,15 @@ class ClassroomModel
     public function avatarIsReferenced(string $filename): bool
     {
         $statement = $this->db->prepare(
-            'SELECT EXISTS(SELECT 1 FROM classrooms WHERE avatar = :avatar)'
+            'SELECT EXISTS('
+            . 'SELECT 1 FROM classrooms WHERE avatar = :classroom_avatar '
+            . 'UNION ALL SELECT 1 FROM users WHERE avatar = :user_avatar'
+            . ')'
         );
-        $statement->execute(['avatar' => $filename]);
+        $statement->execute([
+            'classroom_avatar' => $filename,
+            'user_avatar' => $filename,
+        ]);
 
         return (int) $statement->fetchColumn() === 1;
     }

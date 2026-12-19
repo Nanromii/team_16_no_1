@@ -29,6 +29,8 @@
 
 Mỗi người thực hiện trọn luồng Vue → PHP → DB, dùng chung kiểm tra quyền và CSRF; không tạo login giả hay bỏ quyền để demo. ALL01 #13 tích hợp sau khi đủ cả chín Issue cá nhân.
 
+B02 đang trên [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22), màn hình local là `#/classrooms`, và có [checkpoint](<checkpoints/t2-b02-classroom-search.md>). PR chưa merge; B03 sẽ ghép POST vào cùng controller/model sau khi cập nhật `main`, không ghi đè GET/DELETE. C02 giữ route `#/device-types` và chạy hồi quy cả hai route khi ghép.
+
 ## 4. Chủ sở hữu các phần dùng chung
 
 | Phần | Người chính | Người sử dụng / lưu ý |
