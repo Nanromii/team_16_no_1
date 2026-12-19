@@ -8,14 +8,15 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
+import { resolveGuardedHash } from './utils/navigation.js'
+import AppHeader from './components/AppHeader.vue'
+import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import LoginView from './views/LoginView.vue'
-import RoleHomePlaceholderView from './views/RoleHomePlaceholderView.vue'
-
-const ADMIN_SUBPAGES = new Set(['#/classrooms', '#/device-types', '#/device-types/create'])
-const ADMIN_ROUTES = new Set(['#/admin', ...ADMIN_SUBPAGES])
+import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
+import UserHomeView from './views/UserHomeView.vue'
 
 const hash = ref(window.location.hash)
 const notice = ref('')
@@ -24,7 +25,7 @@ const loggingOut = ref(false)
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
 
-/* 
+/*
  * Navigate via URL hash without triggering duplicate hash assignments.
  */
 function navigateTo(targetHash) {
@@ -35,38 +36,26 @@ function navigateTo(targetHash) {
   hash.value = targetHash
 }
 
-/* 
+/*
  * Enforce role-based routing using only the server-verified authentication state.
  */
 function enforceRouteGuard() {
-  const currentHash = window.location.hash
+  const decision = resolveGuardedHash({
+    authenticated: authSession.authenticated,
+    role: authSession.role,
+    currentHash: window.location.hash,
+  })
 
-  if (!authSession.authenticated) {
-    if (currentHash !== '#/login') {
-      navigateTo('#/login')
-    }
-    return
+  if (decision.deniedAdmin) {
+    notice.value = 'Bạn không có quyền truy cập chức năng quản trị.'
   }
 
-  if (isAdmin.value) {
-    if (!ADMIN_ROUTES.has(currentHash)) {
-      navigateTo('#/admin')
-    }
-    return
-  }
-
-  if (isUser.value) {
-    if (ADMIN_ROUTES.has(currentHash)) {
-      notice.value = 'Bạn không có quyền truy cập chức năng quản trị.'
-    }
-
-    if (currentHash !== '#/user') {
-      navigateTo('#/user')
-    }
+  if (decision.targetHash !== window.location.hash || hash.value !== decision.targetHash) {
+    navigateTo(decision.targetHash)
   }
 }
 
-/* 
+/*
  * Synchronize the session with the server and detect revoked or expired sessions.
  */
 async function refreshAndGuard(showRevokedNotice = false) {
@@ -79,14 +68,14 @@ async function refreshAndGuard(showRevokedNotice = false) {
     if (showRevokedNotice && wasAuthenticated && !session.authenticated) {
       notice.value = 'Phiên đăng nhập đã hết hiệu lực hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.'
     }
-
+    
     enforceRouteGuard()
   } catch (error) {
     actionError.value = formatApiErrorMessage(error)
   }
 }
 
-/* 
+/*
  * Handle hash changes and re-verify server session state for authenticated navigation.
  */
 async function handleHashChange() {
@@ -99,7 +88,16 @@ async function handleHashChange() {
   }
 }
 
-/* 
+/*
+ * Navigate to an in-app route initiated by the header or home menu.
+ */
+function handleNavigate(targetHash) {
+  notice.value = ''
+  actionError.value = ''
+  navigateTo(targetHash)
+}
+
+/*
  * Redirect to the role-appropriate home route after a successful login.
  */
 function handleLoggedIn(session) {
@@ -108,7 +106,7 @@ function handleLoggedIn(session) {
   navigateTo(resolveHomeHash(session.role))
 }
 
-/* 
+/*
  * Log out through POST /app/controller/logout.php, refresh the guest CSRF token, and return to login.
  */
 async function handleLogout() {
@@ -167,36 +165,65 @@ onUnmounted(() => {
     @logged-in="handleLoggedIn"
   />
 
-  <div v-else-if="isAdmin && ADMIN_SUBPAGES.has(hash)">
-    <nav class="subpage-bar" aria-label="Điều hướng nhanh">
-      <a class="subpage-link" href="#/admin">Về trang chủ quản trị</a>
-      <button
-        type="button"
-        class="subpage-logout"
-        :disabled="loggingOut"
-        @click="handleLogout"
-      >
-        {{ loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất' }}
-      </button>
-    </nav>
-    <DeviceTypeCreateView v-if="hash === '#/device-types/create'" />
-    <DeviceTypeListView v-else-if="hash === '#/device-types'" />
-    <ClassroomListView v-else-if="hash === '#/classrooms'" />
-  </div>
+  <div v-else-if="authSession.role && authSession.account" class="app-shell">
+    <AppHeader
+      :role="authSession.role"
+      :account="authSession.account"
+      :current-hash="hash"
+      :logging-out="loggingOut"
+      @logout="handleLogout"
+      @navigate="handleNavigate"
+    />
 
-  <RoleHomePlaceholderView
-    v-else-if="authSession.role && authSession.account"
-    :role="authSession.role"
-    :account="authSession.account"
-    :logging-out="loggingOut"
-    :notice="notice"
-    :error-message="actionError"
-    @logout="handleLogout"
-    @verify-session="refreshAndGuard(true)"
-  />
+    <template v-if="isAdmin">
+      <ClassroomListView v-if="hash === '#/classrooms'" />
+      <PlaceholderFeatureView
+        v-else-if="hash === '#/classrooms/create'"
+        title="Đăng ký phòng học"
+        stage="Điểm gắn T2 — Chờ B03"
+        description="Vị trí tích hợp màn hình đăng ký phòng học (No3) do thành viên B bàn giao ở T2-B03. Hiện chưa triển khai trong T2-A03 và không gọi máy chủ."
+        back-hash="#/admin"
+        back-label="Quay lại trang chủ quản trị"
+        @navigate="handleNavigate"
+      />
+      <DeviceTypeListView v-else-if="hash === '#/device-types'" />
+      <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" />
+      <AdminHomeView
+        v-else
+        :account="authSession.account"
+        :notice="notice"
+        :error-message="actionError"
+        @navigate="handleNavigate"
+      />
+    </template>
+
+    <template v-else-if="isUser">
+      <PlaceholderFeatureView
+        v-if="hash === '#/user/profile'"
+        title="Hồ sơ cá nhân"
+        stage="Giai đoạn T5 — Chưa triển khai"
+        description="Màn hình hồ sơ cá nhân của người dùng (No15) thuộc giai đoạn T5. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
+        back-hash="#/user"
+        back-label="Quay lại trang chủ người dùng"
+        @navigate="handleNavigate"
+      />
+      <UserHomeView
+        v-else
+        :account="authSession.account"
+        :notice="notice"
+        :error-message="actionError"
+        @navigate="handleNavigate"
+      />
+    </template>
+  </div>
 </template>
 
 <style scoped>
+.app-shell {
+  min-height: 100vh;
+  background: #f4f6f9;
+}
+
 .status-page {
   min-height: 100vh;
   display: flex;
@@ -225,32 +252,6 @@ onUnmounted(() => {
   border: none;
   border-radius: 6px;
   background: #1d4ed8;
-  color: #ffffff;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.subpage-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 16px;
-  background: #ffffff;
-  border-bottom: 1px solid #d9e1ec;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
-
-.subpage-link {
-  color: #1d4ed8;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.subpage-logout {
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  background: #dc2626;
   color: #ffffff;
   font-weight: 600;
   cursor: pointer;

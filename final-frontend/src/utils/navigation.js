@@ -1,0 +1,297 @@
+import { API_BASE_URL } from '../services/api.js'
+
+const ADMIN_IMPLEMENTED_ROUTES = new Set([
+    '#/admin',
+    '#/classrooms',
+    '#/device-types',
+    '#/device-types/create',
+])
+const ADMIN_RESERVED_ROUTES = new Set([
+    '#/classrooms/create',
+])
+const ADMIN_ALLOWED_ROUTES = new Set([
+    ...ADMIN_IMPLEMENTED_ROUTES,
+    ...ADMIN_RESERVED_ROUTES,
+])
+const USER_ALLOWED_ROUTES = new Set([
+    '#/user',
+    '#/user/profile',
+])
+
+/* 
+ * Derive the backend origin (protocol + host + port) from C01's configured API_BASE_URL.
+ */
+export function resolveBackendOrigin(apiBaseUrl = API_BASE_URL) {
+    try {
+        return new URL(apiBaseUrl).origin
+    } catch {
+        return 'http://127.0.0.1:8000'
+    }
+}
+
+/* 
+ * Check whether an avatar file name is safe (single segment, no path traversal).
+ */
+function isSafeAvatarFileName(value) {
+    return typeof value === 'string' && value.trim() !== '' && !value.includes('/') && !value.includes('\\') && !value.includes('..')
+}
+
+/* 
+ * Resolve the circular header avatar URL for the active account.
+ * Admin accounts always return an empty string to force the default gray icon.
+ */
+export function buildUserAvatarUrl(role, account, apiBaseUrl = API_BASE_URL) {
+    if (role !== 'user') {
+        return ''
+    }
+
+    const fileName = typeof account?.avatar === 'string' ? account.avatar.trim() : ''
+
+    if (!isSafeAvatarFileName(fileName)) {
+        return ''
+    }
+
+    return `${resolveBackendOrigin(apiBaseUrl)}/web/avatar/${encodeURIComponent(fileName)}`
+}
+
+/* 
+ * Return the header display name strictly according to role (admin: login_id, user: name).
+ */
+export function getAccountDisplayName(role, account) {
+    if (role === 'admin') {
+        return typeof account?.login_id === 'string' ? account.login_id : ''
+    }
+
+    if (role === 'user') {
+        return typeof account?.name === 'string' ? account.name : ''
+    }
+
+    return ''
+}
+
+/* 
+ * Format the session logged_in_at timestamp strictly as Y-m-d H:i without using the current clock.
+ */
+export function formatLoginTimestamp(loggedInAt) {
+    if (typeof loggedInAt !== 'string') {
+        return 'Không xác định'
+    }
+
+    const trimmed = loggedInAt.trim()
+    const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?$/.exec(trimmed)
+
+    if (!match) {
+        return 'Không xác định'
+    }
+
+    return `${match[1]} ${match[2]}`
+}
+
+/* 
+ * Return dropdown items for the header account menu according to role.
+ * Admin only receives Logout; User receives Profile placeholder (T5) and Logout.
+ */
+export function getAccountMenuItems(role) {
+    if (role === 'user') {
+        return [
+            {
+                key: 'profile',
+                label: 'Hồ sơ cá nhân',
+                hash: '#/user/profile',
+                implemented: false,
+                statusLabel: 'T5 — Chưa triển khai',
+            },
+            {
+                key: 'logout',
+                label: 'Đăng xuất',
+                implemented: true,
+            },
+        ]
+    }
+
+    return [
+        {
+            key: 'logout',
+            label: 'Đăng xuất',
+            implemented: true,
+        },
+    ]
+}
+
+/* 
+ * Return top-bar quick links for the active role.
+ */
+export function getHeaderNavLinks(role) {
+    if (role === 'admin') {
+        return [
+            { label: 'Trang chủ', hash: '#/admin' },
+            { label: 'Phòng học', hash: '#/classrooms' },
+            { label: 'Loại thiết bị', hash: '#/device-types' },
+        ]
+    }
+
+    if (role === 'user') {
+        return [
+            { label: 'Trang chủ', hash: '#/user' },
+        ]
+    }
+
+    return []
+}
+
+/* 
+ * Return grouped menu items for the Admin Home shell.
+ * Only merged T2 screens are active; B03 and T4 modules are clearly marked as pending.
+ */
+export function getAdminMenuGroups() {
+    return [
+        {
+            key: 'classrooms',
+            title: 'Phòng học',
+            items: [
+                {
+                    label: 'Tìm kiếm',
+                    hash: '#/classrooms',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T2)',
+                },
+                {
+                    label: 'Thêm mới',
+                    hash: '#/classrooms/create',
+                    implemented: false,
+                    statusLabel: 'Điểm gắn T2 (chờ B03)',
+                },
+            ],
+        },
+        {
+            key: 'device-types',
+            title: 'Loại thiết bị',
+            items: [
+                {
+                    label: 'Tìm kiếm',
+                    hash: '#/device-types',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T2)',
+                },
+                {
+                    label: 'Thêm mới',
+                    hash: '#/device-types/create',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T2)',
+                },
+            ],
+        },
+        {
+            key: 'devices',
+            title: 'Thiết bị',
+            items: [
+                {
+                    label: 'Tìm kiếm',
+                    hash: '',
+                    implemented: false,
+                    statusLabel: 'T4 — Chưa triển khai',
+                },
+                {
+                    label: 'Thêm mới',
+                    hash: '',
+                    implemented: false,
+                    statusLabel: 'T4 — Chưa triển khai',
+                },
+            ],
+        },
+        {
+            key: 'history',
+            title: 'Lịch sử mượn',
+            items: [
+                {
+                    label: 'Xem lịch sử',
+                    hash: '',
+                    implemented: false,
+                    statusLabel: 'T4 — Chưa triển khai',
+                },
+            ],
+        },
+        {
+            key: 'users',
+            title: 'Quản lý người dùng',
+            items: [
+                {
+                    label: 'Tìm kiếm',
+                    hash: '',
+                    implemented: false,
+                    statusLabel: 'T4 — Chưa triển khai',
+                },
+            ],
+        },
+    ]
+}
+
+/* 
+ * Return grouped menu items allowed for the User Home shell (never includes Admin links).
+ */
+export function getUserMenuGroups() {
+    return [
+        {
+            key: 'loans',
+            title: 'Mượn và trả thiết bị',
+            items: [
+                {
+                    label: 'Tìm kiếm thiết bị',
+                    hash: '',
+                    implemented: false,
+                    statusLabel: 'T4 — Chưa triển khai',
+                },
+            ],
+        },
+        {
+            key: 'account',
+            title: 'Tài khoản',
+            items: [
+                {
+                    label: 'Hồ sơ cá nhân',
+                    hash: '#/user/profile',
+                    implemented: false,
+                    statusLabel: 'T5 — Chưa triển khai',
+                },
+            ],
+        },
+    ]
+}
+
+/* 
+ * Check whether a hash belongs to an Admin route.
+ */
+export function isAdminRoute(hash) {
+    return ADMIN_ALLOWED_ROUTES.has(hash)
+}
+
+/* 
+ * Resolve the target hash based on server-verified authentication state and role.
+ */
+export function resolveGuardedHash({ authenticated, role, currentHash }) {
+    if (!authenticated) {
+        return { targetHash: '#/login', deniedAdmin: false }
+    }
+
+    if (role === 'admin') {
+        if (ADMIN_ALLOWED_ROUTES.has(currentHash)) {
+            return { targetHash: currentHash, deniedAdmin: false }
+        }
+
+        return { targetHash: '#/admin', deniedAdmin: false }
+    }
+
+    if (role === 'user') {
+        if (ADMIN_ALLOWED_ROUTES.has(currentHash)) {
+            return { targetHash: '#/user', deniedAdmin: true }
+        }
+
+        if (USER_ALLOWED_ROUTES.has(currentHash)) {
+            return { targetHash: currentHash, deniedAdmin: false }
+        }
+
+        return { targetHash: '#/user', deniedAdmin: false }
+    }
+
+    return { targetHash: '#/login', deniedAdmin: false }
+}

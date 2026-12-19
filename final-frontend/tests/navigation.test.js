@@ -1,0 +1,104 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  buildUserAvatarUrl,
+  formatLoginTimestamp,
+  getAccountDisplayName,
+  getAccountMenuItems,
+  getAdminMenuGroups,
+  getUserMenuGroups,
+  isAdminRoute,
+  resolveGuardedHash,
+} from '../src/utils/navigation.js'
+
+// Verify admin avatar is always empty while user avatar resolves to web/avatar/{file} or falls back cleanly.
+test('avatar URL resolution follows role and path-safety rules', () => {
+  assert.equal(buildUserAvatarUrl('admin', { avatar: 'seed-classroom-01.png' }), '')
+  assert.equal(buildUserAvatarUrl('user', { avatar: '' }), '')
+  assert.equal(buildUserAvatarUrl('user', { avatar: '   ' }), '')
+  assert.equal(buildUserAvatarUrl('user', { avatar: '../secret.png' }), '')
+  assert.equal(
+    buildUserAvatarUrl('user', { avatar: 'user-01.png' }, 'http://127.0.0.1:8000/app/controller'),
+    'http://127.0.0.1:8000/web/avatar/user-01.png',
+  )
+})
+
+// Verify header display names match login_id for admin and name for user.
+test('account display names match role rules', () => {
+  assert.equal(getAccountDisplayName('admin', { login_id: 'admin001', name: 'Ignored' }), 'admin001')
+  assert.equal(getAccountDisplayName('user', { name: 'Giáo viên mẫu 01', login_id: 'ignored' }), 'Giáo viên mẫu 01')
+})
+
+// Verify logged_in_at formats strictly to Y-m-d H:i without replacing with current time.
+test('login timestamp formats strictly to Y-m-d H:i', () => {
+  assert.equal(formatLoginTimestamp('2026-12-19 19:01:53'), '2026-12-19 19:01')
+  assert.equal(formatLoginTimestamp('2026-12-19 08:05'), '2026-12-19 08:05')
+  assert.equal(formatLoginTimestamp(''), 'Không xác định')
+  assert.equal(formatLoginTimestamp(null), 'Không xác định')
+})
+
+// Verify admin dropdown has only Logout while user dropdown has Profile placeholder and Logout.
+test('account dropdown items strictly separate admin and user roles', () => {
+  const adminItems = getAccountMenuItems('admin')
+  assert.deepEqual(adminItems.map((item) => item.key), ['logout'])
+  const userItems = getAccountMenuItems('user')
+  assert.deepEqual(userItems.map((item) => item.key), ['profile', 'logout'])
+  assert.equal(userItems[0].implemented, false)
+})
+
+// Verify user menu exposes zero admin routes and admin menu reflects T2 integration points.
+test('home menu groups separate admin and user scopes cleanly', () => {
+  const userGroups = getUserMenuGroups()
+
+  for (const group of userGroups) {
+    for (const item of group.items) {
+      assert.equal(isAdminRoute(item.hash), false)
+    }
+  }
+
+  const adminGroups = getAdminMenuGroups()
+  const classroomGroup = adminGroups.find((group) => group.key === 'classrooms')
+  const deviceTypeGroup = adminGroups.find((group) => group.key === 'device-types')
+  assert.equal(classroomGroup.items[0].hash, '#/classrooms')
+  assert.equal(classroomGroup.items[0].implemented, true)
+  assert.equal(classroomGroup.items[1].hash, '#/classrooms/create')
+  assert.equal(classroomGroup.items[1].implemented, false)
+  assert.equal(deviceTypeGroup.items[0].hash, '#/device-types')
+  assert.equal(deviceTypeGroup.items[1].hash, '#/device-types/create')
+})
+
+// Verify route guard blocks unauthenticated access and blocks user access to all admin routes.
+test('route guard protects admin and user routes based on server session role', () => {
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: '#/admin' }),
+    { targetHash: '#/login', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: '#/classrooms' }),
+    { targetHash: '#/login', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/admin' }),
+    { targetHash: '#/user', deniedAdmin: true },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/classrooms' }),
+    { targetHash: '#/user', deniedAdmin: true },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/device-types' }),
+    { targetHash: '#/user', deniedAdmin: true },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/user/profile' }),
+    { targetHash: '#/user/profile', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/device-types/create' }),
+    { targetHash: '#/device-types/create', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/user' }),
+    { targetHash: '#/admin', deniedAdmin: false },
+  )
+})
