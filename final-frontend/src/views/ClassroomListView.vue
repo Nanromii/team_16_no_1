@@ -24,7 +24,7 @@ onUnmounted(dispose)
     <section class="catalog-panel">
       <header class="catalog-heading">
         <div><p class="eyebrow">QUẢN TRỊ DANH MỤC</p><h1>Phòng học <span>› Tìm kiếm</span></h1></div>
-        <a v-if="!permissionDenied" class="ui-button primary" href="#/classrooms/create">+ Thêm phòng học</a>
+        <a v-if="!permissionDenied" class="ui-button catalog-add" href="#/classrooms/create">+ Thêm phòng học</a>
       </header>
       <form class="catalog-filters" role="search" @submit.prevent="search">
         <label for="building">Tòa nhà<select id="building" v-model="filters.building" :disabled="permissionDenied"><option value="">Tất cả</option><option v-for="building in buildings" :key="building" :value="building">{{ building }}</option></select></label>

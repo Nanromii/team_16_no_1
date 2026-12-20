@@ -15,6 +15,9 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .ui-button.primary:hover:not(:disabled) { background: #164e83; }
 .ui-button:disabled { color: #8291a1; border-color: #d6e1eb; background: #f3f6f9; cursor: not-allowed; }
 .danger-outline { color: #ac3030; border-color: #e3b9be; }
+/* Shared add-link treatment for both T2 catalogues. */
+a.catalog-add { min-height: 40px; padding: 8px 16px; border: 1px solid #80add0; border-radius: 6px; background: white; color: #1a609f; font: inherit; font-weight: 600; text-decoration: none; }
+a.catalog-add:hover, .ui-button.catalog-add:hover { background: #f0f8fe; }
 .catalog-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin: 24px 0; }
 .catalog-filters label { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
 .catalog-filters .grow { flex: 1; min-width: 180px; }
