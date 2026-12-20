@@ -27,7 +27,8 @@ Tên endpoint là tên tệp `.php`, không có `/` đầu, URL ngoài hoặc `?
 ```js
 const input = { step: 'create', code: 'MC', name: 'Máy chiếu', max_hours: 8, description: '' }
 await api.post('device_types.php', input)
-await api.put('device_types.php', { ...input, step: 'update' }, { id: 21 })
+await api.put('device_types.php', { ...input, step: 'validate' }, { id: 21 }) // No7: chỉ đọc
+await api.put('device_types.php', { ...input, step: 'update' }, { id: 21 }) // No7: validate lại, no-op cũng 200
 await api.delete('device_types.php', { id: 21 })
 
 const form = new FormData()
@@ -41,6 +42,7 @@ form.set('step', 'update')
 await api.post('classrooms.php', form, { id: 21 }) // Multipart sửa vẫn POST, không PUT.
 ```
 
+- No7/T4-C01 đã có PUT trên branch (chưa merge main); ID chỉ nằm query, không gửi `id`/audit/`device_count` trong body. 409 khóa mã/lock conflict cần đọc lại; mất response update là kết quả chưa xác định, không retry PUT. Form dùng `syncSession` chung với App/login/logout, không gọi refresh song song riêng.
 - JSON body phải là object; client đặt `Content-Type: application/json`, không tự đổi kiểu field.
 - FormData chỉ nhận ở POST; client không đặt `Content-Type` để browser tự tạo boundary. Không method override/PATCH.
 - Tất cả request gửi `credentials: 'include'`. DELETE không có body. POST không truyền body dùng `{}` (ví dụ logout).

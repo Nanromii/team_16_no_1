@@ -118,7 +118,7 @@ npm run dev
 
 Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
 
-Kết quả bộ nền ngày 10/12 chỉ xác minh runtime/kết nối/API mẫu/build. **Cập nhật 20/12:** login/logout, session/quyền/CSRF, Header/Home, upload và No2/No3/No5/No6 đã vào main; email/profile/mượn–trả/tổng quan T4/T5 chưa triển khai. T2 đã nghiệm thu A/B/C tại PR #31 với demo thật và hồi quy; việc dịch vụ đã khởi động không thay kiểm thử. xem [tiến độ](<../PROGRESS.md>) và [bàn giao](<team-handoff.md>).
+Kết quả bộ nền ngày 10/12 chỉ xác minh runtime/kết nối/API mẫu/build. **Cập nhật 20/12:** login/logout, session/quyền/CSRF, Header/Home, upload và No2/No3/No5/No6 đã vào main; No7/T4-C01 bổ sung PUT sửa loại + route có ID trên branch `feat/t4-c01-device-type-edit` (chưa merge main), không cần migration/extension/dependency mới; email/profile/mượn–trả/tổng quan và các nghiệp vụ T4/T5 khác chưa triển khai trong nhánh này. [Checkpoint No7](<checkpoints/t4-c01-device-type-edit.md>) ghi cách dựng DB/API riêng và test khóa. T2 đã nghiệm thu A/B/C tại PR #31 với demo thật và hồi quy; việc dịch vụ đã khởi động không thay kiểm thử. xem [tiến độ](<../PROGRESS.md>) và [bàn giao](<team-handoff.md>).
 
 ## 6. Server nghiệm thu upload và giới hạn PHP built-in
 

@@ -44,7 +44,7 @@ Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được g
 |---|---|---|---:|---:|---|---|
 | **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | Hoàn thành A01/A02/A03 T2; T4/T5 chưa bắt đầu |
 | **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Hoàn thành No2/No3 T2; T4/T5 chưa bắt đầu |
-| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | Hoàn thành No5/No6 T2; T4/T5 chưa bắt đầu |
+| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | Hoàn thành No5/No6 T2; No7/T4-C01 #38 In Progress trên branch, chưa merge/Closed; phần T4/T5 còn lại chưa bắt đầu |
 | **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | Đang thực hiện |
 
 Thông tin thành viên được điền theo nội dung nhóm cung cấp ngày **07/12/2026**; email không thay thế username GitHub. Giữ nguyên ký hiệu A/B/C trong mã việc, điểm khối lượng và review chéo; việc điền thông tin không đánh dấu hoàn thành nghiệp vụ.
@@ -71,7 +71,7 @@ C chuẩn bị bộ nền chung theo ủy quyền ngày 10/12/2026. Mỗi thành
 - [x] **CH-04 — C**: 21 loại mẫu/max_hours có trong SQL và đã kiểm thử qua No5/No6, gồm tìm kiếm/options và giới hạn 1–168 giờ; PR #20/#19 đã merge, #11/#12 Closed — **Hoàn thành** ([đối chiếu bằng chứng](<docs/checkpoints/t2-readiness-audit.md>)).
 - [x] **CH-05 — A/B/C**: đã có hợp đồng endpoint/JSON/lỗi/phân trang và chủ sở hữu; A01, B01, C01 đã merge và bàn giao — **Hoàn thành** — trước tích hợp T2.
 - [x] **CH-06-T2 — A/B/C**: hướng dẫn chạy, SQL/fixture, hợp đồng API, kết quả test và biên bản tích hợp T2 đã đồng bộ — **Hoàn thành**.
-- [ ] **CH-06-T4/T5 — A/B/C**: tiếp tục cập nhật docs và SQL theo phần nghiệp vụ của các mốc sau — **Chưa bắt đầu**.
+- [ ] **CH-06-T4/T5 — A/B/C**: tiếp tục cập nhật docs và SQL theo phần nghiệp vụ của các mốc sau — **Đang thực hiện một phần C01**: contract/shell/handoff/checkpoint No7; không migration, không tích toàn bộ mốc.
 
 ## 4. Checklist A — Hoàng Lê Tuấn — Tài khoản & phân quyền
 
@@ -121,14 +121,14 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 - [x] **C-BB-01 — No5, T2 (1 điểm)**: tìm kiếm/phân trang loại thiết bị; không xóa loại còn thiết bị — **Completed** qua [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20), [#11 Closed](https://github.com/Nanromii/team_16_no_1/issues/11). [Review A và hồi quy ghép C03](<docs/checkpoints/t2-c02-device-type-search.md>); checklist 29/29 đã đối chiếu sau merge PR #19.
 - [x] **C-BB-02 — No6, T2 (1 điểm)**: đăng ký loại thiết bị, mã 2 chữ in hoa, tên không trùng, giờ mượn tối đa 1–168, luồng ba bước — **Completed**, [#12 Closed](https://github.com/Nanromii/team_16_no_1/issues/12), checklist 28/28. [553 assertion HTTP/DB, 27 C02 và Chrome No5 ↔ No6](<docs/checkpoints/t2-c03-device-type-create.md>). Đã xử lý review A và merge [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) sau required CI xanh 2/2; login/menu thật đã nghiệm thu tại ALL01 ([biên bản](<docs/checkpoints/t2-integration.md>)).
-- [ ] **C-BB-03 — No7, T4 (1 điểm)**: sửa loại thiết bị, không đổi mã khi đã có thiết bị — **Chưa bắt đầu**.
+- [ ] **C-BB-03 — No7, T4 (1 điểm)**: sửa loại thiết bị, không đổi mã khi đã có thiết bị — **In Progress / đã kiểm thử trên branch**, [#38](https://github.com/Nanromii/team_16_no_1/issues/38), `feat/t4-c01-device-type-edit`; reviewer A — `tuan-hoang-le`. [Checkpoint](<docs/checkpoints/t4-c01-device-type-edit.md>): DB/PHP/Vue/tests/docs; chưa PR/CI/merge/smoke main/Closed nên chưa Completed.
 - [ ] **C-BB-04 — No16, T4 (2 điểm)**: user tìm kiếm/phân trang chỉ thiết bị khả dụng; lọc tình trạng và “tôi đang mượn”; thao tác theo chủ sở hữu lượt mượn — **Chưa bắt đầu**.
 - [ ] **C-BB-05 — No17, T4 (2 điểm)**: mượn bằng trang/route Vue riêng nếu chưa chọn NC popup; chọn phòng, giờ kết thúc sau bắt đầu và không vượt giờ theo loại, ghi chú và 1 ảnh; transaction/khóa chống hai người cùng mượn — **Chưa bắt đầu**.
 - [ ] **C-BB-06 — No18, T4 (1 điểm)**: trả bằng trang/route Vue riêng nếu chưa chọn NC popup; chỉ trả lượt của mình chưa trả, ghi chú và 1 ảnh, chặn trả hộ/trả lặp — **Chưa bắt đầu**.
 - [ ] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: 4 thẻ thiết bị/đang mượn/quá hạn/lượt hôm nay và bảng tối đa 5 lượt quá hạn; ghép vào trang chủ do A phụ trách — **Chưa bắt đầu**.
 - [x] **C-CH-01 — T2**: C01 đã merge sau review của A; [26/26 test client và smoke GET announcement](<docs/checkpoints/t2-c01-api-client.md>); B đã nhận hướng dẫn theo xác nhận của chủ repo — **Hoàn thành**.
 - [x] **C-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
-- [ ] **C-RV-T4/T5**: review/tích hợp và nghiệm thu phần T4/T5 theo phân công — **Chưa bắt đầu**.
+- [ ] **C-RV-T4/T5**: review/tích hợp và nghiệm thu phần T4/T5 theo phân công — **Chuẩn bị một phần C01**: có hồ sơ/bàn giao khóa B03/ALL01; chờ reviewer A thực sự review, không tự nhận approval hoặc tích toàn bộ.
 
 ### Nâng cao (4 điểm, T5 tùy chọn)
 
@@ -247,11 +247,15 @@ flowchart LR
 
 **Phạm vi cộng dồn:** giữ chức năng T2; A hoàn thiện quên/reset mật khẩu, quản lý user, đăng ký/kích hoạt và email thật; B đủ phòng/thiết bị/lịch sử BB; C đủ loại thiết bị và tìm/mượn/trả BB. Các ca khó phải chạy được T4.
 
-- [ ] **T4-01**: tích hợp A-BB-01…05, B-BB-01…07 và C-BB-01…06; kiểm tra lại quyền phía server, validate và lỗi — **Chưa bắt đầu**.
+| Issue T4 đang triển khai | Chủ / reviewer | Branch / gate | Trạng thái |
+|---|---|---|---|
+| [T4-C01 #38 — No7 Sửa loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/38) | C Nanromii / A tuan-hoang-le | `feat/t4-c01-device-type-edit`; chỉ #13, đã đủ checklist/test/PR31 merged/Closed; không dependency B03 | In Progress; [checkpoint](<docs/checkpoints/t4-c01-device-type-edit.md>), PR chưa mở; không tính T2-C01 #10 |
+
+- [ ] **T4-01**: tích hợp A-BB-01…05, B-BB-01…07 và C-BB-01…06; kiểm tra lại quyền phía server, validate và lỗi — **Một phần C01 trên branch**, chưa tích hợp toàn T4.
 - [ ] **T4-02**: chứng minh gửi email kích hoạt/reset thật; chỉ gửi reset khi admin xác nhận yêu cầu — **Chưa bắt đầu**.
 - [ ] **T4-03**: demo mượn đồng thời chỉ một lượt thành công, vượt giờ tối đa bị chặn, trả hộ/trả lặp bị chặn — **Chưa bắt đầu**.
-- [ ] **T4-04**: nộp bản PHP + Vue đã ghép nhánh chung và SQL/dữ liệu mẫu cập nhật trên **cùng repo** — **Chưa bắt đầu**.
-- [ ] **T4-05**: nộp checklist A/B/C, kết quả review và danh sách lỗi còn lại (người phụ trách, mức ảnh hưởng, kế hoạch sửa) — **Chưa bắt đầu**.
+- [ ] **T4-04**: nộp bản PHP + Vue đã ghép nhánh chung và SQL/dữ liệu mẫu cập nhật trên **cùng repo** — **Một phần C01 trên branch**, chưa merge/nộp bản ghép; schema/seed không đổi.
+- [ ] **T4-05**: nộp checklist A/B/C, kết quả review và danh sách lỗi còn lại (người phụ trách, mức ảnh hưởng, kế hoạch sửa) — **Có hồ sơ C01 riêng**, chưa có review A/nghiệm thu toàn T4.
 
 ### T5 — Mốc nộp cuối nhóm 16: Chủ nhật 10/01/2027
 
@@ -279,7 +283,7 @@ Các kiểm tra riêng của helper/client ở mục 9 chưa thay thế kiểm t
 - [ ] **KT-05 — B/C, T4/T5**: lịch sử và tổng quan phản ánh đúng sau mượn/trả; lọc/phân trang không sai dữ liệu — **Chưa bắt đầu**.
 - [ ] **KT-06 — A, B review, T4/T5**: token kích hoạt sai/hết hạn/đã dùng, quên/reset và gửi email thất bại được xử lý đúng — **Chưa bắt đầu**.
 - [x] **KT-07-T2 — A/B/C**: validate form thật, giữ dữ liệu/Sửa lại, ảnh sai định dạng/quá 2 MiB, create/xóa và thông báo lỗi đã demo pass; hồi quy upload/rollback/JSON 413 đạt, không đưa secret vào Git — **Hoàn thành**.
-- [ ] **KT-07-T4/T5 — A/B/C**: test lại ảnh/validate các form và nghiệp vụ mới theo từng mốc — **Chưa bắt đầu**.
+- [ ] **KT-07-T4/T5 — A/B/C**: test lại ảnh/validate các form và nghiệp vụ mới theo từng mốc — **Một phần No7**, test HTTP/DB/browser/khóa tại checkpoint C01; không đại diện các form/ảnh/mượn–trả còn lại.
 
 | Vấn đề cần theo dõi | Người xử lý | Hướng xử lý / bằng chứng | Trạng thái |
 |---|---|---|---|
