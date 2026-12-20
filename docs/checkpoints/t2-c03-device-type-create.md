@@ -1,6 +1,8 @@
 # T2-C03 · No6 — Đăng ký loại thiết bị
 
-[Issue #12](https://github.com/Nanromii/team_16_no_1/issues/12) · [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) · C — Vũ Quang Nam · review: A — Hoàng Lê Tuấn · **Completed**: PR #19 merge vào `main` tại [`74ff41a`](https://github.com/Nanromii/team_16_no_1/commit/74ff41a733e51442b393a05308efe65d28bf91ac) ngày 19/12/2026 lúc 10:59 UTC+7; #12 Closed, checklist 28/28. Kiểm thử ban đầu 17/12/2026; xử lý review A ngày 18/12 và chạy lại bản kết hợp C02/C03 ngày **19/12/2026 (UTC+7)**. Nhánh tách từ `20d1d11` sau khi #4/#10 đủ gate, nay đã ghép `main` tại `5d0b355` (bao gồm PR #20). Chỉ ghi Completed sau khi đã xác nhận required CI, merge/Closed và đồng bộ checklist; chưa nghiệm thu toàn T2.
+> **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
+
+[Issue #12](https://github.com/Nanromii/team_16_no_1/issues/12) · [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) · C — Vũ Quang Nam · review: A — Hoàng Lê Tuấn · **Completed**: PR #19 merge vào `main` tại [`74ff41a`](https://github.com/Nanromii/team_16_no_1/commit/74ff41a733e51442b393a05308efe65d28bf91ac) ngày 19/12/2026 lúc 10:59 UTC+7; #12 Closed, checklist 28/28. Kiểm thử ban đầu 17/12/2026; xử lý review A ngày 18/12 và chạy lại bản kết hợp C02/C03 ngày **19/12/2026 (UTC+7)**. Nhánh tách từ `20d1d11` sau khi #4/#10 đủ gate, nay đã ghép `main` tại `5d0b355` (bao gồm PR #20). Chỉ ghi Completed sau khi đã xác nhận required CI, merge/Closed và đồng bộ checklist; nghiệm thu toàn T2 đã chốt tại [ALL01](<t2-integration.md>).
 
 ## Phạm vi và cách chạy
 
@@ -62,4 +64,4 @@ Sau khi dọn các dòng test, [verify.sql](../../database/verify.sql) trả 21 
 
 ## Bàn giao còn lại
 
-**Cập nhật 20/12:** A02/A03 đã có trên main `c7f3d7f`; No5/No6 chạy dưới Header và guard với login thật, Chrome shell 39/39 đạt. Chạy lại nguyên C03 HTTP/DB **553 assertions**, C02 **27/27** đạt trên DB mới, hai worker; follow-up CSRF/focus No5 được xử lý trong PR audit (6 browser regression), chưa coi vào main trước PR đó merge. Fixture CLI lịch sử không thay login thật. **#13 đủ 9/9 tiên quyết, Ready**, chưa nghiệm thu/nộp toàn T2; [audit](<t2-readiness-audit.md>) nêu các xác nhận nhóm còn thiếu.
+**Cập nhật 20/12:** A02/A03 đã có trên main `c7f3d7f`; No5/No6 chạy dưới Header và guard với login thật, Chrome shell 39/39 đạt. Chạy lại nguyên C03 HTTP/DB **553 assertions**, C02 **27/27** đạt trên DB mới, hai worker; follow-up CSRF/focus No5 được xử lý trong PR audit (6 browser regression), đã vào main qua PR #30. Fixture CLI lịch sử không thay login thật. **#13 đã hoàn thành nghiệm thu A/B/C**, xem [ALL01](<t2-integration.md>); số liệu audit là lịch sử.

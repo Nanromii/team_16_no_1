@@ -36,7 +36,9 @@ Không cài framework/dependency mới. Bộ nền giữ nguyên 5 PHP gốc the
 
 Seed sau kiểm tra vẫn có 2 admin, 21 user, 21 phòng, 21 loại, 24 thiết bị/24 ảnh, 21 lượt mượn/40 ảnh, 12 announcement. Các INSERT kiểm thử đã rollback/xóa nhưng AUTO_INCREMENT có thể có khoảng trống; không reset bộ đếm để làm đẹp id.
 
-## 3. Giới hạn cần giữ khi bàn giao
+## 3. Giới hạn tại thời điểm 10/12 (lịch sử)
+
+**Hiện tại:** T2 đã hoàn thành nghiệm thu A/B/C tại [ALL01 / PR #31](<t2-integration.md>); snapshot dưới đây không phải danh sách việc còn thiếu. Fixture hiện tại có 105 ảnh nhãn/icon, SQL check 142 thay cho 122 cũ.
 
 - Chưa xác minh môi trường trên máy A/B; từng người phải cài/chạy và báo kết quả.
 - XAMPP PHP hiện có chưa đúng phiên bản yêu cầu; chỉ portable đúng mốc đã được kiểm tra. Không ghi “cả nhóm đã đủ môi trường”.

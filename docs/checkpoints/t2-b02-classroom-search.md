@@ -1,5 +1,7 @@
 # T2-B02 — No2: tìm kiếm và quản lý danh sách phòng học
 
+> **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
+
 B — Vũ Thu Hằng (`Snowyn-856`); C review — Vũ Quang Nam (`Nanromii`). [Issue #8](https://github.com/Nanromii/team_16_no_1/issues/8) · [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22) · [đặc tả No2](<../requirements/No1_muon_tra_thiet_bi.md#L306-L375>).
 
 ## Phạm vi và checklist triển khai
@@ -71,4 +73,4 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 - [x] [CI `23a4f33`](https://github.com/Nanromii/team_16_no_1/actions/runs/50473433775): PHP lint và Frontend build đạt; 6/6 thảo luận đã giải quyết, C approved.
 - [x] **Completed** ngày 19/12/2026: PR #22 đã merge vào `main` tại [`71fac75`](https://github.com/Nanromii/team_16_no_1/commit/71fac75f3a10d9e44d51bdd82b103a50b4b80309), cùng nội dung với head đã kiểm tra; #8 tự đóng. Xem [tiến độ và điều kiện ALL01](<../../PROGRESS.md#L190-L202>).
 
-**Cập nhật 20/12:** B03 và A02/A03 đã merge; No2 dưới Header dùng login thật, không cần phiên fixture cho demo. Chạy lại **52/52 HTTP/DB**, Chrome No3 login thật tạo hai phòng và No2 tìm thấy DB, shell 39/39 đạt. Fixture CLI ở hướng dẫn cũ chỉ là lịch sử trước A02. **ALL01 #13 đủ 9/9 tiên quyết Ready**, vẫn cần nghiệm thu cả nhóm; [audit](<t2-readiness-audit.md>) phân biệt với các kết quả cá nhân.
+**Cập nhật 20/12:** B03 và A02/A03 đã merge; No2 dưới Header dùng login thật, không cần phiên fixture cho demo. Chạy lại **52/52 HTTP/DB**, Chrome No3 login thật tạo hai phòng và No2 tìm thấy DB, shell 39/39 đạt. Fixture CLI ở hướng dẫn cũ chỉ là lịch sử trước A02. **ALL01 #13 đã hoàn thành nghiệm thu A/B/C**, có kết quả demo và UX cuối ở [biên bản](<t2-integration.md>); [audit](<t2-readiness-audit.md>) giữ test lịch sử.

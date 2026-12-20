@@ -2,6 +2,10 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import api, { ApiError } from '../services/api.js'
 import { syncSession } from '../services/authSession.js'
+import AppPagination from '../components/AppPagination.vue'
+import AppDialog from '../components/AppDialog.vue'
+import { useConfirmDialog } from '../composables/confirmDialog.js'
+const { message, confirm, finish } = useConfirmDialog()
 
 // Phân trang và tải lại sau xóa dùng bộ lọc đã gửi, không dùng từ khóa đang gõ.
 const keyword = ref('')
@@ -15,14 +19,10 @@ const deleteError = ref('')
 const success = ref('')
 const summary = ref(null)
 let revision = 0
+let active = true
 
 const pagination = computed(() => result.value?.pagination)
 const offset = computed(() => (pagination.value.page - 1) * pagination.value.per_page)
-const pages = computed(() => {
-  const { page, total_pages } = pagination.value
-  const first = Math.max(1, Math.min(page - 2, total_pages - 4))
-  return Array.from({ length: Math.min(5, total_pages) }, (_, index) => first + index)
-})
 
 function errorMessage(error) {
   if (!(error instanceof ApiError) || error.status >= 500) {
@@ -36,6 +36,7 @@ function errorMessage(error) {
 }
 
 async function load(page, keepNotice = false, verifySession = false) {
+  if (!active) return
   const ticket = ++revision
   if (result.value && page !== query.value.page) summary.value?.focus()
   loading.value = true
@@ -95,7 +96,8 @@ function search() {
 async function removeType(item) {
   if (deleting.value || loading.value) return
   const label = `“${item.name}” (${item.code})`
-  if (!window.confirm(`Bạn có chắc chắn muốn xóa loại thiết bị ${label}?`)) return
+  if (!await confirm(`Bạn có chắc chắn muốn xóa loại thiết bị ${label}?`)) return
+  if (!active || deleting.value || loading.value) return
 
   const ticket = ++revision
   summary.value?.focus()
@@ -109,22 +111,20 @@ async function removeType(item) {
   } catch (error) {
     if (ticket !== revision) return
     deleteError.value = errorMessage(error)
-    if (!(error instanceof ApiError) || error.status !== 404) {
-      // Không giữ dữ liệu quản trị sau 403, không gửi lại DELETE khi mất kết nối.
-      if (error.status === 403 || error.kind === 'network' || error.kind === 'response') {
-        result.value = null
-      }
+    // Only refresh safe reads after a rejected delete; never retry the write.
+    if (error.status === 403 || error.kind === 'network' || error.kind === 'response') {
+      result.value = null
       return
     }
   } finally {
     deleting.value = false
   }
-  // Bản ghi vừa xóa thành công hoặc đã bị người khác xóa (404).
+  // Refresh safe reads after success or a business error, preserving applied filters.
   load(query.value.page, true)
 }
 
 onMounted(() => load(1))
-onUnmounted(() => { revision++ })
+onUnmounted(() => { active = false; revision++ })
 </script>
 
 <template>
@@ -155,7 +155,7 @@ onUnmounted(() => { revision++ })
       <p v-if="deleteError" role="alert">{{ deleteError }}</p>
       <p v-if="success" class="success" role="status">{{ success }}</p>
       <p v-if="loadError" role="alert">{{ loadError }}</p>
-      <button v-if="!loading && (loadError || deleteError)" type="button"
+      <button v-if="!loading && (loadError || (!result && deleteError))" type="button"
         @click="load(query.page, false, true)">Tải lại danh sách</button>
 
       <div ref="summary" class="summary" tabindex="-1">
@@ -205,20 +205,13 @@ onUnmounted(() => { revision++ })
           </tbody>
         </table>
         <p v-if="!result.items.length" class="empty">Không tìm thấy loại thiết bị nào.</p>
-        <nav v-else aria-label="Phân trang loại thiết bị">
-          <span>Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
-          <div class="pages">
-            <button type="button" :disabled="deleting || pagination.page === 1"
-              aria-label="Trang trước" @click="load(pagination.page - 1)">‹</button>
-            <button v-for="page in pages" :key="page" type="button" :disabled="deleting"
-              :aria-label="`Trang ${page}`" :aria-current="page === pagination.page ? 'page' : undefined"
-              @click="load(page)">{{ page }}</button>
-            <button type="button" :disabled="deleting || pagination.page === pagination.total_pages"
-              aria-label="Trang sau" @click="load(pagination.page + 1)">›</button>
-          </div>
-        </nav>
+        <AppPagination v-else :page="pagination.page" :total-pages="pagination.total_pages" :disabled="deleting || loading" label="Phân trang loại thiết bị" @change="load($event)" />
       </div>
     </div>
+    <AppDialog v-if="message" title="Xóa loại thiết bị?" kind="danger" @close="finish(false)">
+      <p>{{ message }}</p><p class="dialog-hint">Loại đang có thiết bị sẽ không bị xóa. Thao tác xóa hợp lệ không thể hoàn tác.</p>
+      <template #actions><button autofocus type="button" @click="finish(false)">Hủy</button><button type="button" class="danger" @click="finish(true)">Xóa loại thiết bị</button></template>
+    </AppDialog>
   </main>
 </template>
 
@@ -226,8 +219,8 @@ onUnmounted(() => { revision++ })
 .device-types {
   --blue: #1a609f;
   --line: #c3dff2;
-  margin: -8px;
-  min-height: 100vh;
+  margin: 0;
+  min-height: calc(100vh - 64px);
   padding: clamp(12px, 3vw, 42px);
   background: #eaf4fc;
   color: #17324d;

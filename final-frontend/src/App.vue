@@ -49,10 +49,6 @@ function enforceRouteGuard() {
     currentHash: window.location.hash,
   })
 
-  if (decision.deniedAdmin) {
-    notice.value = 'Bạn không có quyền truy cập chức năng quản trị.'
-  }
-
   if (decision.targetHash !== window.location.hash || hash.value !== decision.targetHash) {
     navigateTo(decision.targetHash)
   }

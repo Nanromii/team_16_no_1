@@ -1,8 +1,8 @@
 # Ảnh giả cho dữ liệu mẫu
 
-85 ảnh PNG 32×24 tự tạo, chỉ là các ô màu phục vụ kiểm thử đường dẫn/tệp: 21 ảnh phòng, 24 ảnh thiết bị, 21 ảnh mượn và 19 ảnh trả. Mỗi bản ghi dùng tên khác nhau để việc thử xóa ảnh một đối tượng không ảnh hưởng đối tượng khác. User seed không có avatar, dùng ảnh mặc định sau này.
+105 ảnh PNG **320×240**, có nhãn/icon tự vẽ để nhận biết: **PH1–PH21** (ngôi nhà, xanh dương), **GV2–GV21** (người, tím), **TB1–TB24** (thiết bị, xanh lục), **MUON1–MUON21** và **TRA3–TRA21** (thiết bị/mũi tên, màu riêng). Mỗi bản ghi dùng tệp riêng để thử xóa không ảnh hưởng đối tượng khác. User01 giữ avatar rỗng để test fallback; User02–21 dùng ảnh GV tương ứng trong seed mới. Tạo lại bằng [generate.ps1](<generate.ps1>), không dùng ảnh thật hoặc dịch vụ sinh ảnh.
 
-Không có ảnh người thật, ảnh lấy trên mạng, upload handler hay giao diện mới. Không dùng fixture để tuyên bố đã làm chức năng upload.
+Không có ảnh người thật hoặc ảnh lấy trên mạng. Fixture chỉ phục vụ dữ liệu mẫu; việc sinh ảnh không thay kiểm thử upload. Với DB cũ, **không import lại seed**: ảnh PH/TB/MUON/TRA giữ nguyên basename nên chỉ cần cập nhật bản sao fixture local. Avatar GV mới chỉ có trong seed nhập mới; muốn đổi avatar trên DB cũ thực hiện có kiểm soát sau này, không tự sửa dữ liệu người dùng.
 
 Sau khi import SQL, từ gốc repo chạy PowerShell để sao chép vào các thư mục local bị Git ignore. Lệnh **không ghi đè** tệp đang có:
 
@@ -20,6 +20,12 @@ foreach ($group in @('avatar', 'device', 'borrow')) {
         }
     }
 }
+```
+
+Để cập nhật ảnh seed cũ thành ảnh có nhãn (chỉ ghi đè basename `seed-*.png` thuộc bộ fixture, không đổi DB hoặc upload thật), chạy từ gốc repo:
+
+```powershell
+./database/fixtures/install.ps1
 ```
 
 DB chỉ lưu tên tệp; URL được ghép với backend base + `/web/avatar/`, `/web/device/`, `/web/borrow/`. Không lưu đường dẫn tuyệt đối/URL vào DB và không nhận tên fixture như quyền truy cập tệp bất kỳ.

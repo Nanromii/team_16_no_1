@@ -1,5 +1,7 @@
 # T2-C01 — Bằng chứng API client Vue
 
+> **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
+
 C — Vũ Quang Nam (`Nanromii`), reviewer A (`tuan-hoang-le`). [Issue #10](https://github.com/Nanromii/team_16_no_1/issues/10) đã đóng; [PR #15](https://github.com/Nanromii/team_16_no_1/pull/15) đã merge vào `main` ngày **15/12/2026 (UTC+7)** tại `164687b`.
 
 ## Gate và phạm vi

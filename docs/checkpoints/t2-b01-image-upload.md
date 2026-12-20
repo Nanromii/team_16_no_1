@@ -1,5 +1,7 @@
 # T2-B01 — Bằng chứng helper upload ảnh
 
+> **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
+
 B — Vũ Thu Hằng (`Snowyn-856`), reviewer C (`Nanromii`). [Issue #7](https://github.com/Nanromii/team_16_no_1/issues/7) đã đóng; [PR #17](https://github.com/Nanromii/team_16_no_1/pull/17) đã merge vào `main` ngày **17/12/2026 (UTC+7)** tại `36d264f`.
 
 ## Kết quả kiểm thử và review

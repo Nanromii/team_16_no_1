@@ -167,15 +167,16 @@ try {
   } else {
     delayCreate = true
     await page.getByRole('button', { name: 'Đăng ký', exact: true }).evaluate(el => { el.click(); el.click() })
-    await page.waitForFunction(() => [...document.querySelectorAll('button')].find(el => el.textContent === 'Đăng ký')?.disabled)
+    await page.waitForFunction(() => [...document.querySelectorAll('dialog button')].some(el => el.textContent.includes('Đang đăng ký') && el.disabled))
     check(createRequests === 1, 'Synchronous double-click creates only once')
     releaseCreate()
     delayCreate = false
     check(lastCreate.includes(roomName) && lastCreate.includes('room.png'), 'Create sends retained File and confirmed snapshot')
   }
   await page.getByRole('heading', { name: '3. Hoàn tất', exact: true }).waitFor()
-  check(await page.getByText('Bạn đã đăng ký thành công phòng học.', { exact: true }).isVisible(), 'Success message matches specification')
+  check(await page.getByRole('dialog').getByText('Bạn đã đăng ký thành công phòng học.', { exact: true }).isVisible(), 'Success dialog matches specification')
   await screenshot(real ? '02-real-complete.png' : '02-mock-complete.png')
+  await page.getByRole('dialog').getByRole('button', { name: 'Đóng', exact: true }).click()
   await page.getByRole('link', { name: 'Trở về trang chủ', exact: true }).click()
   await page.getByRole('heading', { name: 'Trang chủ quản trị', exact: true }).waitFor()
   await go('#/classrooms/create')
@@ -211,8 +212,9 @@ try {
     check(json.code === 201 && json.data.name === namespace + 'two', 'Second registration works without reload')
     await page.getByRole('heading', { name: '3. Hoàn tất', exact: true }).waitFor()
     await go('#/classrooms')
-    await page.getByRole('heading', { name: 'Quản lý phòng học', exact: true }).waitFor()
-    check(await page.getByText(namespace + 'two', { exact: true }).isVisible(), 'No2 list sees newly created room from DB')
+    await page.getByRole('heading', { name: /Phòng học.*Tìm kiếm/ }).waitFor()
+    await page.getByRole('cell', { name: namespace + 'two', exact: true }).waitFor()
+    check(true, 'No2 list sees newly created room from DB')
     await go('#/device-types')
     await page.getByRole('heading', { name: /Loại thiết bị.*Tìm kiếm/ }).waitFor()
     await page.locator('tbody tr').first().waitFor()

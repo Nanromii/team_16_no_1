@@ -135,6 +135,19 @@ test('GET cũ hoàn tất trước không tắt loading của GET mới', async 
 
 const room = { id: 1, name: 'Phòng 1', building: 'A5' }
 
+test('async modal confirmation cannot delete after route disposal', async () => {
+  const pending = deferred()
+  let deletes = 0
+  const state = createClassroomState({ confirm: () => pending.promise, api: {
+    delete: () => { deletes++; return { data: null } },
+  } })
+  const removing = state.remove(room)
+  state.dispose()
+  pending.resolve(true)
+  await removing
+  assert.equal(deletes, 0)
+})
+
 test('Cancel không gửi DELETE; 409 giữ nguyên phòng', async () => {
   let confirmed = false
   let calls = 0

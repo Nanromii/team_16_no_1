@@ -1,10 +1,10 @@
-# Rà soát T2 và điều kiện mở nghiệm thu cuối · 20/12/2026
+# Rà soát tiên quyết T2 — hồ sơ kiểm thử lịch sử, T2 đã hoàn thành
 
 ## 1. Mốc và kết luận
 
 - Đã **fetch + pull --ff-only main** trước audit; bản nghiệp vụ `main` tại [`c7f3d7f`](https://github.com/Nanromii/team_16_no_1/commit/c7f3d7f6ade9d966508b04ecff62087c739ed495), sau PR #28/#29. Không sửa trực tiếp main, không tạo nhánh `test/t2-integration` trong audit.
-- **9/9 Issue cá nhân T2 (#4–#12) đã tested/merged/Closed**. **9/10 Issue Completed**, ALL01 #13 là công việc thứ mười và **Ready** khi đồng bộ các ô còn sót; không phải GitHub #10 (client đã hoàn thành).
-- Gate = checklist triển khai/kiểm thử + bằng chứng test + PR merged main + Issue Closed. Không biến CI hoặc tỷ lệ số Issue thành nghiệm thu/khối lượng. Không đóng #13 hoặc tuyên bố đã nộp T2.
+- **Hiện hành: T2 hoàn thành nghiệm thu A/B/C**, chốt tại [PR #31](https://github.com/Nanromii/team_16_no_1/pull/31) và [biên bản ALL01](<t2-integration.md>). Ma trận dưới đây ghi chín tiên quyết cá nhân trước đợt tích hợp; không phải việc còn thiếu.
+- Gate tiên quyết đã được đáp ứng; kết quả test lịch sử dưới đây được giữ nguyên số liệu/thời điểm. Chủ repo đã xác nhận máy và nghiệm thu A/B/C, giảng viên chấm GitHub trực tiếp.
 - [CI main `c7f3d7f`](https://github.com/Nanromii/team_16_no_1/actions/runs/50587146308) **2/2 SUCCESS**. Chín merge commit đều là ancestor của main; required CI ở HEAD từng PR đều xanh. Không sửa CI/branch protection/dependency graph.
 
 Nguồn: [phân công BB/NC](<../requirements/assigne_list.md>), [đặc tả No1](<../requirements/No1_muon_tra_thiet_bi.md>), [gate/checklist chính](<../../PROGRESS.md>), API và từng checkpoint bên dưới. Đây là **audit tiên quyết** theo yêu cầu chủ repo trước ALL01, không phải thay xác nhận ba máy hoặc gửi bài.
@@ -29,7 +29,7 @@ Số ô là mục **11/12/13** của Issue, không gồm dependency và không p
 
 - GraphQL kiểm tra PR #15/#16/#17/#19/#20/#22/#26/#28/#29: **không có review thread unresolved**. #17 có 5, #22 có 6, #28 có 5 thread, đều resolved.
 - #29 có review B dạng **issue comment**, không phải approval: [góp ý](https://github.com/Nanromii/team_16_no_1/pull/29#issuecomment-7871487646) đã được xử lý ở `652c5d4` và [phản hồi kèm test/CI](https://github.com/Nanromii/team_16_no_1/pull/29#issuecomment-7881274205). Không sửa checklist trong comment thuộc reviewer, không tự nhận B đã approve lại.
-- #16/#26 không có GitHub review công khai của B; checklist hoàn tất do chủ repo xác nhận được giữ đúng nguồn, **không đổi thành approval công khai**. ALL01 vẫn có nhiệm vụ tổng hợp review chéo A/B/C.
+- #16/#26 không có GitHub review công khai của B; checklist hoàn tất do chủ repo xác nhận được giữ đúng nguồn, **không đổi thành approval công khai**. ALL01 đã tổng hợp nghiệm thu/review A/B/C theo xác nhận chủ repo; không tạo approval công khai mới.
 - #6 còn 6 ô mục 13, #9 còn 1 ô merge, #13 thiếu ô dependency #5/#6 khi bắt đầu audit. Đối chiếu merge/Closed/test để sửa; ô cuối #6 về tiến độ được dẫn bằng PR audit này, không tự nhận tài liệu mới đã merge main.
 
 ## 3. Source đã có / chưa có
@@ -69,20 +69,20 @@ Góp ý không chặn merge PR #20 về refresh CSRF/focus được xử lý nh�
 
 - [x] README bỏ audit/kiểm thử/bộ nền khỏi bảng tài liệu chính; có quy tắc không thêm hồ sơ phụ vào bảng ở các giai đoạn sau. Tài liệu phụ vẫn được truy cập qua [PROGRESS](<../../PROGRESS.md>)/[bàn giao](<../team-handoff.md>), không xóa bằng chứng.
 - [x] Sửa mô tả lỗi thời “chưa có login/Header/POST No3” ở README, contract, môi trường, bàn giao, tiến độ; cập nhật A03/B03 Completed và link component No3; link RoleHome bị xóa trỏ snapshot A02 lịch sử.
-- [x] Tích A-BB-01, A-CH-01, B-BB-02 và tách B-CH-01 T2 đã làm khỏi T4 chưa làm. Tách **chuẩn bị mã/SQL** đã xong khỏi **nộp** chưa có bằng chứng; không tích các ô đa giai đoạn chỉ vì T2 xong.
+- [x] Tích A-BB-01, A-CH-01, B-BB-02 và tách B-CH-01 T2 đã làm khỏi T4 chưa làm. Trong audit cũ đã tách chuẩn bị mã/SQL khỏi bước gửi bài; chủ repo sau đó xác nhận giảng viên chấm GitHub trực tiếp nên các mục truy cập chấm đã hoàn tất, không yêu cầu bằng chứng gửi riêng. Checklist đa giai đoạn đã tách T2 khỏi T4/T5.
 - [x] Giữ nguyên đặc tả/phân công gốc; snapshot test cũ ghi rõ lịch sử, không viết lại số test/nguồn review thành kết quả mới.
 - [x] Kiểm tra toàn bộ **25 tài liệu Markdown / 369 link local**: không link tệp hỏng; diff không whitespace error. PHP lint **16/16** và build/test frontend chạy lại đạt sau follow-up C02.
-CI commit audit và thay đổi checklist GitHub #6/#9/#13 được theo dõi tại PR audit/comment đối chiếu; không dùng CI main cũ để khẳng định commit mới. Các ô công việc ALL01 cần xác nhận cả nhóm vẫn để mở.
+CI/checklist của đợt audit nằm tại PR #30. Hồ sơ nghiệm thu cuối đã chốt tại [ALL01](<t2-integration.md>), không còn ô công việc T2 chờ xác nhận.
 
 ## 6. Bàn giao sang ALL01 — cập nhật theo chủ repo ngày 20/12
 
-Kết quả test và trạng thái Ready ở các mục trên là **snapshot trước ALL01**, không sửa thành kết quả demo mới. Trạng thái hiện hành ở [hồ sơ tích hợp](<t2-integration.md>) và [PROGRESS](<../../PROGRESS.md>).
+Kết quả test trên là **snapshot trước ALL01**, không sửa số liệu thành lần kiểm thử mới. Trạng thái hiện hành **T2 hoàn thành** ở [hồ sơ tích hợp](<t2-integration.md>) và [PROGRESS](<../../PROGRESS.md>).
 
 - [x] **CH-02/CH-03/T2-01:** theo xác nhận/quy ước chủ repo, issue cá nhân hoàn tất được tính đã chạy trên máy người phụ trách; tích A/B/C, không yêu cầu ảnh/log riêng. Không tuyên bố công cụ vừa kiểm tra trực tiếp ba máy.
-- [x] **Hồ sơ trên GitHub:** repo public, mã nguồn/SQL/docs nền đã có trên main; giảng viên tự truy cập chấm, **không cần gửi bài riêng hoặc bằng chứng đã gửi**. Nội dung PR ALL01 mới chờ merge.
-- [ ] **T2-02/ALL01:** người dùng thực nghiệm demo theo kịch bản, tổng hợp lỗi/regression và review; cập nhật docs/checklist theo kết quả. Test audit không thay kết quả demo này.
-- [ ] **ALL01 Completed:** sau nghiệm thu, PR tích hợp merged, smoke main cuối và #13 Closed. Hiện **In Progress** trên `test/t2-integration`, không triển khai T4/T5/NC.
+- [x] **Hồ sơ trên GitHub:** repo public, mã nguồn/SQL/docs nền đã có trên main; giảng viên tự truy cập chấm, **không cần gửi bài riêng hoặc bằng chứng đã gửi**. Hồ sơ ALL01 được chốt qua PR #31.
+- [x] **T2-02/ALL01:** chủ repo thực hiện 64 bước demo pass, xác nhận A/B/C đã nghiệm thu; 13 góp ý UX được xử lý, hồi quy/docs/checklist đồng bộ tại PR #31.
+- [x] **ALL01 Completed:** chốt nghiệm thu, kiểm thử, hồ sơ và tích hợp tại PR #31 theo ủy quyền chủ repo; không triển khai T4/T5/NC.
 
 ## 7. Lịch sử audit
 
-Audit ngày **19/12 tại `8e5935c`** kết luận 6/9 tiên quyết, #5/#9 Ready và #6/#13 blocked; kết luận đó đúng tại thời điểm cũ, nay được thay bởi bảng ngày 20/12. Có thể xem [snapshot lịch sử](https://github.com/Nanromii/team_16_no_1/blob/8a0cefa/docs/checkpoints/t2-readiness-audit.md); không dùng trạng thái cũ làm hướng dẫn hiện tại.
+Các trạng thái tại audit ngày 19/12 đã hết hiệu lực; xem [snapshot lịch sử](https://github.com/Nanromii/team_16_no_1/blob/8a0cefa/docs/checkpoints/t2-readiness-audit.md) nếu cần đối chiếu. Hiện T2 đã hoàn thành nghiệm thu theo hồ sơ ALL01.
