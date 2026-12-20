@@ -5,7 +5,7 @@
 - [Issue #38](https://github.com/Nanromii/team_16_no_1/issues/38), C — **Nanromii**; reviewer đúng **A — tuan-hoang-le** (A → C). Không phải T2-C01 #10 API client.
 - Branch `feat/t4-c01-device-type-edit`, tạo ngày **20/12/2026 UTC+7** từ main/origin-main **`e059219fb770861e40177c2e85af5362d93d70c6`**. Working tree sạch trước switch, không reset/ghi đè checkout/worktree khác. Không có index CodeGraph, đọc source trực tiếp.
 - Kiểm trực tiếp GitHub trước bắt đầu: #13 **Closed** `2026-12-20T09:12:51Z`, checklist mục 11–13 đầy đủ, có test/demo tại [checkpoint T2](<t2-integration.md>) và PR; [PR #31](https://github.com/Nanromii/team_16_no_1/pull/31) **MERGED** lúc `09:12:50Z`, merge SHA `bde2f622611d6198efb2f64c79a83437779b7d9c` là ancestor main hiện hành; required PHP lint/Frontend build SUCCESS. Đủ **checklist + test bằng chứng + merged main + Closed**. Không tạo dependency B03/T4 mới.
-- **In Progress / đã kiểm thử trên branch**, chưa Completed. Đã chia commit Conventional Commits: backend/test PHP **`4a25da2`**, Vue/browser/unit **`6ca4300`**; source feature khớp bản đã kiểm local. Chủ repo đã cho phép commit/push/mở PR ngày20/12; chưa cho phép merge/đóng issue. Liên kết PR và kết quả CI được bổ sung sau khi xác minh GitHub, không tự nhận review A/merge/smoke main/Closed.
+- **In Progress / đã kiểm thử trên branch**, chưa Completed. Đã chia commit Conventional Commits: backend/test PHP **`4a25da2`**, Vue/browser/unit **`6ca4300`**; source feature khớp bản đã kiểm local. Chủ repo đã cho phép commit/push/mở PR ngày20/12; chưa cho phép merge/đóng issue. Đã push và mở [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) về main, có `Closes #38`, yêu cầu review A — `tuan-hoang-le`. Commit hồ sơ ban đầu `48677df`; CI chạy theo HEAD mới nhất trên PR, không dùng kết quả HEAD cũ thay thế. Chưa tự nhận review A/merge/smoke main/Closed.
 - Thời điểm kiểm: **20/12/2026 khoảng 16:50–17:23 UTC+7**. Các số T2 chỉ là lịch sử; bảng bên dưới là lần chạy mới của nhánh này.
 
 ## 2. Phạm vi và quyết định
@@ -127,7 +127,7 @@ Các lần thử đầu phát hiện lỗi **harness**: rotate login quá sớm 
 | 12 — 6 dòng | HTTP biên/quyền;No7 fixture concurrency;browser/hồi quy;runtime/lint/build;DB/API riêng/cleanup | Endpoint B03 thật để ALL01, như yêu cầu dòng concurrency |
 | 13 — dòng1–2 | No7 và hồi quy/bằng chứng/bàn giao khóa | Chờ review/tích hợp cuối |
 | 13 — dòng3 | Test expected/actual đã có | **Chưa tick**: chưa có phản hồi reviewer A thực sự |
-| 13 — dòng4 | PR body đã chuẩn bị | **Chưa tick**: chưa PR/required CI HEAD/xử lý review |
+| 13 — dòng4 | PR #43 đã mở, có Closes #38 | **Chưa tick**: chờ required CI HEAD cuối và xử lý review |
 | 13 — dòng5 | Chưa xảy ra | **Chưa tick**: merge/smoke main/Closed/Completed |
 
 **Đã cập nhật trực tiếp GitHub #38 ngày 20/12/2026:** mục11 **8/8**, mục12 **6/6**, mục13 **2/5** (tổng11–13 **16/19**); ba acceptance cuối giữ chưa tick. Giữ nguyên cấu trúc/tiêu chí, chỉ đổi trạng thái In Progress, checkbox có bằng chứng và thêm ghi chú phân biệt local/chưa push. Không sửa #41 vì #38 chưa đủ merge/Closed; không tự tạo review A.
