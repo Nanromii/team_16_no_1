@@ -2,6 +2,8 @@
 import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import api, { ApiError } from '../services/api.js'
 import { authSession } from '../services/authSession.js'
+import AppDialog from '../components/AppDialog.vue'
+const successOpen = ref(false)
 
 const buildings = ['A5', 'T3', 'T4', 'T5']
 const maxAvatarBytes = 2 * 1024 * 1024
@@ -142,6 +144,7 @@ async function submitCreate() {
     if (revision !== createRequestRevision) return
     createdClassroom.value = response.data
     step.value = 3
+    successOpen.value = true
   } catch (error) {
     if (revision === createRequestRevision) {
       applyRequestError(error)
@@ -171,6 +174,7 @@ function resetCreateDraft() {
   ++createRequestRevision
   submitting.value = false
   step.value = 1
+  successOpen.value = false
   requestError.value = ''
   createdClassroom.value = null
   form.name = ''
@@ -195,10 +199,13 @@ onBeforeUnmount(resetCreateDraft)
 </script>
 
 <template>
-  <main class="page">
+  <main class="registration">
+    <div class="page">
+    <nav class="breadcrumbs" aria-label="Đường dẫn"><a href="#/admin">Trang chủ</a><span>/</span><a href="#/classrooms">Phòng học</a><span>/</span><span>Đăng ký</span></nav>
     <h1>Đăng ký phòng học</h1>
+    <ol class="steps" aria-label="Các bước đăng ký"><li v-for="(label, index) in ['Nhập thông tin', 'Xác nhận thông tin', 'Hoàn tất']" :key="label" :aria-current="step === index + 1 ? 'step' : undefined"><span>{{ index + 1 }}</span>{{ label }}</li></ol>
 
-    <section v-if="step === 1" aria-labelledby="input-title">
+    <section v-show="step === 1" aria-labelledby="input-title">
       <h2 id="input-title">1. Nhập thông tin</h2>
       <form novalidate @submit.prevent="submitValidate">
         <label for="name">Tên phòng học</label>
@@ -240,7 +247,8 @@ onBeforeUnmount(resetCreateDraft)
       </form>
     </section>
 
-    <section v-else-if="step === 2" aria-labelledby="confirm-title">
+    <AppDialog v-if="step === 2" title="Xác nhận đăng ký phòng học" :busy="submitting" @close="step = 1">
+    <section aria-labelledby="confirm-title">
       <h2 id="confirm-title">2. Xác nhận thông tin</h2>
       <dl>
         <dt>Tên phòng học</dt>
@@ -255,22 +263,41 @@ onBeforeUnmount(resetCreateDraft)
         </dd>
       </dl>
       <p v-if="requestError" class="error">{{ requestError }}</p>
-      <button type="button" :disabled="submitting" @click="step = 1">Sửa lại</button>
-      <button type="button" :disabled="submitting" @click="submitCreate">Đăng ký</button>
     </section>
+      <template #actions><button autofocus type="button" :disabled="submitting" @click="step = 1">Sửa lại</button><button type="button" class="primary" :disabled="submitting" @click="submitCreate">{{ submitting ? 'Đang đăng ký...' : 'Đăng ký' }}</button></template>
+    </AppDialog>
 
-    <section v-else aria-labelledby="complete-title">
+    <section v-if="step === 3" aria-labelledby="complete-title">
       <h2 id="complete-title">3. Hoàn tất</h2>
       <p>Bạn đã đăng ký thành công phòng học.</p>
       <p v-if="createdClassroom">
         {{ createdClassroom.name }} — {{ createdClassroom.building }}
       </p>
-      <a href="#/admin">Trở về trang chủ</a>
+      <div class="actions"><a class="ui-button primary" href="#/classrooms">Xem danh sách phòng học</a><a class="ui-button" href="#/admin">Trở về trang chủ</a></div>
     </section>
+    </div>
+    <AppDialog v-if="successOpen" title="Đăng ký phòng học thành công" kind="success" @close="successOpen = false">
+      <p role="status">Bạn đã đăng ký thành công phòng học.</p><p><strong>{{ createdClassroom?.name }}</strong> — {{ createdClassroom?.building }}</p>
+      <template #actions><button type="button" @click="successOpen = false">Đóng</button><a autofocus class="primary" href="#/classrooms">Xem danh sách phòng học</a></template>
+    </AppDialog>
   </main>
 </template>
 
 <style scoped>
+.registration { padding: clamp(20px, 4vw, 42px) 16px; color: #17324d; }
+.breadcrumbs { display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; color: #62758c; margin-bottom: 20px; }
+.breadcrumbs a { color: #1a609f; }
+h1 { color: #164e83; font-size: clamp(24px, 3vw, 30px); }
+h2 { font-size: 20px; color: #214d78; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; margin: 24px 0 0; list-style: none; border: 1px solid #d8e3ef; border-radius: 12px 12px 0 0; background: white; }
+.steps li { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 18px 8px; color: #62758c; font-size: 13px; font-weight: 600; }
+.steps li span { border-radius: 50%; width: 26px; line-height: 26px; text-align: center; background: #edf3f9; }
+.steps li[aria-current] { color: #1a609f; box-shadow: inset 0 -3px #1a609f; }
+.steps li[aria-current] span { background: #1a609f; color: white; }
+.page > section { padding: clamp(18px, 4vw, 32px); border: 1px solid #d8e3ef; border-top: 0; border-radius: 0 0 12px 12px; background: white; }
+form input, form select, form textarea { width: 100%; padding: 10px 12px; border: 1px solid #b9cde1; border-radius: 7px; color: #17324d; background: white; }
+form button { background: #1a609f; color: white; border: 0; border-radius: 8px; font-weight: 600; min-height: 44px; cursor: pointer; justify-self: end; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .page {
   max-width: 680px;
   margin: 2rem auto;

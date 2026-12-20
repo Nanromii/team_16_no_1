@@ -2,167 +2,60 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import api from '../services/api.js'
 import { createClassroomState } from '../composables/classroomState.js'
+import { useConfirmDialog } from '../composables/confirmDialog.js'
+import AppDialog from '../components/AppDialog.vue'
+import AppPagination from '../components/AppPagination.vue'
+import ClassroomAvatar from '../components/ClassroomAvatar.vue'
 
 const buildings = ['A5', 'T3', 'T4', 'T5']
+const { message, confirm, finish } = useConfirmDialog()
 const {
-  draftFilters: filters,
-  items,
-  loading,
-  error,
-  cleanupPending,
-  permissionDenied,
-  deletingId,
-  page,
-  perPageDraft,
-  pagination,
-  paginationOffset,
-  load,
-  search,
-  changePerPage,
-  goToPage,
-  remove,
-  dispose,
-} = createClassroomState({ api, confirm: window.confirm.bind(window) })
-
+  draftFilters: filters, items, loading, error, cleanupPending, permissionDenied,
+  deletingId, page, perPageDraft, pagination, paginationOffset,
+  load, search, changePerPage, goToPage, remove, dispose,
+} = createClassroomState({ api, confirm })
 const busy = computed(() => loading.value || deletingId.value !== null)
 onMounted(() => load())
 onUnmounted(dispose)
 </script>
 
 <template>
-  <main class="page">
-    <h1>Quản lý phòng học</h1>
-
-    <form class="filters" @submit.prevent="search">
-      <label>
-        Tòa nhà
-        <select id="building" v-model="filters.building" :disabled="permissionDenied">
-          <option value="">Tất cả</option>
-          <option v-for="building in buildings" :key="building" :value="building">
-            {{ building }}
-          </option>
-        </select>
-      </label>
-      <label>
-        Từ khóa
-        <input id="keyword" v-model="filters.keyword" type="text" maxlength="100"
-          :disabled="permissionDenied" />
-      </label>
-      <button type="submit" :disabled="busy || permissionDenied">Tìm kiếm</button>
-    </form>
-
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <p v-if="cleanupPending" class="notice">
-      Phòng đã xóa; avatar đang chờ dọn. Không cần thử xóa lại.
-    </p>
-    <p v-if="loading">Đang tải...</p>
-    <p v-else-if="!permissionDenied && (items.length || !error)">Số phòng học tìm thấy: {{ pagination.total }}</p>
-
-    <div class="per-page">
-      <label for="per-page">Số dòng mỗi trang</label>
-      <select id="per-page" v-model.number="perPageDraft" @change="changePerPage"
-        :disabled="busy || permissionDenied">
-        <option :value="10">10</option>
-        <option :value="20">20</option>
-      </select>
-    </div>
-
-    <div v-if="!permissionDenied" class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>STT</th>
-            <th>Tên phòng học</th>
-            <th>Tòa nhà</th>
-            <th>Mô tả chi tiết</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(classroom, index) in items" :key="classroom.id">
-            <td>{{ paginationOffset + index + 1 }}</td>
-            <td>{{ classroom.name }}</td>
-            <td>{{ classroom.building }}</td>
-            <td>{{ classroom.description }}</td>
-            <td>
-              <button type="button" disabled title="Chức năng sửa chưa triển khai">Sửa</button>
-              <button type="button" :disabled="busy"
-                @click="remove(classroom)">
-                Xóa
-              </button>
-            </td>
-          </tr>
-          <tr v-if="!loading && !error && items.length === 0">
-            <td colspan="5">Không có phòng học phù hợp.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <nav v-if="!permissionDenied && pagination.total_pages > 1" aria-label="Phân trang">
-      <button type="button" :disabled="page <= 1 || busy" @click="goToPage(page - 1)">
-        Trang trước
-      </button>
-      <span>Trang {{ page }} / {{ pagination.total_pages }}</span>
-      <button type="button" :disabled="page >= pagination.total_pages || busy" @click="goToPage(page + 1)">
-        Trang sau
-      </button>
-    </nav>
+  <main class="catalog-page">
+    <section class="catalog-panel">
+      <header class="catalog-heading">
+        <div><p class="eyebrow">QUẢN TRỊ DANH MỤC</p><h1>Phòng học <span>› Tìm kiếm</span></h1></div>
+        <a v-if="!permissionDenied" class="ui-button primary" href="#/classrooms/create">+ Thêm phòng học</a>
+      </header>
+      <form class="catalog-filters" role="search" @submit.prevent="search">
+        <label for="building">Tòa nhà<select id="building" v-model="filters.building" :disabled="permissionDenied"><option value="">Tất cả</option><option v-for="building in buildings" :key="building" :value="building">{{ building }}</option></select></label>
+        <label class="grow" for="keyword">Từ khóa<input id="keyword" v-model="filters.keyword" type="search" maxlength="100" placeholder="Tên phòng hoặc mô tả" :disabled="permissionDenied"></label>
+        <button class="ui-button primary" type="submit" :disabled="busy || permissionDenied">Tìm kiếm</button>
+      </form>
+      <p v-if="error" role="alert" class="ui-alert">{{ error }}</p>
+      <p v-if="cleanupPending" class="ui-notice">Phòng đã xóa; avatar đang chờ dọn. Không cần thử xóa lại.</p>
+      <div class="catalog-summary">
+        <p role="status">{{ loading ? 'Đang tải...' : `Số phòng học tìm thấy: ${pagination.total}` }}</p>
+        <label for="per-page">Số dòng mỗi trang<select id="per-page" v-model.number="perPageDraft" :disabled="busy || permissionDenied" @change="changePerPage"><option :value="10">10</option><option :value="20">20</option></select></label>
+      </div>
+      <div v-if="!permissionDenied" class="catalog-table-wrap">
+        <table class="catalog-table" aria-label="Danh sách phòng học">
+          <thead><tr><th>STT</th><th>Ảnh</th><th>Tên phòng học</th><th>Tòa nhà</th><th>Mô tả chi tiết</th><th>Thao tác</th></tr></thead>
+          <tbody>
+            <tr v-for="(classroom, index) in items" :key="classroom.id" :data-id="classroom.id">
+              <td>{{ paginationOffset + index + 1 }}</td>
+              <td><ClassroomAvatar :filename="classroom.avatar" :name="classroom.name" /></td>
+              <td><strong>{{ classroom.name }}</strong></td><td><span class="building-badge">{{ classroom.building }}</span></td><td class="description">{{ classroom.description }}</td>
+              <td><div class="row-actions"><button class="ui-button" type="button" disabled title="Chức năng sửa thuộc T4">Sửa</button><button class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(classroom)">Xóa</button></div></td>
+            </tr>
+            <tr v-if="!loading && !error && items.length === 0"><td colspan="6" class="empty">Không có phòng học phù hợp.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <AppPagination v-if="!permissionDenied && pagination.total_pages > 1" :page="page" :total-pages="pagination.total_pages" :disabled="busy" label="Phân trang phòng học" @change="goToPage" />
+    </section>
+    <AppDialog v-if="message" title="Xóa phòng học?" kind="danger" @close="finish(false)">
+      <p>{{ message }}</p><p class="dialog-hint">Thao tác này không thể hoàn tác. Phòng có lịch sử mượn sẽ được bảo vệ.</p>
+      <template #actions><button autofocus type="button" @click="finish(false)">Hủy</button><button type="button" class="danger" @click="finish(true)">Xóa phòng học</button></template>
+    </AppDialog>
   </main>
 </template>
-
-<style scoped>
-.page {
-  max-width: 960px;
-  margin: 2rem auto;
-  padding: 0 1rem;
-  font-family: Arial, sans-serif;
-}
-
-.filters,
-.per-page,
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .75rem;
-  margin: 1rem 0;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  min-width: 38rem;
-  overflow-wrap: anywhere;
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td:first-child,
-td:last-child {
-  white-space: nowrap;
-}
-
-th,
-td {
-  border: 1px solid #ccc;
-  padding: .55rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-button {
-  padding: .45rem .75rem;
-}
-
-.error {
-  color: #b00020;
-}
-
-.notice {
-  color: #8a5a00;
-}
-</style>

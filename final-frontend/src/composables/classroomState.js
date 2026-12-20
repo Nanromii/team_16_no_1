@@ -98,10 +98,10 @@ export function createClassroomState({ api, confirm }) {
 
   async function remove(classroom) {
     if (!canLoad() || loading.value) return
-    const confirmed = confirm(
+    const confirmed = await confirm(
       `Bạn có chắc chắn muốn xóa phòng học ${classroom.name} (${classroom.building})?`
     )
-    if (!confirmed) return
+    if (!confirmed || !canLoad() || loading.value) return
 
     deletingId.value = classroom.id
     error.value = ''

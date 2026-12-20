@@ -239,7 +239,7 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 `mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
-**Đối chiếu 20/12/2026:** [báo cáo readiness T2](<checkpoints/t2-readiness-audit.md>) cập nhật source `main` tại `c7f3d7f`, chín Issue cá nhân đã tested/merged/Closed và ALL01 #13 đủ 9/9 tiên quyết. Ready không phải nghiệm thu/nộp toàn T2. Với request upload vượt `post_max_size`, cần SAPI đã kiểm chứng trả JSON 413 (Apache + PHP 8.6 CGI); PHP built-in trả HTML trước controller ở ca này, xem [môi trường](<development-setup.md>).
+**Chốt 20/12/2026:** T2 đã hoàn thành nghiệm thu A/B/C và đợt UI/UX cuối tại [ALL01 / PR #31](<checkpoints/t2-integration.md>); [audit](<checkpoints/t2-readiness-audit.md>) giữ số liệu tiên quyết lịch sử. API/hợp đồng không đổi vì đợt UX. Upload vượt `post_max_size` được kiểm JSON 413 qua Apache + PHP 8.6 CGI; built-in có thể trả HTML trước controller, xem [môi trường](<development-setup.md>).
 
 Mục 1–8 là hợp đồng cho cả T2/T4/T5; chỉ mục 9 này xác nhận endpoint hiện đã triển khai.
 

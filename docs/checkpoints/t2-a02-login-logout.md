@@ -1,5 +1,7 @@
 # T2-A02 — Bằng chứng Đăng nhập và Đăng xuất
 
+> **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
+
 [Issue #5](https://github.com/Nanromii/team_16_no_1/issues/5) · A — Hoàng Lê Tuấn (`tuan-hoang-le`) · reviewer được phân công B — Vũ Thu Hằng (`Snowyn-856`). **Completed**: [PR #26](https://github.com/Nanromii/team_16_no_1/pull/26) trên nhánh `feat/t2-a02-login-logout` (xuất phát từ `main` tại `5d0b355` sau khi [PR #21](https://github.com/Nanromii/team_16_no_1/pull/21) xác nhận đủ bốn điều kiện của [T2-A01 #4](t2-a01-auth-session.md) và [T2-C01 #10](t2-c01-api-client.md)) đã được B review và merge vào `main` ngày **19/12/2026 (UTC+7)** tại `e1e7442`; Issue #5 đã **Closed**.
 
 ## Phạm vi triển khai và bàn giao cho A03

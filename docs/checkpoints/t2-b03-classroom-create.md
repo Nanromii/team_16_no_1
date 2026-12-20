@@ -1,5 +1,7 @@
 # T2-B03 — No3: đăng ký phòng học
 
+> **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
+
 B — Vũ Thu Hằng (`Snowyn-856`); review chéo — C — Vũ Quang Nam (`Nanromii`).
 [Issue #9](https://github.com/Nanromii/team_16_no_1/issues/9) ·
 [PR #28](https://github.com/Nanromii/team_16_no_1/pull/28) · nhánh
@@ -139,4 +141,4 @@ cả nhóm trên nhánh chung, không thêm A02 thành gate B03.
 - [x] PR #28 merge `615ccc3`, Issue #9 Closed; bổ sung ô merge còn sót của checklist nghiệm thu theo bằng chứng GitHub.
 - [x] Chạy lại trên `main c7f3d7f`: **414 assertion HTTP/DB đạt** qua Apache riêng + PHP 8.6 CGI (gồm JSON 413), No2 52/52 và Chrome **18 mock + 18 real** đạt. DB/ảnh thử riêng, không chỉnh nghiệp vụ để né SAPI built-in.
 
-Gate ALL01 chỉ mở sau khi đủ **tất cả chín** Issue; kết luận hiện tại ở [audit T2](<t2-readiness-audit.md>), không phải nghiệm thu/nộp ALL01.
+Gate ALL01 chỉ mở sau khi đủ **tất cả chín** Issue; kết luận hiện tại ở [audit T2](<t2-readiness-audit.md>), nghiệm thu ALL01 hiện đã chốt tại [biên bản T2](<t2-integration.md>).

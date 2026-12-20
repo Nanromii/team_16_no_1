@@ -36,8 +36,8 @@ try {
   await page.evaluate(() => { location.hash = '#/device-types' })
   await waitList()
   await rotateToken() // Cookie changes, but the SPA deliberately still holds the old CSRF.
-  page.on('dialog', (dialog) => dialog.accept())
   await page.locator(`tr[data-id="${id}"]`).getByRole('button', { name: /^Xóa / }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Xóa loại thiết bị', exact: true }).click()
   await page.getByRole('alert').filter({ hasText: 'Mã xác thực phiên' }).waitFor()
   check(deletes === 1, 'stale CSRF fails once; no automatic DELETE retry')
   check(await page.locator('tbody tr').count() === 0, '403 clears stale administrative rows')
@@ -46,6 +46,7 @@ try {
   check(deletes === 1, 'explicit reload refreshes session/token without replaying write')
   const responseWait = page.waitForResponse((r) => r.request().method() === 'DELETE')
   await page.locator(`tr[data-id="${id}"]`).getByRole('button', { name: /^Xóa / }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Xóa loại thiết bị', exact: true }).click()
   check((await responseWait).status() === 200, 'newly confirmed delete succeeds with refreshed token')
   await waitList()
   check(deletes === 2, 'only two user-confirmed DELETE requests were sent')

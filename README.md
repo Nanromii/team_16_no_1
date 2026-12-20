@@ -37,7 +37,7 @@ Thông tin mượn–trả bao gồm phòng học, thời gian, ghi chú và ả
 
 **Chức năng nâng cao:** nhiều ảnh, popup mượn–trả/xem ảnh lớn, xuất CSV lịch sử, tác vụ định kỳ xóa tài khoản chưa kích hoạt và gửi email nhắc trả quá hạn. Các mục này được thực hiện sau khi phần bắt buộc đã ổn định.
 
-**Tiến độ T2 · cập nhật 20/12/2026:** cả **9/9 Issue cá nhân đã kiểm thử, merge và Closed** trên `main` tại `c7f3d7f`: Auth/Session/CSRF, login/logout, Header/Home theo vai trò, upload/API client và No2/No3/No5/No6. Công việc thứ 10 — **[T2-ALL01 #13](https://github.com/Nanromii/team_16_no_1/issues/13)** — đủ **9/9 tiên quyết để chuyển Ready**, chưa phải đã nghiệm thu hoặc nộp toàn T2. Còn xác nhận môi trường từng thành viên, nghiệm thu chung và bằng chứng gửi bài; xem [tiến độ](<PROGRESS.md>) và [bàn giao nhóm](<docs/team-handoff.md>).
+**T2 — Hoàn thành nghiệm thu · 20/12/2026:** chín Issue cá nhân và **[T2-ALL01 #13](https://github.com/Nanromii/team_16_no_1/issues/13)** đã chốt tại **[PR #31](https://github.com/Nanromii/team_16_no_1/pull/31)**: Auth/Session/CSRF, login/logout, Header/Home theo vai trò, upload/API client, No2/No3/No5/No6 và cải thiện UI/UX. Chủ repo thực hiện 64 bước demo pass, xác nhận máy/nghiệm thu cho A/B/C; hồi quy kỹ thuật và hồ sơ đã đồng bộ. Giảng viên chấm trực tiếp repo public/`main`, không cần gửi bài riêng. T4/T5/NC vẫn theo kế hoạch riêng. Xem [tiến độ](<PROGRESS.md>) và [bàn giao nhóm](<docs/team-handoff.md>).
 
 ## 3. Công nghệ và kiến trúc
 

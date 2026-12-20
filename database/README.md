@@ -72,7 +72,7 @@ Các FK từ lịch sử tới user/phòng/thiết bị đều **RESTRICT** khi 
 
 1. `id int(10)` / mặc định 1 trong bảng mô tả được hiện thực thành `INT UNSIGNED AUTO_INCREMENT` bắt đầu từ 1; không đặt tất cả id mặc định là 1. Tất cả FK cùng kiểu.
 2. Giữ tên trường của đặc tả. `updated`/`created` có default timestamp; riêng API mẫu dùng `created_at`/`updated_at`. Không yêu cầu client tự gửi trường audit.
-3. `admins.password` giữ VARCHAR(64). Đặc tả chỉ nói “cơ chế cũ” nhưng không cung cấp thuật toán; **nhóm chọn bcrypt (`PASSWORD_BCRYPT`, 60 ký tự) + `password_verify()` cho admin demo**. Đây là quyết định mới được ghi rõ, không suy đoán SHA-256/MD5 là yêu cầu gốc. Không đổi sang `PASSWORD_DEFAULT` khi cột vẫn giới hạn 64. A triển khai sau; bộ nền không có endpoint đăng nhập.
+3. `admins.password` giữ VARCHAR(64). Đặc tả chỉ nói “cơ chế cũ” nhưng không cung cấp thuật toán; **nhóm chọn bcrypt (`PASSWORD_BCRYPT`, 60 ký tự) + `password_verify()` cho admin demo**. Đây là quyết định mới được ghi rõ, không suy đoán SHA-256/MD5 là yêu cầu gốc. Không đổi sang `PASSWORD_DEFAULT` khi cột vẫn giới hạn 64. Đây là quyết định từ bộ nền; A02 hiện đã triển khai login/logout thật và T2 đã nghiệm thu.
 4. User dùng bcrypt seed tương thích `password_verify()`; khi triển khai, A dùng `password_hash()` theo đề, cột user đã đủ VARCHAR(255). Không lưu mật khẩu gốc vào cột DB.
 5. Token kích hoạt dùng chuỗi 64 hex cho user chưa kích hoạt, rỗng sau kích hoạt theo đề; **không UNIQUE token** vì nhiều user đã kích hoạt cùng chuỗi rỗng. Có index `(activation_token, status)`.
 6. Unique email/tên loại theo `utf8mb4_unicode_ci` (không phân biệt hoa/thường, collation có thể coi một số dấu là tương đương). API chuẩn hóa email/trim và kiểm tra cùng quy tắc DB; không thêm các luật unique ngoài đề.
@@ -101,6 +101,7 @@ CHECK/FK không làm thay tất cả nghiệp vụ:
 | Thiết bị / ảnh | 24 / 24; 23 khả dụng, 1 hỏng (id 24); đủ hơn 20 thiết bị user nhìn thấy |
 | Lượt mượn | 21: id 1 đang mượn chưa quá hạn; id 2 đang mượn quá hạn; 19 đã trả |
 | Ảnh mượn–trả | 40: 21 ảnh mượn + 19 ảnh trả; ảnh riêng từng bản ghi |
+| Bộ ảnh fixture hiện tại | 105 PNG 320×240 có icon/nhãn: 21 PH, 20 GV, 24 TB và 40 MUON/TRA; User01 giữ avatar rỗng cho fallback, User02–21 dùng GV tương ứng trong seed mới |
 | Announcement | 12 để thử phân trang mặc định 5 của API mẫu |
 
 Mật khẩu giả công khai dành riêng seed: **admin `AdminDemo123`**, **user `UserDemo123`**. Email đăng nhập user: `user01@example.invalid` … `user21@example.invalid`. Hash được tạo bằng PHP bcrypt, không phải tài khoản GitHub/thành viên hoặc bí mật thật.
@@ -109,7 +110,7 @@ Seed chụp `@seed_now = NOW()` một lần ở UTC+7; thời gian tương đố
 
 ## 7. Kiểm tra ràng buộc bằng PHP CLI
 
-[check.php](<check.php>) chỉ chạy CLI, từ chối HTTP; yêu cầu DSN local rõ ràng và bộ seed chưa bị thay đổi. Không có test framework/phụ thuộc mới. Script kiểm tra số lượng/hash/ảnh, thử UNIQUE/FK/CHECK và một lượt đang mở, rồi rollback toàn bộ dữ liệu thử.
+[check.php](<check.php>) chỉ chạy CLI, từ chối HTTP; yêu cầu DSN local rõ ràng và bộ seed chưa bị thay đổi. Không có test framework/phụ thuộc mới. Script kiểm tra số lượng/hash/ảnh, thử UNIQUE/FK/CHECK và một lượt đang mở, rồi rollback toàn bộ dữ liệu thử. Seed mới có **142 kiểm tra** (thêm 20 avatar GV so với 122 kiểm tra lịch sử). Cài/cập nhật ảnh local bằng [install.ps1](<fixtures/install.ps1>), không import lại seed lên DB cũ.
 
 ```powershell
 $env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4'

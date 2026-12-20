@@ -1,5 +1,7 @@
 # T2-C02 · No5 — Tìm kiếm và quản lý danh sách loại thiết bị
 
+> **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
+
 [Issue #11](https://github.com/Nanromii/team_16_no_1/issues/11) · C: Vũ Quang Nam · reviewer A: Hoàng Lê Tuấn. **Completed** (checklist 29/29, đã tested/merged/Closed): [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) đã merge ngày 18/12/2026 sau review A; kết quả tự kiểm thử 17/12 được giữ bên dưới. Ngày 19/12 đã ghép/hồi quy C02+C03 trong [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19), đã merge `74ff41a` và đồng bộ checklist sau required CI xanh 2/2. Xuất phát từ `main` tại `20d1d11` sau khi đối chiếu bốn điều kiện của [A01](t2-a01-auth-session.md) và [C01](t2-c01-api-client.md).
 
 ## Đường chạy và bàn giao
@@ -17,7 +19,7 @@ const options = data.items.map(t => ({ value: t.id, label: `${t.code} – ${t.na
 Dùng ID dạng số làm giá trị; xử lý 403 theo phiên thay vì coi là danh sách trống. Đã thử dựng `select` trên Chrome bằng phản hồi thật, chưa làm màn T4 của B.
 
 - **C03 (#12), kế hoạch ban đầu đã thực hiện ngày 19/12:** đã đối chiếu [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19). Khi cập nhật theo `main`, ghép theo phương thức, không lấy nguyên một phiên bản của hai file PHP dùng chung. Giữ `search/find/options/delete` và `index/show/destroy` của C02; ghép `duplicateFields/create` và `store` cùng dispatch POST `step=validate/create` của C03, giữ một lần khởi tạo A01. Chỉ cấm `id` ở POST, không chặn chi tiết và xóa. Giữ unique mã/tên và `max_hours` 1–168. Ghép hai hash `#/device-types` và `#/device-types/create` trong [App](../../final-frontend/src/App.vue); chạy lại cả No5 và No6. Riêng C02 không có POST, nút Thêm chỉ là liên kết, Sửa chưa bật (T4).
-- **A/ALL01 — cập nhật 20/12:** A02/A03 đã merge, No5 chạy dưới Header/guard với login thật Admin/User. Audit có 39 browser shell và [6 regression CSRF](<../../final-frontend/tests/device-type-session.browser.mjs>): 403 không phát lại DELETE; nút tải lại xác minh session/token trước GET, người dùng xác nhận thao tác xóa mới. Follow-up thuộc PR audit, không coi đã ở main trước khi PR đó merge. Gate ALL01 hiện đủ 9/9, xem [audit](<t2-readiness-audit.md>).
+- **A/ALL01 — cập nhật 20/12:** A02/A03 đã merge, No5 chạy dưới Header/guard với login thật Admin/User. Audit có 39 browser shell và [6 regression CSRF](<../../final-frontend/tests/device-type-session.browser.mjs>): 403 không phát lại DELETE; nút tải lại xác minh session/token trước GET, người dùng xác nhận thao tác xóa mới. Follow-up đã vào main qua PR #30; ALL01 hoàn tất nghiệm thu và UX cuối qua PR #31, xem [biên bản](<t2-integration.md>). Modal xóa thay confirm mặc định; sau 200/404/409 tự tải lại GET cùng bộ lọc, lỗi quyền/mạng vẫn khôi phục thủ công và không retry DELETE.
 
 ## Chạy lại trên DB riêng
 

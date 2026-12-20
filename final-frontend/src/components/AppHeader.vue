@@ -304,6 +304,7 @@ onUnmounted(() => {
     height: 32px;
     object-fit: cover;
     display: block;
+    flex-shrink: 0;
 }
 
 .account-trigger {
