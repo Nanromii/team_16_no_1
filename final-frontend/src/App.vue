@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import api, { ApiError } from './services/api.js'
 import {
   authSession,
@@ -124,6 +124,7 @@ function buildFormData(stepName, draft) {
 }
 
 async function submitValidate() {
+  if (submitting.value || step.value !== 1) return
   requestError.value = ''
   const draft = validateForm()
   if (!draft) return
@@ -147,6 +148,7 @@ async function submitValidate() {
 }
 
 async function submitCreate() {
+  if (submitting.value || step.value !== 2) return
   requestError.value = ''
   if (!avatar.value) {
     errors.avatar = 'Hãy chọn avatar.'
@@ -201,10 +203,19 @@ function resetCreateDraft() {
   form.building = ''
   form.description = ''
   avatar.value = null
+  if (avatarInput.value) avatarInput.value.value = ''
   if (avatarPreview.value) URL.revokeObjectURL(avatarPreview.value)
   avatarPreview.value = ''
   clearErrors()
 }
+
+// A server-verified identity change invalidates drafts and pending responses even
+// when another tab changes accounts without changing this tab's route.
+watch(
+  () => `${authSession.authenticated}:${authSession.role}:${authSession.account?.id ?? ''}`,
+  resetCreateDraft,
+  { flush: 'sync' },
+)
 
 /* 
  * Navigate via URL hash without triggering duplicate hash assignments.
@@ -354,9 +365,9 @@ onBeforeUnmount(() => {
 
     <section v-if="step === 1" aria-labelledby="input-title">
       <h2 id="input-title">1. Nhập thông tin</h2>
-      <form @submit.prevent="submitValidate">
+      <form novalidate @submit.prevent="submitValidate">
         <label for="name">Tên phòng học</label>
-        <input id="name" v-model="form.name" type="text" maxlength="101" :disabled="submitting" />
+        <input id="name" v-model="form.name" type="text" :disabled="submitting" />
         <p v-if="errors.name" class="error">{{ errors.name }}</p>
 
         <label for="building">Tòa nhà</label>
@@ -373,7 +384,6 @@ onBeforeUnmount(() => {
           id="description"
           v-model="form.description"
           rows="5"
-          maxlength="1001"
           :disabled="submitting"
         ></textarea>
         <p v-if="errors.description" class="error">{{ errors.description }}</p>
@@ -420,8 +430,13 @@ onBeforeUnmount(() => {
       <p v-if="createdClassroom">
         {{ createdClassroom.name }} — {{ createdClassroom.building }}
       </p>
-      <a href="/">Trở về trang chủ</a>
+      <a href="#/admin">Trở về trang chủ</a>
     </section>
+    <nav aria-label="Điều hướng đăng ký phòng học">
+      <a href="#/admin">Về trang chủ quản trị</a>
+      <button type="button" :disabled="loggingOut" @click="handleLogout">Đăng xuất</button>
+    </nav>
+    <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
   </main>
 
   <main v-else-if="!authSession.initialized && authSession.syncError" class="status-page">

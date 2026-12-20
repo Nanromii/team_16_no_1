@@ -53,7 +53,18 @@ function request(array $session, array $fields, ?array $file = null, string $met
     ]);
 
     if ($method === 'POST') {
-        $post = $fields;
+        // CURLOPT_POSTFIELDS arrays mean repeated scalar values to cURL, not
+        // PHP bracket arrays. Encode bracket names explicitly (also for []).
+        $post = [];
+        foreach ($fields as $name => $value) {
+            if (is_array($value)) {
+                foreach ($value === [] ? [''] : $value as $index => $item) {
+                    $post[$name . '[' . $index . ']'] = $item;
+                }
+            } else {
+                $post[$name] = $value ?? '';
+            }
+        }
         if ($file !== null) {
             $post['avatar'] = new CURLFile(
                 $file['path'],
@@ -96,9 +107,10 @@ function raw_request(array $session, string $body, string $contentType,
 function result(CurlHandle $handle, int $status, ?string $field = null): mixed
 {
     $raw = curl_exec($handle);
+    check($raw !== false, 'HTTP transport: ' . curl_error($handle));
     $actual = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
-    check($status === $actual, "Expected $status, got $actual");
     $body = substr($raw, curl_getinfo($handle, CURLINFO_HEADER_SIZE));
+    check($status === $actual, "Expected $status, got $actual: " . $body);
     $json = json_decode($body, false, 512, JSON_THROW_ON_ERROR);
     check(
         $json->success === ($status < 300)
@@ -179,13 +191,14 @@ foreach (
 
 require_once "$root/app/common/upload.php";
 require_once "$root/app/common/auth.php";
+require_once "$root/app/model/classroom.php";
 $db = auth_prepare_db(open_test_pdo());
 check($db->query('SELECT @@session.time_zone')->fetchColumn() === '+07:00', 'SQL timezone');
 
 $avatarDirectory = upload_destination_path('avatar');
 $avatarBefore = avatar_entries($avatarDirectory);
 $namespace = 'B03_' . bin2hex(random_bytes(4)) . '_';
-$triggerName = 'b03_fail_insert';
+$triggerName = 'b03_fail_' . bin2hex(random_bytes(6));
 $createdIds = [];
 $createdFiles = [];
 
@@ -223,6 +236,21 @@ try {
         'description' => str_repeat('d', 1000),
     ];
 
+    $rollbackModel = new class($db) extends ClassroomModel {
+        public function find(int $id): ?array
+        {
+            throw new RuntimeException('Simulated read failure after INSERT');
+        }
+    };
+    try {
+        $rollbackModel->create($base + ['avatar' => 'seed-classroom-01.png']);
+        throw new RuntimeException('Expected post-INSERT failure');
+    } catch (RuntimeException $exception) {
+        check($exception->getMessage() === 'Simulated read failure after INSERT', 'Post-INSERT error propagated');
+    }
+    check(!$db->inTransaction() && classroom_count($db, $namespace) === 0,
+        'Post-INSERT failure rolls back the real DB transaction');
+
     $beforeCount = classroom_count($db, $namespace);
     $beforeEntries = avatar_entries($avatarDirectory);
     result(request($admin, ['step' => 'validate'] + $base, $validFile), 200);
@@ -237,9 +265,9 @@ try {
     foreach (['validate', 'create'] as $step) {
         foreach (
             [
-                'name' => ['', "\u{00A0}", "\u{3000}", str_repeat('ệ', 101), [], null],
+                'name' => ['', " \t\r\n", "\u{00A0}", "\u{2003}", "\u{3000}", "\u{FEFF}", str_repeat('ệ', 101), [], null],
                 'building' => ['', 'T6', [], null],
-                'description' => ['', "\u{00A0}", "\u{3000}", str_repeat('ệ', 1001), [], null],
+                'description' => ['', " \t\r\n", "\u{00A0}", "\u{2003}", "\u{3000}", "\u{FEFF}", str_repeat('ệ', 1001), [], null],
             ] as $field => $cases
         ) {
             foreach ($cases as $value) {
@@ -258,6 +286,20 @@ try {
     }
 
     result(request($admin, $base, $validFile), 422, 'step');
+    result(request($admin, ['step' => 'unknown'] + $base, $validFile), 422, 'step');
+    $thresholdPath = tempnam(sys_get_temp_dir(), 'b03-exact-');
+    file_put_contents($thresholdPath, $pngBytes);
+    $thresholdHandle = fopen($thresholdPath, 'ab');
+    ftruncate($thresholdHandle, 2 * 1024 * 1024);
+    fclose($thresholdHandle);
+    result(request($admin, ['step' => 'validate'] + $base,
+        ['path' => $thresholdPath, 'mime' => 'image/png', 'name' => 'exact.png']), 200);
+    $unicodeInput = ['name' => str_repeat('ệ', 100), 'building' => 'A5',
+        'description' => str_repeat('ệ', 1000)];
+    result(request($admin, ['step' => 'validate'] + $unicodeInput, $validFile), 200);
+    $decomposedInput = ['name' => str_repeat("e\u{0323}\u{0302}", 100), 'building' => 'A5',
+        'description' => str_repeat("e\u{0323}\u{0302}", 1000)];
+    result(request($admin, ['step' => 'validate'] + $decomposedInput, $validFile), 200);
     result(request($admin, ['step' => ['validate']] + $base, $validFile), 422, 'step');
     result(request($admin, ['step' => 'create', 'id' => 1] + $base, $validFile), 422, 'id');
     result(request($admin, ['step' => 'create', 'created' => '2001-01-01'] + $base, $validFile), 422, 'created');
@@ -266,6 +308,15 @@ try {
         path: 'classrooms.php?id=1'), 422, 'id');
 
     result(raw_request($admin, '{}', 'application/json'), 415);
+    // Run the server with the same post_max_size as this CLI process. Do not
+    // skip this case: HTTP 413 alone is insufficient; result() checks JSON too.
+    $postLimit = upload_parse_ini_size((string) ini_get('post_max_size'));
+    check($postLimit > 2 * 1024 * 1024 && $postLimit <= 32 * 1024 * 1024,
+        'Use a finite test post_max_size between 2 and 32 MiB');
+    result(raw_request($admin, str_repeat('x', $postLimit + 1),
+        'multipart/form-data; boundary=b03-limit'), 413);
+    check(classroom_count($db, $namespace) === $beforeCount, 'Rejected requests do not insert');
+    check(avatar_entries($avatarDirectory) === $beforeEntries, 'Rejected requests do not save avatar');
     result(raw_request($admin, '', 'multipart/form-data; boundary=abc', 'PATCH'), 405);
 
     $rawName = "\u{00A0}\u{3000} " . $base['name'] . " \u{3000}\u{00A0}";
@@ -308,6 +359,22 @@ try {
         path: 'classrooms.php?q=' . rawurlencode($namespace)), 200);
     check(count($list->items) === 1 && $list->items[0] == $created, 'GET list reads create');
 
+    // Make the upload destination a regular file, only on the disposable API
+    // copy, to exercise storage failure without changing B01 or injecting hooks.
+    $beforeUploadFailure = avatar_entries($avatarDirectory);
+    $blockedDirectory = $avatarDirectory . '-b03-' . bin2hex(random_bytes(4));
+    check(rename($avatarDirectory, $blockedDirectory), 'Move isolated avatar directory');
+    try {
+        file_put_contents($avatarDirectory, 'blocked upload destination');
+        result(request($admin, ['step' => 'create'] + $base, $validFile), 500);
+        check(classroom_count($db, $namespace) === 1, 'Failed upload leaves no row');
+    } finally {
+        if (is_file($avatarDirectory)) unlink($avatarDirectory);
+        rename($blockedDirectory, $avatarDirectory);
+    }
+    check(avatar_entries($avatarDirectory) === $beforeUploadFailure,
+        'Failed upload leaves existing files intact');
+
     $db->exec(
         "CREATE TRIGGER {$triggerName} BEFORE INSERT ON classrooms "
         . "FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'b03 fail'"
@@ -337,7 +404,7 @@ try {
         }
     }
     $db->prepare('DELETE FROM classrooms WHERE name LIKE :prefix')->execute(['prefix' => $namespace . '%']);
-    foreach ([$pngPath ?? null, $scriptPath ?? null, $oversizedPath ?? null] as $path) {
+    foreach ([$pngPath ?? null, $scriptPath ?? null, $oversizedPath ?? null, $thresholdPath ?? null] as $path) {
         if (is_string($path) && is_file($path)) {
             unlink($path);
         }

@@ -77,7 +77,9 @@ function classroom_normalize_text(mixed $value, string $field, int $maxLength): 
     }
 
     $normalized = preg_replace(
-        '/^[\s\p{Z}\x{FEFF}]+|[\s\p{Z}\x{FEFF}]+$/u',
+        // ECMAScript String.trim whitespace, identical to the Vue draft rule.
+        '/^[\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]+'
+        . '|[\x{0009}-\x{000D}\x{0020}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]+$/u',
         '',
         $normalized
     );
