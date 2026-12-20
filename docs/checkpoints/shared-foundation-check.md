@@ -1,6 +1,6 @@
 # Kết quả kiểm tra bộ nền chung
 
-Ngày kiểm tra: **10/12/2026, UTC+7**. Phạm vi: môi trường hiện tại, SQL/dữ liệu mẫu và hợp đồng API. Không phải nghiệm thu chức năng hay checkpoint T2/T4/T5.
+Ngày kiểm tra: **10/12/2026, UTC+7**. Đây là **snapshot lịch sử của bộ nền**, không mô tả source hiện tại. Phạm vi: môi trường tại thời điểm đó, SQL/dữ liệu mẫu và hợp đồng API; không phải nghiệm thu checkpoint. Trạng thái mới nhất và test chạy lại 20/12 xem [audit T2](<t2-readiness-audit.md>) và [tiến độ](<../../PROGRESS.md>).
 
 ## 1. Môi trường thực tế
 

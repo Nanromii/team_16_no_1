@@ -1,6 +1,6 @@
 # T2-A03 — Bằng chứng Header, Menu và Khung Trang chủ
 
-[Issue #6](https://github.com/Nanromii/team_16_no_1/issues/6) · A — Hoàng Lê Tuấn (`tuan-hoang-le`) · reviewer được phân công B — Vũ Thu Hằng (`Snowyn-856`). **In Progress** trên nhánh `feat/t2-a03-header-home` (xuất phát từ `main` tại `8728a8e` sau khi [PR #27](https://github.com/Nanromii/team_16_no_1/pull/27) xác nhận hoàn tất [T2-A02 #5](t2-a02-login-logout.md) và gỡ nhãn `blocked` cho `#6`); đã tự kiểm thử ngày **19/12/2026 (UTC+7)**, chưa tính review B hoặc merge vào `main`.
+[Issue #6](https://github.com/Nanromii/team_16_no_1/issues/6) · A — Hoàng Lê Tuấn (`tuan-hoang-le`) · reviewer được phân công B — Vũ Thu Hằng (`Snowyn-856`). **Completed — cập nhật sau merge 20/12/2026:** [PR #29](https://github.com/Nanromii/team_16_no_1/pull/29) merge `c7f3d7f`, #6 Closed; CI `652c5d4` và main xanh 2/2. B có review công khai, đã sửa và trả lời, không tự nhận approval mới. Lịch sử ban đầu: trên nhánh `feat/t2-a03-header-home` (xuất phát từ `main` tại `8728a8e` sau khi [PR #27](https://github.com/Nanromii/team_16_no_1/pull/27) xác nhận hoàn tất [T2-A02 #5](t2-a02-login-logout.md) và gỡ nhãn `blocked` cho `#6`); đã tự kiểm thử ngày **19/12/2026 (UTC+7)**, chưa tính review B hoặc merge vào `main`.
 
 ## Phạm vi triển khai
 
@@ -95,7 +95,12 @@ node tests/classroom_create_browser.mjs
 
 Ảnh mới: [lỗi session hiển thị ở login](t2-a03/11-review-session-network-error.png) · [logout không khôi phục user sau response cũ](t2-a03/12-review-logout-race-guard.png) · [lỗi logout hiển thị trên C02](t2-a03/13-review-feature-logout-error.png) · [B03 đã ghép Header chung](t2-a03/14-review-b03-shared-header.png). Chỉ tài khoản mẫu, không cookie/token/mật khẩu.
 
-### Phần nghiệm thu chưa được đánh dấu hoàn thành
+### Checklist nghiệm thu — cập nhật sau merge 20/12/2026
 
-- Đã hoàn thiện mã và kiểm thử thuộc phạm vi #6, nhưng **chưa merge PR #29**, chưa đóng issue #6, chưa nghiệm thu ALL01. Giữ **In Progress**, không ghi Completed/không tự gỡ blocked #13.
-- CI của commit sửa review phải kiểm tra trên GitHub sau push; kết quả local không thay CI. Phản hồi review bằng comment dẫn commit/kết quả mới, không tự nhận approval thay reviewer B.
+- [x] Header/Home dùng dữ liệu phiên thật, điều hướng/logout đúng quyền; test và bằng chứng đã che secret ở trên.
+- [x] Có điểm tích hợp B/C, No2/No3/No5/No6 dưới shell; không triển khai dashboard/profile/T4/T5 nghiệp vụ.
+- [x] Hai góp ý B về race/lỗi session đã xử lý và [phản hồi kèm commit/test](https://github.com/Nanromii/team_16_no_1/pull/29#issuecomment-7881274205). Không có thread unresolved; không tự nhận approval mới thay B.
+- [x] [CI commit `652c5d4`](https://github.com/Nanromii/team_16_no_1/actions/runs/50586706000) xanh 2/2; PR #29 merge `c7f3d7f` lúc 12:40 UTC+7, #6 Closed; [CI main](https://github.com/Nanromii/team_16_no_1/actions/runs/50587146308) xanh.
+- [x] Đồng bộ checklist nghiệm thu #6 còn sót sau merge và [tiến độ](<../../PROGRESS.md>); **Completed**, không phải đã nghiệm thu/nộp ALL01.
+
+Lần rà soát sau merge chạy lại Node 51/51, Chrome shell 39/39 và B03 18 mock + 18 real đạt trên `main c7f3d7f`. B03 HTTP 414 assertion cũng đã chạy lại đầy đủ với Apache riêng + PHP 8.6 CGI, gồm JSON 413; kết quả thử thất bại trên built-in ở trên giữ nguyên như bằng chứng giới hạn SAPI. Gate #13 xem [audit cập nhật](<t2-readiness-audit.md>); chưa đóng issue tích hợp.

@@ -30,7 +30,7 @@ node --version
 npm --version
 ```
 
-PHP cần `PDO`, `pdo_mysql`, `mbstring`; upload sau này cần `fileinfo`. Chỉ kiểm tra và báo phần thiếu; không chép DLL từ phiên bản PHP khác vào XAMPP.
+PHP cần `PDO`, `pdo_mysql`, `mbstring`, `fileinfo` (upload No3) và `intl` (chuẩn hóa NFC No3); harness HTTP còn dùng `curl`. Chỉ kiểm tra và báo phần thiếu; không chép DLL từ phiên bản PHP khác vào XAMPP.
 
 Trong XAMPP Control Panel, bật **MySQL**. `mysql.exe --version` là phiên bản **client**; xác nhận server bằng:
 
@@ -54,6 +54,8 @@ extension_dir="D:/duong-dan/php-8.6.0/ext"
 extension=pdo_mysql
 extension=mbstring
 extension=fileinfo
+extension=intl
+; extension=curl ; Bật thêm khi chạy harness HTTP.
 date.timezone=Asia/Ho_Chi_Minh
 upload_max_filesize=8M
 post_max_size=12M
@@ -116,4 +118,15 @@ npm run dev
 
 Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
 
-Mốc chuẩn bị bộ nền chỉ xác minh runtime, kết nối, API **mẫu** và build frontend. Chưa có đăng nhập/phân quyền, upload, email thật hoặc giao diện nghiệp vụ; không nghiệm thu T2 chỉ từ việc các dịch vụ đã khởi động.
+Kết quả bộ nền ngày 10/12 chỉ xác minh runtime/kết nối/API mẫu/build. **Cập nhật 20/12:** login/logout, session/quyền/CSRF, Header/Home, upload và No2/No3/No5/No6 đã vào main; email/profile/mượn–trả/tổng quan T4/T5 chưa triển khai. Không nghiệm thu T2 chỉ từ việc dịch vụ đã khởi động; xem [tiến độ](<../PROGRESS.md>) và [bàn giao](<team-handoff.md>).
+
+## 6. Server nghiệm thu upload và giới hạn PHP built-in
+
+PHP 8.6 built-in (`php -S`) dùng được cho luồng thông thường, nhưng có thể trả **HTML 413 trước controller** khi multipart vượt `post_max_size`; không coi HTTP status 413 đơn lẻ là đạt hợp đồng JSON. Bộ B03 đã kiểm chứng đầy đủ bằng **Apache 2.4.58 riêng + PHP 8.6 CGI**, cùng source, `post_max_size=12M`, `upload_max_filesize=8M`, không tăng/vô hiệu trần PHP. Xem [cấu hình chạy lại](<checkpoints/t2-b03-classroom-create.md#chạy-lại>).
+
+- Dùng cấu hình Apache riêng ngoài Git, bind loopback, DocumentRoot là API copy trỏ DB thử riêng; không sửa/restart Apache/XAMPP của người khác.
+- Bật `actions`, `alias`, `cgi`, `env`, `mime`, `authz_core`; `ScriptAlias` tới PHP CGI 8.6, `Action`/`AddHandler` cho `.php`, `PHPRC` trỏ ini riêng. Trần body Apache phải lớn hơn trần PHP (ví dụ **16 MiB** so với PHP **12 MiB**) để PHP/controller trả envelope.
+- Bật `intl` để NFC trước count/lưu giống Vue; `curl` cho harness HTTP. CLI và API copy dùng cùng `session.save_path`, trần request và DB. Không đưa ini/credentials thật vào Git.
+- Kiểm tra `12 MiB + 1 byte` → **413 JSON chuẩn**, không có record/file mới; file vượt 2 MiB nhưng dưới trần request → **422 errors.avatar**. Máy triển khai khác phải kiểm lại SAPI/proxy, không suy từ môi trường này sang Nginx/built-in bất kỳ.
+
+Tài khoản seed chỉ dùng local. Người mới clone đăng nhập bằng form `#/login`; không cần tạo cookie/phiên fixture để demo. Fixture CLI trong checkpoint cũ chỉ là lịch sử kiểm thử helper trước A02.

@@ -226,9 +226,12 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 ## 9. Phạm vi đã triển khai ở T2
 
-- [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`. Chưa có login/logout A02 hoặc header/menu/hai Home theo role A03; không nhầm các view nghiệp vụ B02/C02/C03 bên dưới với form login.
+- [A01](<auth-integration.md>): `auth.php`, `AuthModel` và `GET session.php`; phiên, quyền và CSRF được đọc lại từ server.
+- [A02](<checkpoints/t2-a02-login-logout.md>): `POST login.php` JSON `{login,password}` và `POST logout.php` JSON `{}`, đều cần CSRF; Vue `#/login`, đọc lại session/CSRF sau login/logout. PR #26 merged `e1e7442`, #5 Closed.
+- [A03](<home-shell-integration.md>): Header/avatar/menu/hai Home theo session/role và guard route; PR #29 merged `c7f3d7f`, #6 Closed. Không có dashboard/profile nghiệp vụ T5.
 - [B01](<upload-integration.md>): helper PHP kiểm tra, lưu và dọn một ảnh; không phải endpoint upload độc lập.
 - [B02](<checkpoints/t2-b02-classroom-search.md>): GET danh sách/chi tiết, DELETE phòng học và Vue `#/classrooms`; PR #22 đã merge tại `71fac75`, #8 Closed. Chỉ nhận query đúng mode; GET danh sách dùng `building`, `q`, `page`, `per_page`, chi tiết và DELETE chỉ dùng `id`. Khóa ngoài danh sách trả 422.
+- [B03](<checkpoints/t2-b03-classroom-create.md>): POST multipart `classrooms.php`, `step=validate/create`, form No3 tại `#/classrooms/create`; PR #28 merged `615ccc3`, #9 Closed. Giữ GET/DELETE No2 và tích hợp Header qua A03. No4/T4 chưa có.
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
 
 - [C02](<checkpoints/t2-c02-device-type-search.md>): GET danh sách/chi tiết, DELETE loại thiết bị và GET options; PR #20 đã merge, #11 Closed.
@@ -236,6 +239,8 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 `mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
-**Đối chiếu 19/12/2026:** [báo cáo readiness T2](<checkpoints/t2-readiness-audit.md>) ghi rõ từng endpoint/view đã có trên `main` tại `8e5935c`, bằng chứng test/merge/Closed và gate #5/#9 đã Ready; #6/#13 còn Blocked. No3 chưa có POST multipart validate/create, không suy ra đã triển khai từ hợp đồng hoặc helper upload.
+**Đối chiếu 20/12/2026:** [báo cáo readiness T2](<checkpoints/t2-readiness-audit.md>) cập nhật source `main` tại `c7f3d7f`, chín Issue cá nhân đã tested/merged/Closed và ALL01 #13 đủ 9/9 tiên quyết. Ready không phải nghiệm thu/nộp toàn T2. Với request upload vượt `post_max_size`, cần SAPI đã kiểm chứng trả JSON 413 (Apache + PHP 8.6 CGI); PHP built-in trả HTML trước controller ở ca này, xem [môi trường](<development-setup.md>).
+
+Mục 1–8 là hợp đồng cho cả T2/T4/T5; chỉ mục 9 này xác nhận endpoint hiện đã triển khai.
 
 Người nhận việc có thể dựa hợp đồng này để viết phần mình sau khi đủ gate; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.

@@ -62,4 +62,4 @@ Sau khi dọn các dòng test, [verify.sql](../../database/verify.sql) trả 21 
 
 ## Bàn giao còn lại
 
-A02/A03 chưa có trên base: khách/user thấy thông báo quyền và nút kiểm tra lại phiên; breadcrumb nay vào No5 thật. ALL01 cần kiểm thử redirect/login thật, menu và trang chủ đúng vai trò, đồng bộ refresh CSRF của danh sách theo góp ý PR #20. Fixture CLI không thay kiểm thử login. **#13 vẫn blocked** đến khi đủ cả chín tiên quyết; không tuyên bố nghiệm thu/nộp toàn T2.
+**Cập nhật 20/12:** A02/A03 đã có trên main `c7f3d7f`; No5/No6 chạy dưới Header và guard với login thật, Chrome shell 39/39 đạt. Chạy lại nguyên C03 HTTP/DB **553 assertions**, C02 **27/27** đạt trên DB mới, hai worker; follow-up CSRF/focus No5 được xử lý trong PR audit (6 browser regression), chưa coi vào main trước PR đó merge. Fixture CLI lịch sử không thay login thật. **#13 đủ 9/9 tiên quyết, Ready**, chưa nghiệm thu/nộp toàn T2; [audit](<t2-readiness-audit.md>) nêu các xác nhận nhóm còn thiếu.

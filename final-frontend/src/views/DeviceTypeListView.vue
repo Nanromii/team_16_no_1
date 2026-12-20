@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import api, { ApiError } from '../services/api.js'
+import { syncSession } from '../services/authSession.js'
 
 // Phân trang và tải lại sau xóa dùng bộ lọc đã gửi, không dùng từ khóa đang gõ.
 const keyword = ref('')
@@ -34,9 +35,9 @@ function errorMessage(error) {
   return error.message
 }
 
-async function load(page, keepNotice = false) {
+async function load(page, keepNotice = false, verifySession = false) {
   const ticket = ++revision
-  if (result.value && page !== query.value.page) summary.value.focus()
+  if (result.value && page !== query.value.page) summary.value?.focus()
   loading.value = true
   result.value = null
   loadError.value = ''
@@ -46,6 +47,13 @@ async function load(page, keepNotice = false) {
     deleteError.value = ''
   }
   try {
+    if (verifySession) {
+      const session = await syncSession()
+      if (ticket !== revision) return
+      if (!session.authenticated || session.role !== 'admin') {
+        throw new ApiError('Bạn không có quyền quản trị.', { status: 403 })
+      }
+    }
     // Trang cuối có thể vừa mất dòng cuối cùng. Chỉ lùi theo tổng mới từ API.
     while (true) {
       query.value.page = page
@@ -90,7 +98,7 @@ async function removeType(item) {
   if (!window.confirm(`Bạn có chắc chắn muốn xóa loại thiết bị ${label}?`)) return
 
   const ticket = ++revision
-  summary.value.focus()
+  summary.value?.focus()
   deleting.value = true
   success.value = ''
   deleteError.value = ''
@@ -148,7 +156,7 @@ onUnmounted(() => { revision++ })
       <p v-if="success" class="success" role="status">{{ success }}</p>
       <p v-if="loadError" role="alert">{{ loadError }}</p>
       <button v-if="!loading && (loadError || deleteError)" type="button"
-        @click="load(query.page)">Tải lại danh sách</button>
+        @click="load(query.page, false, true)">Tải lại danh sách</button>
 
       <div ref="summary" class="summary" tabindex="-1">
         <div role="status">

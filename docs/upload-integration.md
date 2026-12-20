@@ -83,8 +83,7 @@ cho ảnh cũ; kiểm tra ảnh cũ còn nguyên và file mới biến mất.
 
 Ảnh lớn hơn 2 MiB (`2 * 1024 * 1024` bytes) nhưng request dưới `post_max_size`
 trả 422 với `errors.avatar`; đúng 2,097,152 byte vẫn hợp lệ. Request vượt
-`post_max_size` khiến PHP mất `$_POST`/`$_FILES` nên trả 413 an toàn trước khi
-ánh xạ thiếu step/file.
+`post_max_size` khiến PHP mất `$_POST`/`$_FILES`; helper trả 413 trước khi ánh xạ thiếu step/file **nếu SAPI cho controller chạy**. PHP 8.6 built-in có thể chặn bằng HTML 413 trước PHP; Apache riêng + PHP CGI đã kiểm chứng envelope JSON chuẩn. Xem [cấu hình và giới hạn server](<development-setup.md#6-server-nghiệm-thu-upload-và-giới-hạn-php-built-in>), không coi status 413 một mình là đạt contract.
 
 Ví dụ bàn giao:
 
