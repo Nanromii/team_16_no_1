@@ -73,7 +73,7 @@ async function login() {
   await page.locator('#login-field').fill('admin001')
   await page.locator('#password-field').fill('AdminDemo123') // Public local seed only.
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-  await page.getByRole('link', { name: 'Đăng ký phòng học', exact: true }).waitFor()
+  await page.locator('.account-trigger').waitFor()
 }
 
 try {
@@ -110,7 +110,7 @@ try {
   await page.goto(`${baseUrl}/#/classrooms/create`)
   if (real) {
     await login()
-    await page.getByRole('link', { name: 'Đăng ký phòng học', exact: true }).click()
+    await go('#/classrooms/create')
   }
   await blank()
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
@@ -167,7 +167,7 @@ try {
   } else {
     delayCreate = true
     await page.getByRole('button', { name: 'Đăng ký', exact: true }).evaluate(el => { el.click(); el.click() })
-    await page.waitForFunction(() => document.querySelector('button')?.disabled)
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].find(el => el.textContent === 'Đăng ký')?.disabled)
     check(createRequests === 1, 'Synchronous double-click creates only once')
     releaseCreate()
     delayCreate = false
@@ -177,7 +177,8 @@ try {
   check(await page.getByText('Bạn đã đăng ký thành công phòng học.', { exact: true }).isVisible(), 'Success message matches specification')
   await screenshot(real ? '02-real-complete.png' : '02-mock-complete.png')
   await page.getByRole('link', { name: 'Trở về trang chủ', exact: true }).click()
-  await page.getByRole('link', { name: 'Đăng ký phòng học', exact: true }).click()
+  await page.getByRole('heading', { name: 'Trang chủ quản trị', exact: true }).waitFor()
+  await go('#/classrooms/create')
   await blank()
 
   if (!real) {
@@ -186,7 +187,8 @@ try {
     await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
     await page.waitForFunction(() => document.querySelector('#name')?.disabled)
     await go('#/admin')
-    await page.getByRole('link', { name: 'Đăng ký phòng học', exact: true }).click()
+    await page.getByRole('heading', { name: 'Trang chủ quản trị', exact: true }).waitFor()
+    await go('#/classrooms/create')
     await blank()
     releaseValidate()
     delayValidate = false
@@ -213,6 +215,7 @@ try {
     check(await page.getByText(namespace + 'two', { exact: true }).isVisible(), 'No2 list sees newly created room from DB')
     await go('#/device-types')
     await page.getByRole('heading', { name: /Loại thiết bị.*Tìm kiếm/ }).waitFor()
+    await page.locator('tbody tr').first().waitFor()
     check(await page.locator('tbody tr').count() > 0, 'Device-type list still loads after No3 integration')
     await go('#/classrooms/create')
     await blank()
@@ -221,12 +224,13 @@ try {
     await blank()
   }
   await fill('Logout draft')
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click()
+  await page.locator('.account-trigger').click()
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click()
   await page.locator('#login-field').waitFor()
   check(await page.locator('.preview').count() === 0, 'Logout discards avatar preview and draft')
   if (real) await login()
   else { authenticated = true; await page.reload() }
-  await page.getByRole('link', { name: 'Đăng ký phòng học', exact: true }).click()
+  await go('#/classrooms/create')
   await blank()
   console.log(`PASS: ${checks} browser checks (${real ? 'real Vue/PHP/DB' : 'mock race/lifecycle'})`)
 } finally {
