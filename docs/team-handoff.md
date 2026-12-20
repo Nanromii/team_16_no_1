@@ -16,7 +16,7 @@
 | C02 #11 | No5 GET/DELETE/options/count | [Checkpoint C02](<checkpoints/t2-c02-device-type-search.md>); B dùng options, không tạo API danh mục trùng |
 | C03 #12 | No6 POST validate/create, code/name unique, 1–168 giờ | [Checkpoint C03](<checkpoints/t2-c03-device-type-create.md>) |
 
-**ALL01 #13 Ready** sau khi đối chiếu đủ checklist/test/merge/Closed của chín tiên quyết. Đây là **công việc thứ 10 của T2**, không phải GitHub #10 (API client đã hoàn thành). Chưa tạo `test/t2-integration` hoặc coi lần audit này là nghiệm thu chung. Chưa có xác nhận ba máy và bằng chứng gửi bài; không ghi Completed/nộp toàn T2.
+**ALL01 #13 In Progress** trên `test/t2-integration`, tạo từ `main b1349fa` sau PR #30. Đây là **công việc thứ 10 của T2**, không phải GitHub #10 (API client đã hoàn thành). Theo chủ repo ngày 20/12, thành viên hoàn thành issue được tính đã chạy phần mình trên máy mình; các mục chạy máy A/B/C được tích theo xác nhận này, không yêu cầu log riêng. Giảng viên tự chấm repo public/`main`, không có bước gửi riêng. Demo/nghiệm thu còn chờ người dùng theo [kịch bản ALL01](<checkpoints/t2-integration.md>); chưa ghi Completed.
 
 **Chưa triển khai:** sửa phòng/loại, quản lý thiết bị/user/lịch sử, email/đăng ký/kích hoạt/reset/profile/mượn–trả và dashboard T4/T5; NC chỉ sau BB. Profile/tổng quan trong shell là placeholder không API/KPI giả.
 
@@ -27,20 +27,20 @@
 3. Chạy Vue/PHP cùng host `127.0.0.1`, Vue 5173; vào `#/login` bằng tài khoản demo local. Login đã có, **không cần fixture cookie/phiên CLI để demo**. API mẫu có thể smoke nhưng không thay nghiệm thu nghiệp vụ.
 4. No3 cần `fileinfo` + `intl`; HTTP harness cần `curl`. Kiểm tra upload quá `post_max_size` trên SAPI phù hợp: Apache riêng + PHP 8.6 CGI trả JSON 413; built-in có giới hạn HTML 413 đã biết. Không sửa XAMPP/server của người khác.
 5. Đọc [API contract](<api-contract.md>) và [phân công gốc](<requirements/assigne_list.md>); báo thay đổi phá tương thích trước khi ghép.
-6. Ghi kết quả runtime/DB/SQL/fixture/PHP/Vue thực tế **theo từng người** tại ALL01, không suy từ kết quả trên máy chuẩn bị. Không chia sẻ mật khẩu/token/SMTP qua source.
+6. Các mục chạy máy của A/B/C đã ghi nhận theo xác nhận/quy ước chủ repo: hoàn tất issue cá nhân được tính đã chạy phần mình. Không cần thêm ảnh/log từng máy; nếu có lỗi môi trường mới thì báo tại PR ALL01. Không chia sẻ mật khẩu/token/SMTP qua source.
 
 ## 3. Việc tiếp theo — T2-ALL01 #13
 
-Điều kiện bắt đầu đã đủ: [bảng gate](<checkpoints/t2-readiness-audit.md>) chỉ rõ chín PR đã merge, Issue Closed, test và checklist hoàn tất. Gỡ `blocked` không phải hoàn thành ALL01. C điều phối đúng nhánh `test/t2-integration` **sau gate**, A/B cung cấp bằng chứng và sửa đúng mảng; không ghi đè công việc nhau.
+Điều kiện bắt đầu đã đủ: [bảng gate](<checkpoints/t2-readiness-audit.md>) chỉ rõ chín PR đã merge, Issue Closed, test và checklist hoàn tất. Nhánh `test/t2-integration` đã tạo sau gate; PR này nhận toàn bộ lỗi tính năng, docs và checklist trong đợt nghiệm thu T2. Người dùng sẽ demo theo [15 ca thực nghiệm và expected](<checkpoints/t2-integration.md#3-kịch-bản-demo-tay--khoảng-1520-phút>); không ghi đè công việc nhau.
 
-| Người | Công việc nghiệm thu kế tiếp | Bằng chứng cần bổ sung |
+| Người | Công việc nghiệm thu kế tiếp | Kết quả cần ghi |
 |---|---|---|
-| A — Tuấn | Xác nhận máy A, phối hợp demo/review phần C, kiểm tra quyền/session/lỗi | Runtime + DB local; login/status/CSRF/Header trên bản main đã tích hợp |
-| B — Hằng | Xác nhận máy B, review A, demo No2/No3 và ảnh/rollback | Bộ lọc/phân trang/Cancel/409, ba bước/ảnh/draft; không triển khai T4 thay nghiệm thu |
-| C — Nam | Xác nhận máy C, điều phối PR ALL01, review B, demo No5/No6/options | Kịch bản tích hợp, hồi quy, hồ sơ và CI; xử lý lưu ý C02 tại dưới |
-| A/B/C | Nghiệm thu chung, review chéo và gửi hồ sơ | Bằng chứng gửi repository public + nhánh main cho giảng viên; công cụ không tự liên hệ thay nhóm |
+| A — Tuấn | Phối hợp demo/review phần C, kiểm tra quyền/session/lỗi | Login/status/CSRF/Header; máy A đã được ghi nhận |
+| B — Hằng | Review A, phối hợp No2/No3 và ảnh/rollback | Bộ lọc/phân trang/Cancel/409, ba bước/ảnh/draft; máy B đã được ghi nhận |
+| C — Nam | Điều phối PR ALL01, review B, phối hợp No5/No6/options | Kịch bản, hồi quy, hồ sơ và CI; máy C đã được ghi nhận |
+| Người dùng / nhóm | Thực hiện demo, xác nhận các ca và tổng hợp review | PASS hoặc ca lỗi cụ thể tại PR; giảng viên chấm repo public/main, không gửi hồ sơ riêng |
 
-**Follow-up C02 trong PR audit:** góp ý PR #20 về refresh CSRF/focus đã được xử lý: `Tải lại danh sách` xác minh session/CSRF qua lifecycle chung trước GET, hai focus null-safe; không retry DELETE. [Regression mới](<../final-frontend/tests/device-type-session.browser.mjs>) **6/6 đạt** với login thật, rotate token ngoài SPA, 403 → reload thủ công → xác nhận xóa mới. Chỉ coi fix vào main sau PR audit merge; [kết quả/gate](<checkpoints/t2-readiness-audit.md>) phân biệt với nghiệm thu chung.
+**Follow-up C02 trong PR audit:** góp ý PR #20 về refresh CSRF/focus đã được xử lý: `Tải lại danh sách` xác minh session/CSRF qua lifecycle chung trước GET, hai focus null-safe; không retry DELETE. [Regression mới](<../final-frontend/tests/device-type-session.browser.mjs>) **6/6 đạt** với login thật, rotate token ngoài SPA, 403 → reload thủ công → xác nhận xóa mới. Fix đã vào main qua PR #30 (`b1349fa`); [kết quả/gate](<checkpoints/t2-readiness-audit.md>) phân biệt với nghiệm thu chung.
 
 ## 4. Chủ sở hữu và quy tắc tích hợp
 
@@ -58,6 +58,6 @@
 
 - Một task/nhánh nhỏ, commit Conventional Commits, không tiền tố công cụ. PR nêu phạm vi, test thực tế/giới hạn, case lỗi/quyền và bằng chứng đã che bí mật.
 - `PHP lint`/`Frontend build` xanh là điều kiện kỹ thuật, không thay test nghiệp vụ/review. B review A, C review B, A review C; approval không bắt buộc. Không tự nhận approval khi chỉ có COMMENTED hoặc phản hồi xử lý review.
-- Completed chỉ sau checklist/test/merge main/Closed. Mục có cả T2/T4/T5 không được tích toàn bộ vì mới xong T2. Hạng mục gửi bài/ba máy cần bằng chứng thật.
+- Completed chỉ sau checklist/test/merge main/Closed. Mục có cả T2/T4/T5 không được tích toàn bộ vì mới xong T2. Máy A/B/C đã ghi nhận theo chủ repo; giảng viên chấm GitHub trực tiếp, không đặt thêm điều kiện bằng chứng gửi bài. Demo/nghiệm thu chờ kết quả người dùng.
 - **README mục Tài liệu dự án chỉ chứa tài liệu chính lâu dài** (thiết lập, database, contract, bàn giao, yêu cầu, phân công, tham khảo, tiến độ). Audit/test/checkpoint/ảnh/ghi nhận PR đặt trong [hồ sơ checkpoint](<checkpoints/t2-readiness-audit.md>) và liên kết qua PROGRESS/tài liệu mảng, không thêm vào bảng chính ở các giai đoạn sau.
 - Không commit output build/dependency/upload thật/secret/dump thật. Không thêm framework/ORM/router/CI/deploy/SMTP/NC để hoàn tất T2.

@@ -74,12 +74,14 @@ Góp ý không chặn merge PR #20 về refresh CSRF/focus được xử lý nh�
 - [x] Kiểm tra toàn bộ **25 tài liệu Markdown / 369 link local**: không link tệp hỏng; diff không whitespace error. PHP lint **16/16** và build/test frontend chạy lại đạt sau follow-up C02.
 CI commit audit và thay đổi checklist GitHub #6/#9/#13 được theo dõi tại PR audit/comment đối chiếu; không dùng CI main cũ để khẳng định commit mới. Các ô công việc ALL01 cần xác nhận cả nhóm vẫn để mở.
 
-## 6. Việc còn lại đúng phạm vi ALL01, không được tích khống
+## 6. Bàn giao sang ALL01 — cập nhật theo chủ repo ngày 20/12
 
-- [ ] **CH-02/CH-03/T2-01:** A/B/C xác nhận runtime + SQL/fixture + PHP/Vue chạy thật trên **máy riêng**, có người kiểm tra. Log hiện tại chỉ chứng minh môi trường audit, không đại diện ba máy.
-- [ ] **T2-02/ALL01:** cả nhóm demo/nghiệm thu bản main cuối, review chéo theo người, tổng hợp lỗi/regression, CI/PR tích hợp và xác nhận hồ sơ. Test tự động đã chạy không thay xác nhận này.
-- [ ] **T2-03/04/05/06 phần nộp:** nhóm gửi/xác nhận gửi repository public + main, mã nguồn/SQL/phân công/demo cho giảng viên, lưu bằng chứng; công cụ không tự gửi thay.
-- [ ] **ALL01 Completed:** chỉ sau tất cả checklist nghiệm thu, PR tích hợp merged và #13 Closed; hiện **Ready**, không tạo/triển khai T4/T5/NC trong lần này.
+Kết quả test và trạng thái Ready ở các mục trên là **snapshot trước ALL01**, không sửa thành kết quả demo mới. Trạng thái hiện hành ở [hồ sơ tích hợp](<t2-integration.md>) và [PROGRESS](<../../PROGRESS.md>).
+
+- [x] **CH-02/CH-03/T2-01:** theo xác nhận/quy ước chủ repo, issue cá nhân hoàn tất được tính đã chạy trên máy người phụ trách; tích A/B/C, không yêu cầu ảnh/log riêng. Không tuyên bố công cụ vừa kiểm tra trực tiếp ba máy.
+- [x] **Hồ sơ trên GitHub:** repo public, mã nguồn/SQL/docs nền đã có trên main; giảng viên tự truy cập chấm, **không cần gửi bài riêng hoặc bằng chứng đã gửi**. Nội dung PR ALL01 mới chờ merge.
+- [ ] **T2-02/ALL01:** người dùng thực nghiệm demo theo kịch bản, tổng hợp lỗi/regression và review; cập nhật docs/checklist theo kết quả. Test audit không thay kết quả demo này.
+- [ ] **ALL01 Completed:** sau nghiệm thu, PR tích hợp merged, smoke main cuối và #13 Closed. Hiện **In Progress** trên `test/t2-integration`, không triển khai T4/T5/NC.
 
 ## 7. Lịch sử audit
 
