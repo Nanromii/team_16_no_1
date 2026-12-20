@@ -41,3 +41,20 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 - [authSession.js](../final-frontend/src/services/authSession.js) tuần tự hóa session/login/logout trong một hàng đợi để đồng bộ cả CSRF của C01; login/logout tăng generation để response trước đó không cập nhật state. Logout xóa ngay account/role local; lỗi mạng không được báo thành công đăng xuất server.
 - Khi đang xác minh route, không mount màn hình nghiệp vụ mới. Nếu session refresh lỗi, xóa quyền local, guard về login và hiển thị lỗi cùng nút kiểm tra lại phiên; lỗi logout hiển thị cả ở màn hình T2, không chỉ Home.
 - Không lưu token xác thực hoặc mật khẩu trong `localStorage` hay `sessionStorage`.
+
+## 6. T4-C02 #39 — No16 dưới User shell (branch chưa merge)
+
+- Branch `feat/t4-c02-user-device-search`, owner C — Nanromii, review A — tuan-hoang-le. [Checkpoint](<checkpoints/t4-c02-user-device-search.md>) phân biệt local với main/CI.
+- Route chính xác **`#/user/devices`** → [UserDeviceListView](<../final-frontend/src/views/UserDeviceListView.vue>), mount trong nhánh `isUser` của [App](<../final-frontend/src/App.vue>). Không parser query trên hash; không allow prefix. URL có query/key/đuôi chưa hỗ trợ bị guard về Home, không vô tình mở route mượn/trả.
+- [Navigation](<../final-frontend/src/utils/navigation.js>) kích hoạt Home User → Tìm kiếm thiết bị và quick link Header “Thiết bị”. Header User có đúng Home + No16, không Admin; Admin sửa hash không vào được No16. Profile T5 vẫn placeholder.
+- [State No16](<../final-frontend/src/composables/userDeviceState.js>) tách draft/applied. Search/đổi size về page1; page/reload chỉ dùng applied; mọi lần đọc xác minh `syncSession()` rồi dùng singleton `api.get`. Lỗi/loading không để rows/count/actions cũ mô tả filter mới; 403 xóa protected data ngay, đồng bộ lại lifecycle chung, không retry request bị từ chối.
+- Giữ **chỉ** `{q,loan_statuses,mine,page,per_page}` trong `sessionStorage['no16.search.v1']`, validate khi đọc; không account/rows/transaction ID/token. F5/Hủy/quay lại route phục hồi applied đã tải thành công; draft chưa gửi không lưu. Storage bị cấm/hỏng thì default 1/10, không chặn UI.
+- Request revision + identity `account.id:logged_in_at`, watch đồng bộ và dispose khi unmount/logout/đổi User loại response cũ; không cache protected data. Nếu tập dữ liệu thay đổi, GET vượt trang cuối chỉ sửa trang **một lần**; tiếp tục co lại thì báo lỗi, người dùng Tải lại, không loop.
+
+### Điểm tích hợp C03, chưa bật nghiệp vụ
+
+[userDeviceAction](<../final-frontend/src/composables/userDeviceState.js>) xuất descriptor để C03 gắn event **`open-loan-action`**: free → `{action:'borrow',device_id:item.id}`; borrowed của mình → `{action:'return',transaction_id:item.current_transaction_id}`; người khác → null. Đây là giao diện bàn giao, **chưa emit event, chưa đăng ký route**, vì #40 còn Blocked. Nút Mượn/Trả hiện disabled với ghi chú, không POST/success giả hoặc link chết.
+
+Khi C03 đủ gate và thực sự có hai trang, handler nhận descriptor, giữ return search state ở key trên và điều hướng trang thật (tên route chốt ở PR C03). Không nhầm device.id với transaction.id. Thành công **và Hủy** đều quay `#/user/devices`; view mount lại, xác minh session rồi GET applied/page/size. Bản ghi có thể biến mất do filter mine/free/borrowed, count/trang cập nhật; vượt cuối được sửa có giới hạn. C03 không được tin snapshot mà bỏ kiểm quyền/khóa/trạng thái ở server. ALL01 kiểm endpoint thật No16 → Mượn → danh sách → Trả → danh sách/lịch sử; C02 chỉ test descriptor và nút chưa sẵn.
+
+Trước merge C02/C01: fetch main mới nhất, giữ đầy đủ thay đổi PR vào trước ở App/navigation/tests/docs, giải quyết từng hunk; chạy lại navigation/authSession/Header/No16 và No7 nếu đã có main. Không lấy C01 chưa merge vào C02 để tiện test.

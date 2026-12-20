@@ -18,6 +18,7 @@ import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
 import UserHomeView from './views/UserHomeView.vue'
+import UserDeviceListView from './views/UserDeviceListView.vue'
 
 const hash = ref(window.location.hash)
 const notice = ref('')
@@ -203,8 +204,9 @@ onUnmounted(() => {
     </template>
 
     <template v-else-if="isUser">
+      <UserDeviceListView v-if="hash === '#/user/devices'" />
       <PlaceholderFeatureView
-        v-if="hash === '#/user/profile'"
+        v-else-if="hash === '#/user/profile'"
         title="Hồ sơ cá nhân"
         stage="Giai đoạn T5 — Chưa triển khai"
         description="Màn hình hồ sơ cá nhân của người dùng (No15) thuộc giai đoạn T5. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."

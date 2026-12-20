@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [classrooms GET/DELETE](<../final-api/app/controller/classrooms.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [classrooms GET/DELETE](<../final-api/app/controller/classrooms.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. **Trên branch `feat/t4-c02-user-device-search` (chưa merge main)** bổ sung [GET user_devices.php](<../final-api/app/controller/user_devices.php>) cho No16; phạm vi/test tại mục 10. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -241,6 +241,38 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 **Chốt 20/12/2026:** T2 đã hoàn thành nghiệm thu A/B/C và đợt UI/UX cuối tại [ALL01 / PR #31](<checkpoints/t2-integration.md>); [audit](<checkpoints/t2-readiness-audit.md>) giữ số liệu tiên quyết lịch sử. API/hợp đồng không đổi vì đợt UX. Upload vượt `post_max_size` được kiểm JSON 413 qua Apache + PHP 8.6 CGI; built-in có thể trả HTML trước controller, xem [môi trường](<development-setup.md>).
 
-Mục 1–8 là hợp đồng cho cả T2/T4/T5; chỉ mục 9 này xác nhận endpoint hiện đã triển khai.
+Mục 1–8 là hợp đồng cho cả T2/T4/T5; mục 9 xác nhận nền T2 trên main, mục 10 ghi riêng No16 trên branch chưa merge.
 
 Người nhận việc có thể dựa hợp đồng này để viết phần mình sau khi đủ gate; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.
+
+## 10. T4-C02 #39 — GET User devices (branch, chưa merge)
+
+Owner **C — Nanromii**, reviewer **A — tuan-hoang-le**. Nhánh `feat/t4-c02-user-device-search` từ main `e059219`; [PR/CI của branch](https://github.com/Nanromii/team_16_no_1/pulls?q=is%3Apr+head%3Afeat%2Ft4-c02-user-device-search) theo ủy quyền push/tạo PR ngày 20/12/2026. Chưa review/merge/Closed; CI phải xác minh theo HEAD thực tế. [Checkpoint và lệnh chạy lại](<checkpoints/t4-c02-user-device-search.md>). Không nhận borrow/return/options, Admin devices hoặc C01 đã có từ phần này.
+
+`GET /app/controller/user_devices.php` dùng `require_user($pdo)` đọc lại `users.status=1` **trước validate query**; guest/Admin/khóa/chưa kích hoạt/xóa trả **403** cho list và detail. GET không cần CSRF, không ghi dữ liệu nghiệp vụ; OPTIONS 204 theo starter. Method ngoài GET trả **405**, `Allow: GET` (không thêm hành động ghi).
+
+| Mode / query allowlist | Quy định |
+|---|---|
+| Detail: chỉ `id` | Chọn mode theo **sự hiện diện key**. Chuỗi decimal dương theo T2 (`^[1-9][0-9]*$`, trong giới hạn integer); rỗng/array/float/0 trả 422, không rơi sang list. Trộn bất kỳ filter/key dư trả 422 |
+| List: `q` | Chuỗi UTF-8, trim khoảng trắng hai phía, tối đa 100 ký tự sau trim; thiếu/rỗng không lọc. Gần đúng code/name/description; `%`, `_`, `!` tìm literal qua bind/escape. Mã ASCII tìm không phân biệt chữ hoa như No5, không ép Unicode sang ASCII |
+| List: `loan_statuses[]` | Mảng chỉ `free`/`borrowed`, loại trùng; thiếu/mảng rỗng/cả hai = mọi tình trạng mượn. Scalar, phần tử rỗng/ngoài allowlist, array lồng trả 422. Query HTTP mảng rỗng được biểu diễn bằng **bỏ key**, không phải `loan_statuses[]=` |
+| List: `mine` | Thiếu/chuỗi rỗng/`0` không lọc; chỉ chuỗi `1` áp dụng. `false`, boolean/array/giá trị khác không hợp lệ (422) |
+| List: `page`, `per_page` | Default 1/10, page decimal dương ≤1.000.000, size chỉ 10/20; kiểu sai trả 422. DESC id, count trước LIMIT; total_pages=max(1,ceil(total/size)); vượt cuối giữ page yêu cầu + items=[] |
+
+Mọi key không hỗ trợ trả **422**, bao gồm `available_flag`, `available_flags[]`, `user_id`, `role`, `is_mine`, `current_transaction_id`. User hợp lệ query sai nhận 422; người không có quyền vẫn 403 trước query, không nhập nhằng hai nhóm lỗi.
+
+**List và detail luôn `devices.available_flag=1`**. Khả dụng nghĩa không hỏng, **không đồng nghĩa free**. Detail hỏng/không tồn tại trả **404**, không trả row để Vue tự ẩn. Borrowed chỉ khi có `transactions.returned_date IS NULL`; quá giờ dự kiến vẫn borrowed. Mine chỉ khi chính lượt **chưa trả** có user_id bằng session; lịch sử đã trả không tính. Các filter kết hợp AND, `mine=1 + free` rỗng.
+
+List data `{items:[UserDevice],pagination:{page,per_page,total,total_pages}}`; detail data **một UserDevice**:
+
+```json
+{"id":1,"code":"MC0001","name":"Máy chiếu mẫu 01","description":"Thiết bị mẫu","device_type":{"id":1,"code":"MC","name":"Máy chiếu","max_hours":8},"image":{"id":1,"file_name":"seed-device-01.png","sort_order":1},"loan_status":"borrowed","is_mine":true,"current_transaction_id":1}
+```
+
+ID/count/max_hours/sort_order là number, is_mine boolean; image null nếu không có ảnh hoặc basename không an toàn. Đại diện là ảnh đầu theo sort_order ASC,id ASC, không đòi sort_order=1. Metadata ảnh chỉ `{id,file_name,sort_order}`; basename ảnh cho `/web/device/{encodeURIComponent(file_name)}`, không URL/path máy.
+
+- Free: `is_mine=false,current_transaction_id=null`.
+- Người khác đang mượn: `is_mine=false,current_transaction_id=null` (detail vẫn xem được thông tin thiết bị khả dụng).
+- Chính mình đang mượn: `is_mine=true,current_transaction_id=<id lượt mở>`.
+- Không trả user_id/tên/email người mượn, ghi chú/lịch sử, account/token/hash/audit/generated columns. Model projection riêng, không SELECT * rồi xuất row, không join toàn bộ lịch sử/ảnh làm nhân bản kết quả. Count/items dùng cùng điều kiện.
+- Không migration, không đổi schema/seed/helper pagination mẫu. C03 phải đọc lại quyền và trạng thái server, snapshot No16 không cấp quyền mượn/trả.

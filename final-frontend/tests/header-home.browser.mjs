@@ -94,7 +94,9 @@ try {
     await login(page, 'user')
     check(await page.locator('.account-name').innerText() === 'Giáo viên mẫu 01', 'user name comes from real account')
     check(await page.locator('.avatar-fallback').count() === 1, 'empty user avatar falls back')
-    check(await page.locator('.primary-nav a').count() === 1, 'user Header has no admin navigation')
+    check(await page.locator('.primary-nav a').count() === 2
+        && JSON.stringify(await page.locator('.primary-nav a').evaluateAll((links) => links.map((a) => a.getAttribute('href'))))
+            === JSON.stringify(['#/user', '#/user/devices']), 'user Header has Home and No16 only, no admin navigation')
     await page.locator('.account-trigger').click()
     check(await page.getByRole('menuitem').count() === 2, 'user dropdown has Profile placeholder and Logout')
     await page.keyboard.press('Escape')
