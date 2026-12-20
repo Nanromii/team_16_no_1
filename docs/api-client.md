@@ -18,6 +18,12 @@ await api.get('devices.php', {
   loan_statuses: ['free', 'borrowed'],
 })
 // available_flags[]=1&available_flags[]=0; loan_statuses[]=free&loan_statuses[]=borrowed
+
+// No16 trên branch T4-C02 #39, chưa merge main; User hoạt động, không gửi user_id/available_flags.
+await api.get('user_devices.php', {
+  q: 'máy chiếu', loan_statuses: ['borrowed'], mine: 1, page: 1, per_page: 10,
+})
+// Mảng rỗng [] được serialize bằng bỏ key = mọi tình trạng. GET không cần CSRF.
 ```
 
 Tên endpoint là tên tệp `.php`, không có `/` đầu, URL ngoài hoặc `?query` gắn sẵn. Truyền query bằng object riêng; giữ `snake_case`, dùng string/number hoặc array string/number; flag là `0`/`1`, không boolean. `null`/`undefined` được bỏ qua, chuỗi rỗng được giữ. GET không có body/CSRF và không tự mở session; module import không gọi mạng. Các endpoint ngoài announcement ở ví dụ chỉ là cách tích hợp **sau khi người phụ trách triển khai**, không phải endpoint đã chạy.
