@@ -1,64 +1,63 @@
-# Bàn giao bộ nền và bắt đầu công việc A/B/C
+# Bàn giao nhóm và điểm tích hợp A/B/C
 
-## 1. Đã có và chưa có
+## 1. Trạng thái hiện tại — 20/12/2026 (UTC+7)
 
-**Đã chuẩn bị:** hướng dẫn chạy XAMPP/runtime đúng mốc; SQL 8 bảng nghiệp vụ + bảng API mẫu, dữ liệu giả và ảnh fixture; hợp đồng endpoint/JSON/lỗi/phân trang/session/quyền; kiểm tra kỹ thuật bộ nền. Xem [kết quả kiểm tra](<checkpoints/shared-foundation-check.md>).
+Đối chiếu `main` tại `c7f3d7f` sau [PR #29](https://github.com/Nanromii/team_16_no_1/pull/29): **9/9 Issue cá nhân T2 đã tested/merged/Closed**. [Ma trận gate và kiểm thử chạy lại](<checkpoints/t2-readiness-audit.md>) là hồ sơ chi tiết; [PROGRESS](<../PROGRESS.md>) là checklist chính.
 
-**Completed:** [A01 · #4 — Auth/Session/CSRF](<checkpoints/t2-a01-auth-session.md>), [B01 · #7 — Upload ảnh](<checkpoints/t2-b01-image-upload.md>) và [C01 · #10 — API client Vue](<checkpoints/t2-c01-api-client.md>). Cả ba PR đã merge vào `main`, các Issue đã đóng và chủ repo đã xác nhận checklist, gồm cả bàn giao. Các hồ sơ trên phân biệt xác nhận này với kết quả local, review công khai và CI.
+| Mảng | Đã bàn giao trên main | Bằng chứng / điểm dùng chung |
+|---|---|---|
+| A01 #4 | Session, quyền server, CSRF | [Auth](<auth-integration.md>), [checkpoint](<checkpoints/t2-a01-auth-session.md>) |
+| A02 #5 | Login/logout Admin–User thật, đổi phiên/token | [Checkpoint A02](<checkpoints/t2-a02-login-logout.md>) |
+| A03 #6 | Header/avatar/menu, hai Home, route guard/lỗi phiên | [Điểm tích hợp shell](<home-shell-integration.md>), [checkpoint A03](<checkpoints/t2-a03-header-home.md>) |
+| B01 #7 | Validate/lưu/dọn một ảnh | [Upload](<upload-integration.md>), [checkpoint](<checkpoints/t2-b01-image-upload.md>) |
+| B02 #8 | No2 GET/DELETE, tìm/phân trang/ràng buộc phòng | [Checkpoint B02](<checkpoints/t2-b02-classroom-search.md>) |
+| B03 #9 | No3 POST validate/create, ba bước/ảnh/rollback | [Checkpoint B03](<checkpoints/t2-b03-classroom-create.md>); A03 tách [ClassroomCreateView](<../final-frontend/src/views/ClassroomCreateView.vue>) khỏi App, giữ nghiệp vụ |
+| C01 #10 | Fetch/cookie/CSRF/JSON/FormData/lỗi | [Client](<api-client.md>), [checkpoint](<checkpoints/t2-c01-api-client.md>) |
+| C02 #11 | No5 GET/DELETE/options/count | [Checkpoint C02](<checkpoints/t2-c02-device-type-search.md>); B dùng options, không tạo API danh mục trùng |
+| C03 #12 | No6 POST validate/create, code/name unique, 1–168 giờ | [Checkpoint C03](<checkpoints/t2-c03-device-type-create.md>) |
 
-**Loại thiết bị — Completed:** [C02/No5](<checkpoints/t2-c02-device-type-search.md>) và [C03/No6](<checkpoints/t2-c03-device-type-create.md>) đã xử lý review A, ghép và kiểm thử lại ngày 19/12; PR #20/#19 đã merge, #11/#12 Closed, checklist lần lượt 29/29 và 28/28. Bản ghép `74ff41a` vào main sau required CI của `78600b2` xanh 2/2. Options của C dùng cho B; không tự tạo API danh mục trùng.
+**ALL01 #13 Ready** sau khi đối chiếu đủ checklist/test/merge/Closed của chín tiên quyết. Đây là **công việc thứ 10 của T2**, không phải GitHub #10 (API client đã hoàn thành). Chưa tạo `test/t2-integration` hoặc coi lần audit này là nghiệm thu chung. Chưa có xác nhận ba máy và bằng chứng gửi bài; không ghi Completed/nộp toàn T2.
 
-**Phòng học No2 — Completed:** [B02 #8](<checkpoints/t2-b02-classroom-search.md>), PR #22 đã merge tại `71fac75`, Issue Closed; GET/DELETE và `#/classrooms` dùng được với phiên admin A01.
-
-**Chưa có trên main:** login/logout A02, header/hai Home theo vai trò A03, POST/form đăng ký phòng No3 B03. **Chưa nghiệm thu chung:** luồng login thật tới các màn hình và ALL01. `GET session.php` mở được phiên khách nhưng không xác thực mật khẩu. Email nghiệp vụ thuộc T4, không phải điều kiện T2.
+**Chưa triển khai:** sửa phòng/loại, quản lý thiết bị/user/lịch sử, email/đăng ký/kích hoạt/reset/profile/mượn–trả và dashboard T4/T5; NC chỉ sau BB. Profile/tổng quan trong shell là placeholder không API/KPI giả.
 
 ## 2. Mỗi thành viên làm một lần
 
-1. Đồng bộ `main` để lấy bộ nền, SQL, hợp đồng và ba phần dùng chung. Chỉ tạo nhánh công việc khi đủ điều kiện ở mục 3.
-2. Làm theo [thiết lập môi trường](<development-setup.md>): đúng PHP/Node, XAMPP MySQL hoạt động, không tự hạ phiên bản để cài dependency.
-3. Import [schema và seed](<../database/README.md>), chạy kiểm tra đọc và [cài ảnh fixture](<../database/fixtures/README.md>). Không import lên database có dữ liệu cần giữ.
-4. Chạy frontend/PHP, gọi API mẫu; xác nhận bằng kết quả thực tế. Tài khoản demo chỉ có dữ liệu trong DB, **chưa đăng nhập được trước khi A làm login**.
-5. Đọc [hợp đồng API](<api-contract.md>) và mảng phụ trách trong [phân công gốc](<requirements/assigne_list.md#L58-L92>). Báo ngay nếu thiếu trường/hợp đồng, không sửa API một mình rồi yêu cầu người khác đoán.
-6. Bật email GitHub cho assignment/review và dùng đúng tài khoản; không chia sẻ password/token/SMTP với người khác qua source.
+1. Fetch/pull `main` và dùng đúng PHP **8.6.0**, Node **26.14.0**, Vue theo lockfile; xem [môi trường](<development-setup.md>). Không hạ version/đổi lockfile để né runtime.
+2. Tạo database local **riêng/rỗng**, nạp [schema → seed → verify](<../database/README.md>), [cài ảnh fixture](<../database/fixtures/README.md>); không import lên dữ liệu cần giữ.
+3. Chạy Vue/PHP cùng host `127.0.0.1`, Vue 5173; vào `#/login` bằng tài khoản demo local. Login đã có, **không cần fixture cookie/phiên CLI để demo**. API mẫu có thể smoke nhưng không thay nghiệm thu nghiệp vụ.
+4. No3 cần `fileinfo` + `intl`; HTTP harness cần `curl`. Kiểm tra upload quá `post_max_size` trên SAPI phù hợp: Apache riêng + PHP 8.6 CGI trả JSON 413; built-in có giới hạn HTML 413 đã biết. Không sửa XAMPP/server của người khác.
+5. Đọc [API contract](<api-contract.md>) và [phân công gốc](<requirements/assigne_list.md>); báo thay đổi phá tương thích trước khi ghép.
+6. Ghi kết quả runtime/DB/SQL/fixture/PHP/Vue thực tế **theo từng người** tại ALL01, không suy từ kết quả trên máy chuẩn bị. Không chia sẻ mật khẩu/token/SMTP qua source.
 
-## 3. Việc tiếp theo sau khi đủ điều kiện
+## 3. Việc tiếp theo — T2-ALL01 #13
 
-Đối chiếu từng tiên quyết trong [bảng Issue T2](<../PROGRESS.md>): hoàn tất checklist, có bằng chứng kiểm thử, PR đã merge vào `main` và Issue đã đóng. **Không tạo nhánh hay bắt đầu Model/form/validate khi còn thiếu điều kiện.**
+Điều kiện bắt đầu đã đủ: [bảng gate](<checkpoints/t2-readiness-audit.md>) chỉ rõ chín PR đã merge, Issue Closed, test và checklist hoàn tất. Gỡ `blocked` không phải hoàn thành ALL01. C điều phối đúng nhánh `test/t2-integration` **sau gate**, A/B cung cấp bằng chứng và sửa đúng mảng; không ghi đè công việc nhau.
 
-**Rà soát ngày 19/12/2026 trên `main` tại `8e5935c`:** [#5](https://github.com/Nanromii/team_16_no_1/issues/5) Ready (2/2 tiên quyết); [#9](https://github.com/Nanromii/team_16_no_1/issues/9) Ready (3/3), đã chọn ba ô dependency và **gỡ label `blocked`**. Mô tả gate cũ của #5/#11/#12 cũng được đồng bộ; không chọn thêm checklist nghiệp vụ. **B02 #8 Completed** qua PR #22 tại `71fac75`; cùng #4/#7/#10/#11/#12 đã đủ 6/9 tiên quyết ALL01. **#6 vẫn chờ #5; #13 vẫn blocked** vì còn #5/#6/#9. Xem [ma trận chức năng/code, bằng chứng và quyết định gate](<checkpoints/t2-readiness-audit.md>).
-
-| Người | Phạm vi tiếp theo | Đầu ra có thể kiểm tra |
+| Người | Công việc nghiệm thu kế tiếp | Bằng chứng cần bổ sung |
 |---|---|---|
-| **A — Tuấn** | A02 #5 đăng nhập/đăng xuất, sau đó A03 #6 header/trang chủ theo vai trò | Login bằng admin/user seed, đổi token khi login/logout, chặn sai quyền và thu hồi phiên khi bị khóa |
-| **B — Hằng** | B03 #9: đăng ký phòng học (No3 T2) | 3 bước nhập/xác nhận/hoàn tất, ảnh đúng quy định; kiểm tra lại lọc, phân trang và chặn xóa phòng có lịch sử của No2 |
-| **C — Nam** | C02 #11/C03 #12 **đã Completed**: bàn giao No5/No6/options, hỗ trợ A/B tích hợp sau gate; chờ ALL01 đủ 9/9 | Giữ hợp đồng code/name unique, max_hours1–168 và chặn xóa loại có thiết bị. Theo dõi refresh CSRF/focus đã ghi tại [C02](<checkpoints/t2-c02-device-type-search.md>); chưa coi là đã sửa hoặc đã bắt đầu ALL01 |
+| A — Tuấn | Xác nhận máy A, phối hợp demo/review phần C, kiểm tra quyền/session/lỗi | Runtime + DB local; login/status/CSRF/Header trên bản main đã tích hợp |
+| B — Hằng | Xác nhận máy B, review A, demo No2/No3 và ảnh/rollback | Bộ lọc/phân trang/Cancel/409, ba bước/ảnh/draft; không triển khai T4 thay nghiệm thu |
+| C — Nam | Xác nhận máy C, điều phối PR ALL01, review B, demo No5/No6/options | Kịch bản tích hợp, hồi quy, hồ sơ và CI; xử lý lưu ý C02 tại dưới |
+| A/B/C | Nghiệm thu chung, review chéo và gửi hồ sơ | Bằng chứng gửi repository public + nhánh main cho giảng viên; công cụ không tự liên hệ thay nhóm |
 
-Mỗi người thực hiện trọn luồng Vue → PHP → DB, dùng chung kiểm tra quyền và CSRF; không tạo login giả hay bỏ quyền để demo. ALL01 #13 tích hợp sau khi đủ cả chín Issue cá nhân.
+**Follow-up C02 trong PR audit:** góp ý PR #20 về refresh CSRF/focus đã được xử lý: `Tải lại danh sách` xác minh session/CSRF qua lifecycle chung trước GET, hai focus null-safe; không retry DELETE. [Regression mới](<../final-frontend/tests/device-type-session.browser.mjs>) **6/6 đạt** với login thật, rotate token ngoài SPA, 403 → reload thủ công → xác nhận xóa mới. Chỉ coi fix vào main sau PR audit merge; [kết quả/gate](<checkpoints/t2-readiness-audit.md>) phân biệt với nghiệm thu chung.
 
-[B02 — No2](<checkpoints/t2-b02-classroom-search.md>) ([PR #22](https://github.com/Nanromii/team_16_no_1/pull/22)): `#/classrooms` dùng A01/C01. B03 cập nhật `main`, ghép POST validate/create bên cạnh GET/DELETE trong cùng controller/model, cập nhật `Allow` và test 405, chạy lại cả `#/classrooms` và `#/device-types`. Không đặt thêm gate B02 ↔ B03. ALL01 kiểm tra đăng nhập thật, menu và đổi phiên A02/A03.
+## 4. Chủ sở hữu và quy tắc tích hợp
 
-## 4. Chủ sở hữu các phần dùng chung
-
-| Phần | Người chính | Người sử dụng / lưu ý |
+| Phần | Người chính | Quy tắc |
 |---|---|---|
-| PHP starter DB/JSON/CORS/validate mẫu | Giữ nguyên bộ giảng viên | Không viết lại hoặc sửa helper gốc để hợp thức hóa riêng một màn hình |
-| [Auth, session và CSRF](<auth-integration.md>) | A | B/C dùng chung kiểm tra quyền phía server và cookie phiên. Login/logout thuộc A02 |
-| Header/menu/avatar/logout/profile link Vue | A | Khung header thuộc A03; C ghép tổng quan admin ở T5 |
-| [Upload một ảnh](<upload-integration.md>) | B | A/B dùng `avatar` cho user/phòng, B dùng `device` cho thiết bị, C dùng `borrow` cho mượn/trả |
-| [API client Vue](<api-client.md>) | C | A/B dùng `fetch` qua client chung, gửi cookie, giữ CSRF trong bộ nhớ và đọc envelope/errors; A đã review, B đã nhận hướng dẫn theo xác nhận của chủ repo |
-| Gửi mail nghiệp vụ | A | T4 mới cần; C batch NC dùng lại nếu chọn NC |
-| SQL chung và thay đổi cấu trúc | C quản lý tích hợp, A/B chịu trách nhiệm phần mình | Thay đổi phá tương thích phải có PR/tài liệu trước khi ghép |
+| PHP starter DB/JSON/CORS/sample | Bộ giảng viên | Không viết lại helper gốc để hợp thức hóa một màn hình. B03 đã **bổ sung** hàm validate phòng trong [controller common](<../final-api/app/controller/common.php>); không còn khẳng định cả 5 file nguyên hash 07/12. Các hàm mẫu và bốn file gốc còn lại giữ nguyên; baseline trong scaffold là lịch sử. |
+| [Auth/session/CSRF](<auth-integration.md>) | A | B/C gọi quyền server; app dùng [authSession](<../final-frontend/src/services/authSession.js>) để tuần tự hóa refresh/login/logout, không lưu token/password vào browser storage |
+| [Header/Home](<home-shell-integration.md>) | A | No2/No3/No5/No6 dưới shell; T5 C chỉ gắn tổng quan khi đến mốc |
+| [Upload](<upload-integration.md>) | B | Preset avatar/device/borrow; controller lo quyền/transaction/rollback |
+| [API client](<api-client.md>) | C | Singleton chung, không wrapper/helper trùng, không retry request ghi |
+| SQL/thay đổi cấu trúc | C quản lý tích hợp | A/B chịu trách nhiệm phần mình; thay đổi phải có PR/tài liệu trước |
+| Mail nghiệp vụ | A | T4; batch NC của C chỉ dùng lại sau khi chọn NC |
 
-Đây là trách nhiệm nội bộ đã chốt cho phần dùng chung, không đổi điểm khối lượng/No màn hình của giảng viên. C chuẩn bị SQL không làm các chức năng của A/B được tính hoàn thành.
+## 5. PR, checklist và tài liệu
 
-## 5. Nhánh, PR và điều kiện bàn giao
-
-- Một task/nhánh nhỏ, ví dụ `feat/auth-session`, `feat/classroom-management`, `feat/device-type-management`; không cần ba nhánh cá nhân cố định.
-- Commit theo Conventional Commits: `feat(auth): ...`, `feat(classrooms): ...`, `fix(...): ...`, `docs(...): ...`, `test(...): ...`; không tiền tố công cụ/assistant.
-- PR nêu phạm vi/No màn hình, bước thử, case lỗi/quyền và ảnh hoặc kết quả kiểm tra. Không commit dependency build output, ảnh upload thật, secret hay dump database thật.
-- `PHP lint`/`Frontend build` xanh là điều kiện kỹ thuật, không thay review/kiểm thử nghiệp vụ. Approval không bắt buộc; vẫn thực hiện review chéo **B review A, C review B, A review C**.
-- Chỉ đánh dấu BB/NC hoàn thành khi chức năng đã chạy đúng và ghép nhánh chung; chuẩn bị schema/hợp đồng hoặc tạo nhánh không phải hoàn thành chức năng.
-
-## 6. Những việc không cần làm ngay
-
-Không framework PHP, ORM, Docker, CI mới, public deployment, chart, popup, nhiều ảnh, CSV, cron hay SMTP GitHub. Gửi email kích hoạt/reset thật thuộc nghiệp vụ T4 của A, không liên quan email thông báo GitHub đã cấu hình.
+- Một task/nhánh nhỏ, commit Conventional Commits, không tiền tố công cụ. PR nêu phạm vi, test thực tế/giới hạn, case lỗi/quyền và bằng chứng đã che bí mật.
+- `PHP lint`/`Frontend build` xanh là điều kiện kỹ thuật, không thay test nghiệp vụ/review. B review A, C review B, A review C; approval không bắt buộc. Không tự nhận approval khi chỉ có COMMENTED hoặc phản hồi xử lý review.
+- Completed chỉ sau checklist/test/merge main/Closed. Mục có cả T2/T4/T5 không được tích toàn bộ vì mới xong T2. Hạng mục gửi bài/ba máy cần bằng chứng thật.
+- **README mục Tài liệu dự án chỉ chứa tài liệu chính lâu dài** (thiết lập, database, contract, bàn giao, yêu cầu, phân công, tham khảo, tiến độ). Audit/test/checkpoint/ảnh/ghi nhận PR đặt trong [hồ sơ checkpoint](<checkpoints/t2-readiness-audit.md>) và liên kết qua PROGRESS/tài liệu mảng, không thêm vào bảng chính ở các giai đoạn sau.
+- Không commit output build/dependency/upload thật/secret/dump thật. Không thêm framework/ORM/router/CI/deploy/SMTP/NC để hoàn tất T2.

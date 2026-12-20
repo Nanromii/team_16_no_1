@@ -50,7 +50,7 @@ await api.post('classrooms.php', form, { id: 21 }) // Multipart sửa vẫn POST
 
 `api.refreshSession()` gọi GET `session.php`, giữ `data.csrf_token` trong bộ nhớ và trả **nguyên envelope** để tầng gọi dùng `authenticated`, `role`, `account`. Cookie HttpOnly do browser quản lý; CSRF không phải token xác thực. Nếu chưa có token, request ghi đầu tiên tự đọc session trước; GET bình thường không làm việc này.
 
-`GET session.php` đã có trong [T2-A01](<auth-integration.md>). Ví dụ sau mô tả cách tích hợp `login.php` và `logout.php` khi T2-A02 triển khai hai endpoint này:
+`GET session.php` có từ [T2-A01](<auth-integration.md>); `login.php`/`logout.php` đã triển khai trong [A02](<checkpoints/t2-a02-login-logout.md>). Ví dụ mức thấp sau minh họa hợp đồng; trong app dùng [authSession.js](<../final-frontend/src/services/authSession.js>) để đồng bộ cả role/account/CSRF và tránh race:
 
 ```js
 const session = await api.refreshSession() // Có thể chưa login: account/role null, vẫn có token.
@@ -62,7 +62,7 @@ await api.post('logout.php') // Dùng token hiện tại.
 const signedOut = await api.refreshSession() // Đọc token guest mới sau logout thành công.
 ```
 
-Đây là hướng dẫn, **không triển khai Auth/Login**. Tầng gọi phải `await refreshSession()` sau login/logout trước khi gửi thao tác ghi tiếp theo; không lấy token từ response login. Reload trang làm mất token trong bộ nhớ; lần ghi tiếp theo sẽ đọc session lại. Refresh thất bại không giữ token cũ và không cho request ghi đang chờ đi tiếp. Lỗi login không tự đọc lại session, logout hoặc retry.
+Client C01 không tự triển khai Auth/Login; A02/A03 hiện đã cung cấp lifecycle đó. Tầng gọi phải `await refreshSession()` sau login/logout trước khi gửi thao tác ghi tiếp theo; không lấy token từ response login. Reload trang làm mất token trong bộ nhớ; lần ghi tiếp theo sẽ đọc session lại. Refresh thất bại không giữ token cũ và không cho request ghi đang chờ đi tiếp. Lỗi login không tự đọc lại session, logout hoặc retry.
 
 ## 4. Lỗi cho UI
 

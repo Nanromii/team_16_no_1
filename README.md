@@ -37,7 +37,7 @@ Thông tin mượn–trả bao gồm phòng học, thời gian, ghi chú và ả
 
 **Chức năng nâng cao:** nhiều ảnh, popup mượn–trả/xem ảnh lớn, xuất CSV lịch sử, tác vụ định kỳ xóa tài khoản chưa kích hoạt và gửi email nhắc trả quá hạn. Các mục này được thực hiện sau khi phần bắt buộc đã ổn định.
 
-**Tiến độ T2 · rà soát 19/12/2026: 6/10 Issue Completed (6/9 Issue cá nhân).** Đã đối chiếu code `main` tại `8e5935c` với checklist/test/PR merge/Closed trên GitHub: ba phần dùng chung [Auth/Session/CSRF](<docs/auth-integration.md>), [upload ảnh](<docs/upload-integration.md>), [API client Vue](<docs/api-client.md>), cùng [No2 — tìm/xóa phòng học](<docs/checkpoints/t2-b02-classroom-search.md>), [No5 — tìm/xóa/options](<docs/checkpoints/t2-c02-device-type-search.md>) và [No6 — đăng ký loại thiết bị](<docs/checkpoints/t2-c03-device-type-create.md>) đã hoàn thành. **#5 Ready; #9 đã gỡ `blocked`** vì đủ tiên quyết. Chưa có login/logout, header/Home theo role hoặc No3 đăng ký phòng trên `main`; **#6/#13 vẫn blocked**, chưa nghiệm thu/nộp toàn T2. Xem [báo cáo rà soát và kiểm tra chạy mới](<docs/checkpoints/t2-readiness-audit.md>), [bàn giao nhóm](<docs/team-handoff.md>) và [tiến độ từng Issue](<PROGRESS.md>).
+**Tiến độ T2 · cập nhật 20/12/2026:** cả **9/9 Issue cá nhân đã kiểm thử, merge và Closed** trên `main` tại `c7f3d7f`: Auth/Session/CSRF, login/logout, Header/Home theo vai trò, upload/API client và No2/No3/No5/No6. Công việc thứ 10 — **[T2-ALL01 #13](https://github.com/Nanromii/team_16_no_1/issues/13)** — đủ **9/9 tiên quyết để chuyển Ready**, chưa phải đã nghiệm thu hoặc nộp toàn T2. Còn xác nhận môi trường từng thành viên, nghiệm thu chung và bằng chứng gửi bài; xem [tiến độ](<PROGRESS.md>) và [bàn giao nhóm](<docs/team-handoff.md>).
 
 ## 3. Công nghệ và kiến trúc
 
@@ -110,7 +110,7 @@ team_16_no_1/
 
 ### 5.1. Yêu cầu môi trường
 
-- PHP **8.6.0**, bật `PDO`, `pdo_mysql`, `mbstring`; phần ảnh cần `fileinfo`.
+- PHP **8.6.0**, bật `PDO`, `pdo_mysql`, `mbstring`, `fileinfo` và `intl` (chuẩn hóa Unicode NFC cho No3).
 - Node.js **26.14.0** và npm.
 - MySQL-compatible và Git; máy kiểm tra dùng MariaDB **10.4.32** của XAMPP.
 
@@ -166,9 +166,11 @@ php -S 127.0.0.1:8000 -t final-api
 - Endpoint mẫu: **http://127.0.0.1:8000/app/controller/announcement.php**.
 - Cấu hình kết nối MySQL tại [db.php](<final-api/app/common/db.php#L12-L19>): host `127.0.0.1`, port `3306`, database `final_course`, user `root`, mật khẩu rỗng cho môi trường phát triển.
 
-Trước khi gọi API, làm theo [hướng dẫn database](<database/README.md>): tạo database **mới/trống**, import [schema](<database/schema.sql>) → [seed](<database/seed.sql>) → [verify](<database/verify.sql>), rồi [cài ảnh fixture](<database/fixtures/README.md>). Không import đè database có dữ liệu cần giữ. Tài khoản demo trong SQL chưa thể đăng nhập cho tới khi A triển khai login/logout (#5); `GET session.php` chỉ mở/kiểm tra phiên, không xác thực mật khẩu.
+Trước khi gọi API, làm theo [hướng dẫn database](<database/README.md>): tạo database **mới/trống**, import [schema](<database/schema.sql>) → [seed](<database/seed.sql>) → [verify](<database/verify.sql>), rồi [cài ảnh fixture](<database/fixtures/README.md>). Không import đè database có dữ liệu cần giữ. Tài khoản demo đã đăng nhập được tại `http://127.0.0.1:5173/#/login` qua A02; dùng tài khoản local trong hướng dẫn database. `GET session.php` chỉ mở/kiểm tra phiên; `POST login.php` mới xác thực mật khẩu.
 
-API mẫu announcement đã đọc/ghi được database nhưng **chưa có auth**, chỉ dùng local smoke test. Nghiệp vụ hiện có: `GET session.php`, `classrooms.php` **GET/DELETE**, `device_types.php` **GET/POST/DELETE** và `device_type_options.php` **GET**, kèm ba route Vue `#/classrooms`, `#/device-types`, `#/device-types/create`. Các API quản trị kiểm tra quyền phía server; chưa có login/logout, POST tạo phòng hoặc endpoint mượn–trả. Xem [phạm vi API đã triển khai](<docs/api-contract.md#L227-L239>) và [ma trận đối chiếu T2](<docs/checkpoints/t2-readiness-audit.md>); không thay định dạng JSON/helper gốc.
+API mẫu announcement đã đọc/ghi được database nhưng **chưa có auth**, chỉ dùng local smoke test. Nghiệp vụ T2 hiện có: `GET session.php`, `POST login.php/logout.php`, `classrooms.php` **GET/POST/DELETE**, `device_types.php` **GET/POST/DELETE** và `GET device_type_options.php`. Vue có login, hai Home/Admin–User và các route `#/classrooms`, `#/classrooms/create`, `#/device-types`, `#/device-types/create` dưới Header chung. Các API quản trị kiểm tra quyền phía server. Email, hồ sơ, quản lý thiết bị/user/lịch sử, mượn–trả và tổng quan thuộc T4/T5, chưa triển khai. Xem [phạm vi API](<docs/api-contract.md#9-phạm-vi-đã-triển-khai-ở-t2>).
+
+**Giới hạn server upload:** PHP 8.6 built-in có thể trả HTML 413 trước controller khi request vượt `post_max_size`. Ca này đã kiểm chứng JSON chuẩn bằng Apache riêng + PHP 8.6 CGI; không coi built-in là môi trường nghiệm thu đầy đủ lỗi upload. Xem cấu hình và cách kiểm tra trong [thiết lập môi trường](<docs/development-setup.md>).
 
 CORS backend cho phép `http://127.0.0.1:5173` và `http://localhost:5173`. Khi tích hợp API, sử dụng frontend ở cổng **5173**; origin của bản preview cổng 4173 chưa nằm trong cấu hình CORS.
 
@@ -223,15 +225,14 @@ Mỗi thành viên cần chấp nhận lời mời cộng tác và tự bật **
 
 ## 7. Tài liệu dự án
 
+Chỉ liệt kê tài liệu chính, dùng lâu dài. Hồ sơ kiểm thử, rà soát/gỡ block, ảnh và ghi nhận theo từng PR/checkpoint đặt tại `docs/checkpoints/`, được liên kết từ [tiến độ](<PROGRESS.md>) hoặc tài liệu bàn giao liên quan; không thêm từng hồ sơ phụ vào bảng này ở các giai đoạn sau.
+
 | Tài liệu | Nội dung |
 |---|---|
 | [Thiết lập môi trường](<docs/development-setup.md>) | XAMPP, runtime đúng phiên bản và cách chạy |
 | [Database dùng chung](<database/README.md>) | Import SQL, quan hệ, dữ liệu mẫu và tài khoản demo |
 | [Hợp đồng API](<docs/api-contract.md>) | Endpoint, tham số, JSON, validate, phân trang và session/quyền |
 | [Bàn giao nhóm](<docs/team-handoff.md>) | Chủ sở hữu, cách tích hợp và điều kiện bắt đầu các việc tiếp theo |
-| [Rà soát T2 và gỡ block](<docs/checkpoints/t2-readiness-audit.md>) | Ma trận yêu cầu/code/test, bốn điều kiện từng tiên quyết, #9 đã Ready và phần còn thiếu của #6/#13 |
-| Kiểm thử T2: [A01](<docs/checkpoints/t2-a01-auth-session.md>) · [B01](<docs/checkpoints/t2-b01-image-upload.md>) · [C01](<docs/checkpoints/t2-c01-api-client.md>) | Kết quả local, review công khai, CI và xác nhận bàn giao của chủ repo |
-| [Kết quả kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) | Kết quả thực tế và giới hạn chưa nghiệm thu |
 | [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>) | Quy tắc nghiệp vụ, điều kiện kiểm tra và thao tác từng màn hình |
 | [Bảng phân công và yêu cầu](<docs/requirements/assigne_list.md#L1-L92>) | Phạm vi bắt buộc/nâng cao và phân chia công việc theo đề tài |
 | [Giao diện tham khảo](<docs/requirements/No1_muon_tra_thiet_bi.html>) | Mẫu minh họa các màn hình; tải về và mở bằng trình duyệt |

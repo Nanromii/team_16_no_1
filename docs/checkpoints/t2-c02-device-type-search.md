@@ -17,7 +17,7 @@ const options = data.items.map(t => ({ value: t.id, label: `${t.code} – ${t.na
 Dùng ID dạng số làm giá trị; xử lý 403 theo phiên thay vì coi là danh sách trống. Đã thử dựng `select` trên Chrome bằng phản hồi thật, chưa làm màn T4 của B.
 
 - **C03 (#12), kế hoạch ban đầu đã thực hiện ngày 19/12:** đã đối chiếu [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19). Khi cập nhật theo `main`, ghép theo phương thức, không lấy nguyên một phiên bản của hai file PHP dùng chung. Giữ `search/find/options/delete` và `index/show/destroy` của C02; ghép `duplicateFields/create` và `store` cùng dispatch POST `step=validate/create` của C03, giữ một lần khởi tạo A01. Chỉ cấm `id` ở POST, không chặn chi tiết và xóa. Giữ unique mã/tên và `max_hours` 1–168. Ghép hai hash `#/device-types` và `#/device-types/create` trong [App](../../final-frontend/src/App.vue); chạy lại cả No5 và No6. Riêng C02 không có POST, nút Thêm chỉ là liên kết, Sửa chưa bật (T4).
-- **A/ALL01:** 403 hiện hướng dẫn đăng nhập, không tự tạo phiên hay tự thử lại DELETE. Cần ghép điều hướng đăng nhập/menu A02/A03, thử phiên thật Admin/User và hết phiên ở #13. Chưa gỡ `blocked` của #13.
+- **A/ALL01 — cập nhật 20/12:** A02/A03 đã merge, No5 chạy dưới Header/guard với login thật Admin/User. Audit có 39 browser shell và [6 regression CSRF](<../../final-frontend/tests/device-type-session.browser.mjs>): 403 không phát lại DELETE; nút tải lại xác minh session/token trước GET, người dùng xác nhận thao tác xóa mới. Follow-up thuộc PR audit, không coi đã ở main trước khi PR đó merge. Gate ALL01 hiện đủ 9/9, xem [audit](<t2-readiness-audit.md>).
 
 ## Chạy lại trên DB riêng
 
@@ -49,6 +49,6 @@ npm run build
 | Xóa dòng cuối trang 3 | Tự lùi đúng trang mà vẫn giữ lọc | Seed xếp DESC nên trang 3 là MC đang được tham chiếu. Sau ca DH, thêm riêng 21 loại trống mã ZA…ZU tên cùng tiền tố `C02fixture`, lọc tiền tố, xóa dòng duy nhất trang 3. Quan sát GET 3 → DELETE → GET 3 → GET 2; tổng 20, STT cuối 20 |
 | Vue khi chậm/mất mạng | Không ghi đè kết quả mới, không phát lại DELETE | Chrome trì hoãn GET cũ, thay query để PHP trả 422/404, ngắt mạng một DELETE và bỏ cookie để nhận 403. Kết quả mới giữ nguyên, có báo lỗi, không tự gửi lại. Không tràn ngang ở 320/390/768 px |
 
-Hồi quy bản ghép ngày **19/12/2026**: C02 27/27, C03 553 assertion HTTP/DB, Chrome No5 → tạo No6 → tìm/options/xóa ở No5 đạt; chi tiết và giới hạn xem [hồ sơ C03](t2-c03-device-type-create.md#xử-lý-review-a-và-hồi-quy-bản-ghép--19122026). Góp ý không chặn merge của A về refresh CSRF danh sách và focus phòng thủ tiếp tục theo dõi tại ALL01; không coi review COMMENTED là approval mới.
+Hồi quy bản ghép ngày **19/12/2026**: C02 27/27, C03 553 assertion HTTP/DB, Chrome No5 → tạo No6 → tìm/options/xóa ở No5 đạt; chi tiết và giới hạn xem [hồ sơ C03](t2-c03-device-type-create.md#xử-lý-review-a-và-hồi-quy-bản-ghép--19122026). Góp ý không chặn merge của A về refresh CSRF/focus được xử lý trong PR audit ngày 20/12, có 6/6 regression nêu trên; kết quả 19/12 vẫn giữ là lịch sử. Không coi COMMENTED là approval mới.
 
 Ảnh chỉ dùng dữ liệu mẫu: [danh sách desktop](t2-c02/list.png) · [mobile khi gặp 409](t2-c02/mobile.png). Chưa mô phỏng deadlock thật hoặc đo tải lớn; test cạnh tranh dùng lock timeout, không thay cho review của A.

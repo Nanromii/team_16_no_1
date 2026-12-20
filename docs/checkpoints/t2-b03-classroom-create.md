@@ -12,12 +12,10 @@ B — Vũ Thu Hằng (`Snowyn-856`); review chéo — C — Vũ Quang Nam (`Nanr
   dùng A01 Admin/CSRF, upload B01, giữ GET/DELETE No2.
 - [Model](<../../final-api/app/model/classroom.php>) dùng PDO/transaction; DB chỉ lưu
   basename ảnh mới, rollback lỗi sau INSERT, dọn đúng ảnh mới khi DB lỗi.
-- [Vue](<../../final-frontend/src/App.vue>) dùng client C01, ba bước nhập → xác nhận
+- [Vue No3](<../../final-frontend/src/views/ClassroomCreateView.vue>) dùng client C01, ba bước nhập → xác nhận
   chỉ đọc → hoàn tất. Sửa lại giữ text/File; lượt mới, logout, đổi identity và
   reload xóa draft. Không có temp-upload token hoặc endpoint cấp phiên thử.
-- **In Progress — đã kiểm thử, chờ merge/Closed**. Không đánh dấu Completed hoặc
-  gỡ dependency ALL01 chỉ vì source/test/CI đã đạt. Không thay schema/starter/API
-  contract/CI/branch protection; không thêm gate A02/A03/B02, UNIQUE tên hay NC.
+- **Completed — đối chiếu 20/12/2026:** PR #28 merge `615ccc3`, #9 Closed, CI HEAD `aaf2ce2` xanh 2/2, cả 5 review thread đã resolved. A03/PR #29 tách form sẵn có khỏi App vào component No3 dưới Header chung, không đổi nghiệp vụ. Không đổi schema/API/CI/branch protection; B03 **bổ sung** hàm validate phòng trong controller common, không sửa hàm mẫu. Không còn khẳng định file common nguyên hash starter.
 
 ## Đối chiếu review ngày 19/12 và sửa bổ sung ngày 20/12/2026 (UTC+7)
 
@@ -133,10 +131,12 @@ cả nhóm trên nhánh chung, không thêm A02 thành gate B03.
 - [Xác nhận read-only và preview ảnh](<t2-b03/01-real-confirm.png>).
 - [Hoàn tất sau create thật](<t2-b03/02-real-complete.png>).
 
-## Điều kiện còn lại trước Completed
+## Checklist Completed — đồng bộ sau merge ngày 20/12/2026
 
 - [x] Source và các ca review có test hồi quy; HTTP/DB và Chrome chạy mới đạt.
 - [x] PHP lint/production build local đúng runtime; checkpoint nêu expected/actual.
-- [ ] CI **commit mới nhất** xanh; trao đổi review trên PR được giải quyết.
-- [ ] PR merge vào main, Issue Closed, xác nhận checklist nghiệm thu rồi mới
-  cập nhật Completed; ALL01 không được tự gỡ block trong lần sửa này.
+- [x] CI HEAD `aaf2ce2` xanh 2/2; 5/5 thread review C resolved, đã trả lời xử lý.
+- [x] PR #28 merge `615ccc3`, Issue #9 Closed; bổ sung ô merge còn sót của checklist nghiệm thu theo bằng chứng GitHub.
+- [x] Chạy lại trên `main c7f3d7f`: **414 assertion HTTP/DB đạt** qua Apache riêng + PHP 8.6 CGI (gồm JSON 413), No2 52/52 và Chrome **18 mock + 18 real** đạt. DB/ảnh thử riêng, không chỉnh nghiệp vụ để né SAPI built-in.
+
+Gate ALL01 chỉ mở sau khi đủ **tất cả chín** Issue; kết luận hiện tại ở [audit T2](<t2-readiness-audit.md>), không phải nghiệm thu/nộp ALL01.
