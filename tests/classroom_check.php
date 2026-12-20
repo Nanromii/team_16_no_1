@@ -8,8 +8,14 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-require_once __DIR__ . '/../final-api/app/common/auth.php';
-require_once __DIR__ . '/../final-api/app/controller/classrooms.php';
+$apiRoot = isset($argv[1]) ? realpath($argv[1]) : realpath(__DIR__ . '/../final-api');
+if ($apiRoot === false) {
+    throw new RuntimeException('API root không tồn tại.');
+}
+require_once $apiRoot . '/app/common/auth.php';
+require_once $apiRoot . '/app/controller/classrooms.php';
+// CLI fixtures deliberately choose fresh IDs; HTTP still uses A01 strict mode.
+ini_set('session.use_strict_mode', '0');
 
 $tests = 0;
 
@@ -151,8 +157,8 @@ function insert_classroom(PDO $db, string $name, string $building, string $descr
 
 function create_avatar_file(string $filename): string
 {
-    $path = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'final-api'
-        . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar'
+    global $apiRoot;
+    $path = $apiRoot . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar'
         . DIRECTORY_SEPARATOR . $filename;
 
     if (is_file($path)) {
@@ -397,12 +403,12 @@ try {
     $missingId = classroom_request('GET', ['id' => 999999], $adminSession);
     check($missingId['status'] === 404, 'ID đúng kiểu không tồn tại trả 404');
 
-    $post = classroom_request('POST', [], $adminSession, $adminToken);
+    $put = classroom_request('PUT', [], $adminSession, $adminToken);
     check(
-        $post['status'] === 405
-            && str_contains($post['json']['message'], 'HTTP method')
-            && ($post['headers']['allow'] ?? '') === 'GET, DELETE',
-        'POST sai method trả 405 và Allow header đúng'
+        $put['status'] === 405
+            && str_contains($put['json']['message'], 'HTTP method')
+            && ($put['headers']['allow'] ?? '') === 'GET, DELETE, POST',
+        'PUT sai method trả 405 và Allow header gồm POST của No3'
     );
 
     $options = classroom_request('OPTIONS');
