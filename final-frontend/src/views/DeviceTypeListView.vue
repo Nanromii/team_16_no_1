@@ -132,7 +132,7 @@ onUnmounted(() => { active = false; revision++ })
     <div class="panel">
       <header>
         <h1>Loại thiết bị <span aria-hidden="true">›</span> Tìm kiếm</h1>
-        <a href="#/device-types/create" class="button add">
+        <a href="#/device-types/create" class="button add catalog-add">
           <span aria-hidden="true">+</span> Thêm loại thiết bị
         </a>
       </header>
@@ -196,9 +196,9 @@ onUnmounted(() => { active = false; revision++ })
               <td role="cell" data-label="Số thiết bị">{{ item.device_count }}</td>
               <td role="cell">
                 <div class="actions">
+                  <button type="button" disabled title="Chức năng sửa sẽ có ở tuần 4">Sửa</button>
                   <button type="button" class="delete" :disabled="deleting"
                     :aria-label="`Xóa ${item.name} (${item.code})`" @click="removeType(item)">Xóa</button>
-                  <button type="button" disabled title="Chức năng sửa sẽ có ở tuần 4">Sửa</button>
                 </div>
               </td>
             </tr>
