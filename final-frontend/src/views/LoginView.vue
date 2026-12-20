@@ -8,8 +8,16 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    errorMessage: {
+        type: String,
+        default: '',
+    },
+    sessionLoading: {
+        type: Boolean,
+        default: false,
+    },
 })
-const emit = defineEmits(['logged-in'])
+const emit = defineEmits(['logged-in', 'retry-session'])
 const loginInput = ref('')
 const passwordInput = ref('')
 const submitting = ref(false)
@@ -74,7 +82,7 @@ function handleLoginError(error) {
  * Submit the shared Admin/User login form using C01's API client.
  */
 async function submitLogin() {
-    if (submitting.value) return
+    if (submitting.value || props.sessionLoading) return
 
     clearErrors()
 
@@ -104,6 +112,13 @@ async function submitLogin() {
                 {{ props.notice }}
             </p>
 
+            <div v-if="props.errorMessage" class="banner banner-error" role="alert">
+                <p>{{ props.errorMessage }}</p>
+                <button type="button" :disabled="props.sessionLoading || submitting" @click="emit('retry-session')">
+                    Kiểm tra lại phiên
+                </button>
+            </div>
+
             <p v-if="formError" class="banner banner-error" role="alert">
                 {{ formError }}
             </p>
@@ -122,7 +137,7 @@ async function submitLogin() {
                         name="login"
                         autocomplete="username"
                         placeholder="Nhập email hoặc tên đăng nhập"
-                        :disabled="submitting"
+                        :disabled="submitting || props.sessionLoading"
                     />
                 </div>
 
@@ -139,11 +154,11 @@ async function submitLogin() {
                         name="password"
                         autocomplete="current-password"
                         placeholder="Nhập mật khẩu"
-                        :disabled="submitting"
+                        :disabled="submitting || props.sessionLoading"
                     />
                 </div>
 
-                <button type="submit" class="submit-button" :disabled="submitting">
+                <button type="submit" class="submit-button" :disabled="submitting || props.sessionLoading">
                     {{ submitting ? 'Đang đăng nhập...' : 'Đăng nhập' }}
                 </button>
             </form>

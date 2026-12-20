@@ -10,6 +10,41 @@ class ClassroomModel
         $this->db = $db;
     }
 
+    public function create(array $data): array
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $statement = $this->db->prepare(
+                'INSERT INTO classrooms (name, building, description, avatar) '
+                . 'VALUES (:name, :building, :description, :avatar)'
+            );
+            $statement->execute([
+                'name' => $data['name'],
+                'building' => $data['building'],
+                'description' => $data['description'],
+                'avatar' => $data['avatar'],
+            ]);
+
+            $classroom = $this->find((int) $this->db->lastInsertId());
+            if ($classroom === null) {
+                throw new RuntimeException('Không thể đọc phòng học vừa tạo.');
+            }
+
+            $this->db->commit();
+            return $classroom;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                try {
+                    $this->db->rollBack();
+                } catch (Throwable $rollbackException) {
+                    error_log('Classroom transaction rollback failed: ' . $rollbackException);
+                }
+            }
+            throw $exception;
+        }
+    }
+
     public function search(string $building, string $keyword, array $pagination): array
     {
         $conditions = [];

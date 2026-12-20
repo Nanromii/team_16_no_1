@@ -12,6 +12,7 @@ import { resolveGuardedHash } from './utils/navigation.js'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
+import ClassroomCreateView from './views/ClassroomCreateView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import LoginView from './views/LoginView.vue'
@@ -22,6 +23,8 @@ const hash = ref(window.location.hash)
 const notice = ref('')
 const actionError = ref('')
 const loggingOut = ref(false)
+const checkingRoute = ref(true)
+let refreshId = 0
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
 
@@ -59,19 +62,25 @@ function enforceRouteGuard() {
  * Synchronize the session with the server and detect revoked or expired sessions.
  */
 async function refreshAndGuard(showRevokedNotice = false) {
+  const id = ++refreshId
   const wasAuthenticated = authSession.authenticated
+  checkingRoute.value = true
   actionError.value = ''
 
   try {
     const session = await syncSession()
+    if (id !== refreshId) return
 
     if (showRevokedNotice && wasAuthenticated && !session.authenticated) {
       notice.value = 'Phiên đăng nhập đã hết hiệu lực hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.'
     }
-    
     enforceRouteGuard()
   } catch (error) {
+    if (id !== refreshId) return
     actionError.value = formatApiErrorMessage(error)
+    enforceRouteGuard()
+  } finally {
+    if (id === refreshId) checkingRoute.value = false
   }
 }
 
@@ -79,7 +88,8 @@ async function refreshAndGuard(showRevokedNotice = false) {
  * Handle hash changes and re-verify server session state for authenticated navigation.
  */
 async function handleHashChange() {
-  hash.value = window.location.hash
+  // Never mount a newly requested feature using an unverified/stale role.
+  enforceRouteGuard()
 
   if (authSession.authenticated) {
     await refreshAndGuard(true)
@@ -94,6 +104,7 @@ async function handleHashChange() {
 function handleNavigate(targetHash) {
   notice.value = ''
   actionError.value = ''
+  if (authSession.authenticated && window.location.hash !== targetHash) checkingRoute.value = true
   navigateTo(targetHash)
 }
 
@@ -101,6 +112,8 @@ function handleNavigate(targetHash) {
  * Redirect to the role-appropriate home route after a successful login.
  */
 function handleLoggedIn(session) {
+  ++refreshId
+  checkingRoute.value = false
   notice.value = ''
   actionError.value = ''
   navigateTo(resolveHomeHash(session.role))
@@ -112,6 +125,8 @@ function handleLoggedIn(session) {
 async function handleLogout() {
   if (loggingOut.value) return
 
+  ++refreshId
+  checkingRoute.value = false
   loggingOut.value = true
   actionError.value = ''
   notice.value = ''
@@ -121,14 +136,11 @@ async function handleLogout() {
     notice.value = 'Bạn đã đăng xuất thành công.'
     navigateTo('#/login')
   } catch (error) {
+    actionError.value = formatApiErrorMessage(error)
     if (error instanceof ApiError && error.kind === 'network') {
-      actionError.value = formatApiErrorMessage(error)
-    } else if (!authSession.authenticated) {
-      notice.value = 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.'
-      navigateTo('#/login')
-    } else {
-      actionError.value = formatApiErrorMessage(error)
+      notice.value = 'Chưa thể xác nhận đăng xuất trên máy chủ. Vui lòng thử lại khi có kết nối.'
     }
+    enforceRouteGuard()
   } finally {
     loggingOut.value = false
   }
@@ -162,6 +174,9 @@ onUnmounted(() => {
   <LoginView
     v-else-if="!authSession.authenticated || hash === '#/login'"
     :notice="notice"
+    :error-message="actionError || authSession.syncError"
+    :session-loading="authSession.loading || loggingOut"
+    @retry-session="refreshAndGuard(false)"
     @logged-in="handleLoggedIn"
   />
 
@@ -175,24 +190,18 @@ onUnmounted(() => {
       @navigate="handleNavigate"
     />
 
-    <template v-if="isAdmin">
+    <p v-if="actionError" class="shell-error" role="alert">{{ actionError }}</p>
+    <p v-if="checkingRoute" role="status">Đang kiểm tra quyền truy cập...</p>
+
+    <template v-else-if="isAdmin">
       <ClassroomListView v-if="hash === '#/classrooms'" />
-      <PlaceholderFeatureView
-        v-else-if="hash === '#/classrooms/create'"
-        title="Đăng ký phòng học"
-        stage="Điểm gắn T2 — Chờ B03"
-        description="Vị trí tích hợp màn hình đăng ký phòng học (No3) do thành viên B bàn giao ở T2-B03. Hiện chưa triển khai trong T2-A03 và không gọi máy chủ."
-        back-hash="#/admin"
-        back-label="Quay lại trang chủ quản trị"
-        @navigate="handleNavigate"
-      />
+      <ClassroomCreateView v-else-if="hash === '#/classrooms/create'" />
       <DeviceTypeListView v-else-if="hash === '#/device-types'" />
       <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" />
       <AdminHomeView
         v-else
         :account="authSession.account"
         :notice="notice"
-        :error-message="actionError"
         @navigate="handleNavigate"
       />
     </template>
@@ -211,7 +220,6 @@ onUnmounted(() => {
         v-else
         :account="authSession.account"
         :notice="notice"
-        :error-message="actionError"
         @navigate="handleNavigate"
       />
     </template>
@@ -243,8 +251,17 @@ onUnmounted(() => {
   text-align: center;
 }
 
-.status-error {
+.status-error,
+.shell-error {
   color: #b91c1c;
+}
+
+.shell-error {
+  margin: 16px;
+  padding: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
 }
 
 .retry-button {

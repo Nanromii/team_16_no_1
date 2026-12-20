@@ -62,7 +62,7 @@ test('home menu groups separate admin and user scopes cleanly', () => {
   assert.equal(classroomGroup.items[0].hash, '#/classrooms')
   assert.equal(classroomGroup.items[0].implemented, true)
   assert.equal(classroomGroup.items[1].hash, '#/classrooms/create')
-  assert.equal(classroomGroup.items[1].implemented, false)
+  assert.equal(classroomGroup.items[1].implemented, true)
   assert.equal(deviceTypeGroup.items[0].hash, '#/device-types')
   assert.equal(deviceTypeGroup.items[1].hash, '#/device-types/create')
 })

@@ -3,12 +3,11 @@ import { API_BASE_URL } from '../services/api.js'
 const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/admin',
     '#/classrooms',
+    '#/classrooms/create',
     '#/device-types',
     '#/device-types/create',
 ])
-const ADMIN_RESERVED_ROUTES = new Set([
-    '#/classrooms/create',
-])
+const ADMIN_RESERVED_ROUTES = new Set()
 const ADMIN_ALLOWED_ROUTES = new Set([
     ...ADMIN_IMPLEMENTED_ROUTES,
     ...ADMIN_RESERVED_ROUTES,
@@ -18,7 +17,7 @@ const USER_ALLOWED_ROUTES = new Set([
     '#/user/profile',
 ])
 
-/* 
+/*
  * Derive the backend origin (protocol + host + port) from C01's configured API_BASE_URL.
  */
 export function resolveBackendOrigin(apiBaseUrl = API_BASE_URL) {
@@ -29,14 +28,14 @@ export function resolveBackendOrigin(apiBaseUrl = API_BASE_URL) {
     }
 }
 
-/* 
+/*
  * Check whether an avatar file name is safe (single segment, no path traversal).
  */
 function isSafeAvatarFileName(value) {
     return typeof value === 'string' && value.trim() !== '' && !value.includes('/') && !value.includes('\\') && !value.includes('..')
 }
 
-/* 
+/*
  * Resolve the circular header avatar URL for the active account.
  * Admin accounts always return an empty string to force the default gray icon.
  */
@@ -54,7 +53,7 @@ export function buildUserAvatarUrl(role, account, apiBaseUrl = API_BASE_URL) {
     return `${resolveBackendOrigin(apiBaseUrl)}/web/avatar/${encodeURIComponent(fileName)}`
 }
 
-/* 
+/*
  * Return the header display name strictly according to role (admin: login_id, user: name).
  */
 export function getAccountDisplayName(role, account) {
@@ -69,7 +68,7 @@ export function getAccountDisplayName(role, account) {
     return ''
 }
 
-/* 
+/*
  * Format the session logged_in_at timestamp strictly as Y-m-d H:i without using the current clock.
  */
 export function formatLoginTimestamp(loggedInAt) {
@@ -87,7 +86,7 @@ export function formatLoginTimestamp(loggedInAt) {
     return `${match[1]} ${match[2]}`
 }
 
-/* 
+/*
  * Return dropdown items for the header account menu according to role.
  * Admin only receives Logout; User receives Profile placeholder (T5) and Logout.
  */
@@ -118,7 +117,7 @@ export function getAccountMenuItems(role) {
     ]
 }
 
-/* 
+/*
  * Return top-bar quick links for the active role.
  */
 export function getHeaderNavLinks(role) {
@@ -139,9 +138,9 @@ export function getHeaderNavLinks(role) {
     return []
 }
 
-/* 
+/*
  * Return grouped menu items for the Admin Home shell.
- * Only merged T2 screens are active; B03 and T4 modules are clearly marked as pending.
+ * Only merged T2 screens are active; T4 modules are clearly marked as pending.
  */
 export function getAdminMenuGroups() {
     return [
@@ -158,8 +157,8 @@ export function getAdminMenuGroups() {
                 {
                     label: 'Thêm mới',
                     hash: '#/classrooms/create',
-                    implemented: false,
-                    statusLabel: 'Điểm gắn T2 (chờ B03)',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T2)',
                 },
             ],
         },
@@ -226,7 +225,7 @@ export function getAdminMenuGroups() {
     ]
 }
 
-/* 
+/*
  * Return grouped menu items allowed for the User Home shell (never includes Admin links).
  */
 export function getUserMenuGroups() {
@@ -258,14 +257,14 @@ export function getUserMenuGroups() {
     ]
 }
 
-/* 
+/*
  * Check whether a hash belongs to an Admin route.
  */
 export function isAdminRoute(hash) {
     return ADMIN_ALLOWED_ROUTES.has(hash)
 }
 
-/* 
+/*
  * Resolve the target hash based on server-verified authentication state and role.
  */
 export function resolveGuardedHash({ authenticated, role, currentHash }) {

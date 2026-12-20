@@ -38,42 +38,42 @@ const homeHash = computed(() => (props.role === 'admin' ? '#/admin' : '#/user'))
 const navLinks = computed(() => getHeaderNavLinks(props.role))
 const menuItems = computed(() => getAccountMenuItems(props.role))
 
-/* 
+/*
  * Reset image error state whenever the account avatar URL changes.
  */
 watch(avatarUrl, () => {
     avatarLoadFailed.value = false
 })
 
-/* 
+/*
  * Close the account dropdown when the active route changes.
  */
 watch(() => props.currentHash, () => {
     menuOpen.value = false
 })
 
-/* 
+/*
  * Toggle the account dropdown visibility when clicking the account name button.
  */
 function toggleMenu() {
     menuOpen.value = !menuOpen.value
 }
 
-/* 
+/*
  * Close the account dropdown explicitly.
  */
 function closeMenu() {
     menuOpen.value = false
 }
 
-/* 
+/*
  * Fall back to the default gray icon if the user's avatar file cannot be loaded.
  */
 function handleAvatarError() {
     avatarLoadFailed.value = true
 }
 
-/* 
+/*
  * Close the dropdown when the user clicks outside the account menu container.
  */
 function handleDocumentClick(event) {
@@ -84,7 +84,7 @@ function handleDocumentClick(event) {
     }
 }
 
-/* 
+/*
  * Close the dropdown when pressing Escape.
  */
 function handleDocumentKeydown(event) {
@@ -93,7 +93,7 @@ function handleDocumentKeydown(event) {
     }
 }
 
-/* 
+/*
  * Handle clicks inside the account dropdown menu.
  */
 function handleMenuItemClick(item) {
@@ -109,7 +109,7 @@ function handleMenuItemClick(item) {
     }
 }
 
-/* 
+/*
  * Determine whether a top-bar navigation link matches the current hash.
  */
 function isActiveLink(linkHash) {
