@@ -8,11 +8,12 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
-import { resolveGuardedHash } from './utils/navigation.js'
+import { parseClassroomEditRoute, resolveGuardedHash } from './utils/navigation.js'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
 import ClassroomCreateView from './views/ClassroomCreateView.vue'
+import ClassroomEditView from './views/ClassroomEditView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import LoginView from './views/LoginView.vue'
@@ -28,6 +29,7 @@ const checkingRoute = ref(true)
 let refreshId = 0
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
+const classroomEditRoute = computed(() => parseClassroomEditRoute(hash.value))
 
 /*
  * Navigate via URL hash without triggering duplicate hash assignments.
@@ -193,6 +195,11 @@ onUnmounted(() => {
     <template v-else-if="isAdmin">
       <ClassroomListView v-if="hash === '#/classrooms'" />
       <ClassroomCreateView v-else-if="hash === '#/classrooms/create'" />
+      <ClassroomEditView
+        v-else-if="classroomEditRoute.matched"
+        :classroom-id="classroomEditRoute.id"
+        :invalid-route-message="classroomEditRoute.invalidReason"
+      />
       <DeviceTypeListView v-else-if="hash === '#/device-types'" />
       <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" />
       <AdminHomeView

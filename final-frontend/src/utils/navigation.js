@@ -260,10 +260,59 @@ export function getUserMenuGroups() {
 }
 
 /*
+ * Parse the classroom edit hash route (#/classrooms/edit?id=123).
+ * Matches only the exact path; validates that id is the sole positive decimal integer query param.
+ */
+export function parseClassroomEditRoute(hash) {
+    if (typeof hash !== 'string') {
+        return { matched: false, id: null, invalidReason: '' }
+    }
+
+    const questionIndex = hash.indexOf('?')
+    const path = questionIndex === -1 ? hash : hash.slice(0, questionIndex)
+
+    if (path !== '#/classrooms/edit') {
+        return { matched: false, id: null, invalidReason: '' }
+    }
+
+    if (questionIndex === -1) {
+        return { matched: true, id: null, invalidReason: 'Thiếu ID phòng học cần sửa.' }
+    }
+
+    const params = new URLSearchParams(hash.slice(questionIndex + 1))
+    const keys = [...params.keys()]
+
+    if (keys.length !== 1 || keys[0] !== 'id' || params.getAll('id').length !== 1) {
+        return { matched: true, id: null, invalidReason: 'ID phòng học trên URL không hợp lệ.' }
+    }
+
+    const rawId = params.get('id') ?? ''
+
+    if (!/^[1-9][0-9]*$/.test(rawId)) {
+        return { matched: true, id: null, invalidReason: 'ID phòng học không hợp lệ.' }
+    }
+
+    const parsedId = Number(rawId)
+
+    if (!Number.isSafeInteger(parsedId) || parsedId < 1) {
+        return { matched: true, id: null, invalidReason: 'ID phòng học không hợp lệ.' }
+    }
+
+    return { matched: true, id: parsedId, invalidReason: '' }
+}
+
+/*
+ * Build the hash URL for editing a classroom by its positive integer ID.
+ */
+export function buildClassroomEditHash(id) {
+    return `#/classrooms/edit?id=${encodeURIComponent(String(id))}`
+}
+
+/*
  * Check whether a hash belongs to an Admin route.
  */
 export function isAdminRoute(hash) {
-    return ADMIN_ALLOWED_ROUTES.has(hash)
+    return ADMIN_ALLOWED_ROUTES.has(hash) || parseClassroomEditRoute(hash).matched
 }
 
 /*
@@ -274,8 +323,10 @@ export function resolveGuardedHash({ authenticated, role, currentHash }) {
         return { targetHash: '#/login', deniedAdmin: false }
     }
 
+    const isAllowedAdminHash = isAdminRoute(currentHash)
+
     if (role === 'admin') {
-        if (ADMIN_ALLOWED_ROUTES.has(currentHash)) {
+        if (isAllowedAdminHash) {
             return { targetHash: currentHash, deniedAdmin: false }
         }
 
@@ -283,7 +334,7 @@ export function resolveGuardedHash({ authenticated, role, currentHash }) {
     }
 
     if (role === 'user') {
-        if (ADMIN_ALLOWED_ROUTES.has(currentHash)) {
+        if (isAllowedAdminHash) {
             return { targetHash: '#/user', deniedAdmin: true }
         }
 
