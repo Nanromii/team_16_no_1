@@ -1,0 +1,67 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createLoanState, localLoanDate } from '../src/composables/loanState.js'
+import { parseLoanHash, resolveGuardedHash } from '../src/utils/navigation.js'
+import { ApiError } from '../src/services/api.js'
+const options = () => ({ device: { id: 23, device_type: { max_hours: 1 } }, user: { name: 'User' }, classrooms: { items: [{ id: 1 }] } })
+const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b }); return { promise, resolve, reject } }
+function fixture(action = 'borrow') {
+  let who='3:login', writes=0, reads=0, successes=0, verifies=0
+  const api = { get: async () => { reads++; return { data: action === 'borrow' ? options() : { id:23, device:{id:9}, returned_date:null, borrow_note:'' } } },
+    post: async () => { writes++; return { data: { id:23, returned_date:'2026-12-21 20:00:00' }, message:'OK' } } }
+  const state=createLoanState({action,id:23,api,verifySession:async()=>{verifies++; return {authenticated:true,role:'user'}},identity:()=>who,onSuccess:()=>successes++})
+  function fill() { Object.assign(state.draft,{classroom_id:'1',start_transaction_plan:'2026-01-01T08:00:00',end_transaction_plan:'2026-01-01T09:00:00',note:'',image:new File(['png'],'photo.png',{type:'image/png'})}) }
+  return {state,api,fill,setIdentity:(v)=>{who=v},stats:()=>({writes,reads,successes,verifies})}
+}
+test('No17/18 exact routes and role guard do not confuse IDs',()=>{
+  for(const [hash,action] of [['#/user/devices/23/borrow','borrow'],['#/user/loans/23/return','return']]) {
+    assert.deepEqual(parseLoanHash(hash),{action,id:23})
+    assert.equal(resolveGuardedHash({authenticated:true,role:'user',currentHash:hash}).targetHash,hash)
+    assert.equal(resolveGuardedHash({authenticated:true,role:'admin',currentHash:hash}).targetHash,'#/admin')
+    assert.equal(resolveGuardedHash({authenticated:false,currentHash:hash}).targetHash,'#/login')
+  }
+  for(const hash of ['#/user/devices/01/borrow','#/user/devices/0/borrow','#/user/devices/1/return','#/user/loans/1/borrow','#/user/loans/4294967296/return','#/user/devices/1/borrow?q=x','#/user/devices/1/borrow/'])assert.equal(parseLoanHash(hash),null)
+})
+test('datetime-local is strict UTC+7 without rollover or start>=now rule',()=>{
+  assert.equal(localLoanDate('2026-01-01T08:00'),'2026-01-01 08:00:00')
+  assert.equal(localLoanDate('2024-02-29T23:59:59'),'2024-02-29 23:59:59')
+  for(const date of ['2026-02-29T08:00','2026-01-32T08:00','2026-01-01T24:00','bad','2026-01-01 08:00:00'])assert.equal(localLoanDate(date),'')
+})
+test('boundary second, notes and image validation block writes; exact limit succeeds',async()=>{
+  const f=fixture();await f.state.load();f.fill()
+  f.state.draft.end_transaction_plan='2026-01-01T09:00:01';await f.state.submit();assert.ok(f.state.errors.value.end_transaction_plan)
+  f.state.draft.end_transaction_plan='2026-01-01T08:00:00';await f.state.submit();assert.ok(f.state.errors.value.end_transaction_plan)
+  f.fill();f.state.draft.note='ệ'.repeat(1001);await f.state.submit();assert.ok(f.state.errors.value.borrow_note)
+  for(const image of [null,new File(['gif'],'photo.gif',{type:'image/gif'}),new File([new Uint8Array(5242881)],'photo.png',{type:'image/png'})]) {
+    f.fill();f.state.draft.image=image;await f.state.submit();assert.ok(f.state.errors.value.image)
+  }
+  assert.equal(f.stats().successes,0);f.fill();f.state.draft.note='🛠'.repeat(1000);await f.state.submit();assert.equal(f.stats().successes,1)
+})
+test('double submit sends one POST and FormData contains only contracted values',async()=>{
+  const f=fixture();await f.state.load();f.fill();const gate=deferred();let calls=0
+  f.api.post=async(endpoint,form)=>{calls++;assert.equal(endpoint,'borrow.php');assert.equal(form.get('device_id'),'23');assert.equal(form.get('start_transaction_plan'),'2026-01-01 08:00:00');assert.equal(form.has('user_id'),false);await gate.promise;return {data:{id:1},message:'OK'}}
+  const a=f.state.submit(),b=f.state.submit();await new Promise(setImmediate);assert.equal(calls,1);gate.resolve();await Promise.all([a,b]);assert.equal(f.stats().successes,1)
+})
+for(const kind of ['network','response','http'])test(`uncertain ${kind} write is never replayed and requires a read`,async()=>{
+  const f=fixture();await f.state.load();f.fill();let calls=0
+  f.api.post=async()=>{calls++;throw new ApiError('lost',{kind,status:kind==='http'?500:0})}
+  await f.state.submit();assert.equal(f.state.needsRead.value,true);assert.match(f.state.error.value,/Chưa xác định/);assert.ok(f.state.draft.image)
+  await f.state.submit();assert.equal(calls,1);assert.equal(f.stats().successes,0)
+})
+for(const change of ['dispose','logout','identity'])test(`late response after ${change} cannot succeed or restore protected draft`,async()=>{
+  const f=fixture();await f.state.load();f.fill();const gate=deferred();f.api.post=()=>gate.promise
+  const pending=f.state.submit();await new Promise(setImmediate)
+  if(change==='dispose')f.state.dispose();else{f.setIdentity(change==='logout'?'':'4:new');f.state.invalidate()}
+  gate.resolve({data:{id:99},message:'OK'});await pending
+  assert.equal(f.stats().successes,0);assert.equal(f.state.detail.value,null);assert.equal(f.state.draft.image,null);assert.equal(f.state.draft.note,'')
+})
+test('403 clears draft/protected details while 422 preserves them',async()=>{
+  const f=fixture();await f.state.load();f.fill();f.api.post=async()=>{throw new ApiError('invalid',{status:422,errors:{borrow_note:'bad'}})}
+  await f.state.submit();assert.ok(f.state.draft.image);assert.ok(f.state.detail.value);assert.equal(f.state.errors.value.borrow_note,'bad')
+  f.api.post=async()=>{throw new ApiError('denied',{status:403})};await f.state.submit();assert.equal(f.state.draft.image,null);assert.equal(f.state.detail.value,null);assert.equal(f.state.needsRead.value,true)
+})
+test('return uses transaction_id only, never user_id/device_id/returned_date',async()=>{
+  const f=fixture('return');await f.state.load();f.fill()
+  f.api.post=async(endpoint,form)=>{assert.equal(endpoint,'return.php');assert.deepEqual([...form.keys()],['image','transaction_id','return_note']);return{data:{id:23,returned_date:'2026-12-21 20:00:00'},message:'OK'}}
+  await f.state.submit();assert.equal(f.stats().successes,1)
+})
