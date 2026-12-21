@@ -8,8 +8,11 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
-import { parseClassroomEditRoute, resolveGuardedHash } from './utils/navigation.js'
-import { resolveGuardedHash, parseDeviceTypeEditHash } from './utils/navigation.js'
+import {
+  parseClassroomEditRoute,
+  parseDeviceTypeEditHash,
+  resolveGuardedHash,
+} from './utils/navigation.js'
 import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
