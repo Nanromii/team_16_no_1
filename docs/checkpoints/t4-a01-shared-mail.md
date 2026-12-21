@@ -1,0 +1,67 @@
+# Checkpoint T4-A01 — Email dùng chung (#32)
+
+- **Issue:** [T4-A01 — #32](https://github.com/Nanromii/team_16_no_1/issues/32)
+- **Branch:** `feat/t4-a01-shared-mail`
+- **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
+- **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
+- **Trạng thái hiện tại:** `In Progress` *(chờ hoàn tất kiểm chứng thực tế, CI xanh, review và merge vào `main`)*
+
+## 1. Phạm vi bàn giao
+
+- [final-api/app/common/mail.php](<../../final-api/app/common/mail.php>): helper SMTP thuần PHP 8.6.0 (`STARTTLS`/`SSL`/`none`), tải cấu hình ngoài Git, kiểm tra đầu vào, dựng email UTF-8 (`text/plain` + `text/html`) cho cấp lại mật khẩu (No12) và kích hoạt tài khoản (No13/No14), trả kết quả có cấu trúc và ghi log lỗi an toàn không chứa bí mật.
+- [.env.mail.example](<../../.env.mail.example>): mẫu biến cấu hình SMTP/URL frontend sạch, không chứa thông tin thật.
+- [tests/mail_check.php](<../../tests/mail_check.php>): kiểm thử tự động CLI với test double cho cả đường gửi thành công, chống header injection, chặn `.invalid`, thoát HTML, lỗi cấu hình/xác thực/timeout/transport, không tự retry, không lộ bí mật và mô phỏng nhánh rollback/cleanup của A02/A03.
+- [tests/mail_live_smoke.php](<../../tests/mail_live_smoke.php>): tập lệnh CLI gửi email thật có kiểm soát tới hộp thư thử được phép, che địa chỉ email khi in kết quả.
+- [docs/mail-integration.md](<../mail-integration.md>): tài liệu cấu hình cục bộ và hợp đồng tích hợp cho T4-A02 (#33) và T4-A03 (#34).
+
+**Ngoài phạm vi (giữ đúng ranh giới T4-A01):**
+- Không tạo endpoint HTTP gửi email công khai trong `final-api/app/controller/`.
+- Không ghi DB trong `mail.php`; không triển khai nghiệp vụ No12/No13/No14.
+- Không sửa starter DB/API/CI, không thêm Composer/thư viện ngoài, không đưa tệp `.env.mail`, mật khẩu SMTP, App Password hay hộp thư thật vào Git.
+
+## 2. Lệnh kiểm chứng cục bộ
+
+```powershell
+$php = 'D:\duong-dan\php-8.6.0\php.exe'
+$phpIni = 'D:\duong-dan\php-local.ini'
+
+# 1. PHP 8.6.0 lint (khớp CI)
+Get-ChildItem -LiteralPath 'final-api' -Filter '*.php' -Recurse -File | ForEach-Object { & $php -n -l $_.FullName }
+& $php -n -l 'tests/mail_check.php'
+& $php -n -l 'tests/mail_live_smoke.php'
+
+# 2. Kiểm thử tự động bằng test double
+& $php -c $phpIni tests/mail_check.php
+
+# 3. Kiểm thử gửi email thật qua SMTP tới hộp thư được phép (cần .env.mail cục bộ và extension=openssl)
+$env:NO1_MAIL_LIVE_TO = 'hop-thu-thu-cua-ban@example.com'
+& $php -c $phpIni tests/mail_live_smoke.php activation
+& $php -c $phpIni tests/mail_live_smoke.php reset
+
+# 4. Hồi quy T2 auth/login và build frontend với Node 26.14.0
+$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4'
+$env:NO1_TEST_USER = 'root'
+& $php -c $phpIni tests/auth_check.php
+& $php -c $phpIni tests/login_logout_check.php
+npm --prefix final-frontend run build
+```
+
+## 3. Bảng kết quả kiểm chứng thực tế
+
+| Hạng mục kiểm thử | Lệnh / Cách kiểm tra | Kết quả | Bằng chứng (đã che bí mật) |
+|---|---|---|---|
+| PHP 8.6.0 lint toàn bộ `final-api/**/*.php` và `tests/mail*.php` | `php -n -l` | **ĐẠT** (21/21 tệp) | Không có lỗi cú pháp ở toàn bộ 19 tệp trong `final-api` cùng `tests/mail_check.php` và `tests/mail_live_smoke.php` |
+| Kiểm thử tự động helper email (`tests/mail_check.php`) | `php -c php-local.ini tests/mail_check.php` | **ĐẠT** (38/38 ca) | `Hoàn tất xác minh 38 kiểm tra tự động cho helper email dùng chung.`; toàn bộ 12 dòng log lỗi chỉ ghi `[no1-mail] operation=... error_code=...`, không lộ mật khẩu/token/email |
+| Gửi email thật — mẫu kích hoạt tài khoản (`activation`) | `php -c php-local.ini tests/mail_live_smoke.php activation` | **ĐẠT** | Gửi qua `smtp.gmail.com:587 (tls)` tới `ho***@gmail.com` trả `{"ok":true,"error_code":null,"message":"Đã gửi email thành công."}`; đã xác nhận nhận thư thật trong Gmail lúc `21/12/2026 16:11 (UTC+7)` với tên người gửi `Quản lý mượn trả thiết bị`, tiêu đề UTF-8 `[Quản lý mượn trả thiết bị] Kích hoạt tài khoản` và liên kết `http://127.0.0.1:5173/#/activate?token=[64-hex-đã-che]` |
+| Gửi email thật — mẫu cấp lại mật khẩu (`reset`) | `php -c php-local.ini tests/mail_live_smoke.php reset` | **ĐẠT** | Gửi qua `smtp.gmail.com:587 (tls)` tới `ho***@gmail.com` trả `{"ok":true,"error_code":null,"message":"Đã gửi email thành công."}`; đã xác nhận nhận thư thật trong Gmail lúc `21/12/2026 16:11 (UTC+7)` với tiêu đề UTF-8 `[Quản lý mượn trả thiết bị] Mật khẩu mới của bạn`, mật khẩu tạm thử nghiệm `[đã che]` và nhắc đổi mật khẩu tại màn hình Hồ sơ |
+| Kiểm tra không rò rỉ tệp bí mật trong Git | `git status --short` & `git check-ignore -v .env.mail` | **ĐẠT** | `.gitignore:10:.env.*` chặn `.env.mail`; không đưa ảnh hộp thư chứa địa chỉ email thật, App Password hay thông tin cá nhân vào Git |
+| Hồi quy T2 (`auth_check.php`, `login_logout_check.php`) & `npm run build` | PHP 8.6.0 CLI + Node 26.14.0 | **ĐẠT** | `tests/auth_check.php` đạt `46/46`; `tests/login_logout_check.php` đạt `54/54`; `vite build` (`v8.4.1`) biên dịch `47 modules` thành công trong `1.63s` |
+| CI trên PR (`PHP lint`, `Frontend build`) | GitHub Actions trên PR | *Chờ mở PR* | *Sẽ xác minh trên PR liên kết `Closes #32`* |
+
+## 4. Checklist bàn giao dự kiến (đối chiếu Issue #32)
+
+- [x] Helper [final-api/app/common/mail.php](<../../final-api/app/common/mail.php>) hoàn thiện, không tạo endpoint HTTP gửi email công khai và không ghi DB.
+- [x] Mẫu cấu hình [.env.mail.example](<../../.env.mail.example>) và tài liệu [docs/mail-integration.md](<../mail-integration.md>) đầy đủ cho T4-A02 (#33) và T4-A03 (#34).
+- [x] Toàn bộ kiểm tra tự động trong [tests/mail_check.php](<../../tests/mail_check.php>) đạt (38/38); PHP 8.6.0 lint (21/21), hồi quy T2 (`46/46` + `54/54`) và frontend build đạt.
+- [x] Gửi email thật thành công cho cả 2 mẫu (`activation`, `reset`) tới hộp thư thử được phép qua `smtp.gmail.com:587 (tls)`, đã xác nhận hiển thị tiếng Việt UTF-8 trong hộp thư đến, che toàn bộ thông tin nhạy cảm và không commit bí mật vào Git.
+- [ ] PR liên kết `Closes #32` có CI xanh, được B review, merge vào `main` và Issue #32 chuyển `Closed`.

@@ -295,3 +295,8 @@ Khi phát sinh lỗi, thêm dòng có mã việc liên quan, bước tái hiện
 - CH-06-T4/T5, C-RV-T4/T5, T4-01/04/05: C02 đóng góp API/User route/docs/test/bàn giao một phần; các ô gộp ở trên giữ chưa tích, không nhận toàn T4 đã hoàn tất.
 - KT-01-T4/T5, KT-02, KT-05, KT-07-T4/T5: đã kiểm phần đọc No16 (quyền/ẩn đồ hỏng, filter/count/ảnh/session), **chưa** nghiệm thu UI khóa tài khoản, writer/khóa cạnh tranh, history/tổng quan hoặc upload mới. KT-03/04, C-BB-05/06 giữ chưa bắt đầu: nút disabled không phải mượn/trả.
 - C-BB-03/C01 được triển khai song song ở worktree khác; C02 không chỉnh trạng thái hoặc mang mã/bằng chứng chưa merge của issue đó vào đây. Trước merge cập nhật main và hồi quy các hunk shell dùng chung.
+
+### Đóng góp riêng T4-A01 #32 (không tích các mục gộp)
+
+- **In Progress** trên `feat/t4-a01-shared-mail`, owner A — `tuan-hoang-le`, reviewer B — `Snowyn-856`; tài liệu cấu hình và tích hợp tại [docs/mail-integration.md](<docs/mail-integration.md>), hồ sơ kiểm chứng tại [docs/checkpoints/t4-a01-shared-mail.md](<docs/checkpoints/t4-a01-shared-mail.md>).
+- T4-02, T4-04, T4-05, KT-06: T4-A01 bàn giao helper gửi email SMTP dùng chung (`final-api/app/common/mail.php`), mẫu cấu hình không chứa bí mật (`.env.mail.example`) và bộ kiểm thử CLI (`tests/mail_check.php`, `tests/mail_live_smoke.php`) làm nền cho T4-A02 (#33) và T4-A03 (#34); giữ nguyên các ô gộp `T4-01…05` và `KT-06` chưa tích cho tới khi hoàn tất kiểm chứng, review, merge và nghiệm thu T4.
