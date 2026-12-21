@@ -18,7 +18,11 @@
 
 **ALL01 #13 — Hoàn thành nghiệm thu T2**, chốt tại [PR #31](https://github.com/Nanromii/team_16_no_1/pull/31). Chủ repo thực hiện 64 bước demo pass và xác nhận A/B/C đều đã nghiệm thu, kể cả chạy máy; không yêu cầu thêm ảnh/log riêng hoặc approval GitHub mới. Mười ba góp ý UI/UX được xử lý trong cùng PR, hồi quy trên DB/API riêng. Giảng viên chấm repo public/`main`, không có bước gửi riêng. Kết quả đầy đủ ở [biên bản ALL01](<checkpoints/t2-integration.md>).
 
-**Trên main nền kiểm tra cho C02:** sửa phòng/loại, quản lý thiết bị/user/lịch sử, email/đăng ký/kích hoạt/reset/profile/mượn–trả và dashboard T4/T5 chưa triển khai; NC chỉ sau BB. **Riêng No16** đã được triển khai/kiểm thử trên branch C02 chưa merge, xem mục 6; không nhận công việc C01 đang song song đã có main. Profile/tổng quan trong shell là placeholder không API/KPI giả.
+**T4-C01 #38 / No7 — In Progress trên `feat/t4-c01-device-type-edit`**: PUT validate/update và route `#/device-types/{id}/edit` đã có trên branch; đã push và mở [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43), chưa merge main; đã yêu cầu reviewer đúng A — `tuan-hoang-le`, không tự nhận approval. [Checkpoint No7](<checkpoints/t4-c01-device-type-edit.md>) có test mới, gate #13 và checklist bàn giao. **Follow-up 21/12:** đã có review A COMMENTED, xử lý reset thông báo404 theo route/danh tính, lỗi required code/hours, loading link và counter mô tả; browser review31 + UI14 + unit55/build44 modules PASS. Hai suite browser follow-up mock API, không thay kết quả DB/HTTP thật ngày20/12. Sau đồng bộ main PR #44: unit71/build49 modules + shell No7/No16 10/10, browser review31/UI14 đều PASS. Chờ CI HEAD cuối trên PR, merge/smoke main/Closed; không coi COMMENTED là APPROVED. Không nhầm với client T2-C01 #10.
+
+**Đồng bộ main 21/12:** No16/C02 đã merge qua [PR #44](https://github.com/Nanromii/team_16_no_1/pull/44) (`92efc8f`) và được giữ nguyên khi tích hợp vào nhánh No7 để giải quyết conflict/khởi chạy CI. Nội dung “branch chưa merge” ở mục6 là snapshot bàn giao C02 trước merge; không suy ra No7 đã vào main hoặc C02 đã Completed nếu chưa kiểm đủ checklist/smoke/Closed.
+
+**Chưa triển khai trong nhánh này:** sửa phòng, quản lý thiết bị/user/lịch sử phía Admin, email/đăng ký/kích hoạt/reset/profile/mượn–trả và dashboard T4/T5; NC chỉ sau BB. Profile/tổng quan trong shell là placeholder không API/KPI giả.
 
 ## 2. Mỗi thành viên làm một lần
 
@@ -55,6 +59,16 @@ Các dòng A/B/C là phân công trách nhiệm đã hoàn tất cho T2 theo xá
 | [API client](<api-client.md>) | C | Singleton chung, không wrapper/helper trùng, không retry request ghi |
 | SQL/thay đổi cấu trúc | C quản lý tích hợp | A/B chịu trách nhiệm phần mình; thay đổi phải có PR/tài liệu trước |
 | Mail nghiệp vụ | A | T4; batch NC của C chỉ dùng lại sau khi chọn NC |
+
+## Bàn giao khóa No7 → B03 #37 / ALL01 #41
+
+- Không có dependency T4 mới: #38 bắt đầu độc lập sau #13 đủ bốn gate. Không triển khai hộ API thiết bị B03.
+- C01 update và DELETE loại: transaction → khóa hàng `device_types` → đọc thiết bị bằng locking/current read → kiểm điều kiện → ghi/commit. Tuyệt đối không dùng count hoặc mã đã đọc trước khi đợi khóa.
+- B03 create: khóa loại trước, đọc lại code sau khóa, kiểm prefix rồi INSERT device/ảnh trong transaction. Transfer: khóa các ID loại cũ/mới **tăng dần**, rồi khóa device, đọc lại trạng thái/prefix trước UPDATE. Nếu phát hiện source thay đổi trong khi chờ, rollback/409 và đọc lại; không đảo sang device → type.
+- Giữ mã loại khi có device vẫn sửa field khác. Không bulk-update prefix thiết bị. `max_hours` mới chỉ áp dụng lần mượn sau; không sửa hoặc tái phán xét lịch sử.
+- UNIQUE race → 422 đúng code/name, rollback; timeout/deadlock → rollback/409, client đọc lại và xác nhận mới. Kết quả ghi mất response không được retry mù.
+- Đã kiểm bằng fixture DB hai process/kết nối với barrier IPC + quan sát INNODB_LOCK_WAITS: cả writer insert/transfer khóa trước và C01 khóa trước; không prefix sai/cập nhật dở. Fixture gọi model C01 thật, writer mô phỏng hợp đồng B03 trên DB riêng, **không phải endpoint-to-endpoint**. UNIQUE có barrier sau precheck và hai HTTP PUT thật đồng thời.
+- ALL01 #41 phải chạy lại với endpoint B03 thật, gồm tạo/chuyển loại ở hai thứ tự, source thay đổi, DELETE loại, lock failure/rollback, login/CSRF; không được tick phụ thuộc #38 cho đến checklist + test + merge main + Closed. ALL01 vẫn blocked nếu còn bất kỳ prerequisite chưa đủ.
 
 ## 5. PR, checklist và tài liệu
 

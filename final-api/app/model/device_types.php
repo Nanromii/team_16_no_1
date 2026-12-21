@@ -16,13 +16,14 @@ class DeviceTypeModel
     }
 
     /** Use the columns' collations, including utf8mb4_unicode_ci for name. */
-    public function duplicateFields(string $code, string $name): array
+    public function duplicateFields(string $code, string $name, ?int $excludeId = null): array
     {
         $statement = $this->db->prepare(
-            'SELECT EXISTS(SELECT 1 FROM device_types WHERE code = :code) AS code,
-                    EXISTS(SELECT 1 FROM device_types WHERE name = :name) AS name'
+            'SELECT EXISTS(SELECT 1 FROM device_types WHERE code = :code AND id <> :code_id) AS code,
+                    EXISTS(SELECT 1 FROM device_types WHERE name = :name AND id <> :name_id) AS name'
         );
-        $statement->execute(['code' => $code, 'name' => $name]);
+        $statement->execute(['code' => $code, 'name' => $name,
+            'code_id' => $excludeId ?? 0, 'name_id' => $excludeId ?? 0]);
         return array_keys(array_filter($statement->fetch(PDO::FETCH_ASSOC)));
     }
 
@@ -54,6 +55,63 @@ class DeviceTypeModel
             return ['id' => null, 'duplicates' => $duplicates];
         }
         return ['id' => (int) $this->db->lastInsertId(), 'duplicates' => []];
+    }
+
+    /** T4-C01: parent lock first, then a CURRENT (locking) read of children.
+     * Do not replace this with a count from an earlier repeatable-read snapshot.
+     * B03 writers must acquire the same parent lock before reading the prefix.
+     */
+    public function update(int $id, array $data): array
+    {
+        $this->db->beginTransaction();
+        try {
+            $type = $this->db->prepare('SELECT code FROM device_types WHERE id = :id FOR UPDATE');
+            $type->execute(['id' => $id]);
+            $code = $type->fetchColumn();
+            if ($code === false) {
+                $this->db->rollBack();
+                return ['status' => 404];
+            }
+            $devices = $this->db->prepare('SELECT id FROM devices WHERE device_type_id = :id ORDER BY id FOR UPDATE');
+            $devices->execute(['id' => $id]);
+            $count = count($devices->fetchAll(PDO::FETCH_COLUMN));
+            if ($code !== $data['code'] && $count > 0) {
+                $this->db->rollBack();
+                return ['status' => 409, 'in_use' => true];
+            }
+            $duplicates = $this->duplicateFields($data['code'], $data['name'], $id);
+            if ($duplicates) {
+                $this->db->rollBack();
+                return ['status' => 422, 'duplicates' => $duplicates];
+            }
+            $statement = $this->db->prepare('UPDATE device_types
+                SET code = :code, name = :name, max_hours = :max_hours, description = :description WHERE id = :id');
+            $statement->execute($data + ['id' => $id]);
+            // A no-op is still a successful update; existence was established under lock.
+            $this->db->commit();
+            return ['status' => 200, 'item' => ['id' => $id, ...$data, 'device_count' => $count]];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($error instanceof PDOException) {
+                $number = $error->errorInfo[1] ?? null;
+                if (in_array($number, [1205, 1213], true)) {
+                    return ['status' => 409];
+                }
+                if ($number === 1062) {
+                    // Map only a known index name, never expose driver text or submitted values.
+                    if (preg_match("/'(?:device_types\\.)?uq_device_types_(code|name)'\\z/", $error->errorInfo[2] ?? '', $match)) {
+                        return ['status' => 422, 'duplicates' => [$match[1]]];
+                    }
+                    $duplicates = $this->duplicateFields($data['code'], $data['name'], $id);
+                    if ($duplicates) {
+                        return ['status' => 422, 'duplicates' => $duplicates];
+                    }
+                }
+            }
+            throw $error;
+        }
     }
 
     // C02: one indexed count per returned type, without multiplying the paginated rows.

@@ -262,8 +262,14 @@ export function getUserMenuGroups() {
 /*
  * Check whether a hash belongs to an Admin route.
  */
+export function parseDeviceTypeEditHash(hash) {
+    const match = /^#\/device-types\/([1-9][0-9]*)\/edit$/.exec(hash)
+    const id = match ? Number(match[1]) : NaN
+    return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
 export function isAdminRoute(hash) {
-    return ADMIN_ALLOWED_ROUTES.has(hash)
+    return ADMIN_ALLOWED_ROUTES.has(hash) || parseDeviceTypeEditHash(hash) !== null
 }
 
 /*
@@ -275,7 +281,7 @@ export function resolveGuardedHash({ authenticated, role, currentHash }) {
     }
 
     if (role === 'admin') {
-        if (ADMIN_ALLOWED_ROUTES.has(currentHash)) {
+        if (isAdminRoute(currentHash)) {
             return { targetHash: currentHash, deniedAdmin: false }
         }
 
@@ -283,7 +289,7 @@ export function resolveGuardedHash({ authenticated, role, currentHash }) {
     }
 
     if (role === 'user') {
-        if (ADMIN_ALLOWED_ROUTES.has(currentHash)) {
+        if (isAdminRoute(currentHash)) {
             return { targetHash: '#/user', deniedAdmin: true }
         }
 

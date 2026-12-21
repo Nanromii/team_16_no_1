@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ApiError } from './services/api.js'
 import {
   authSession,
@@ -8,7 +8,8 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
-import { resolveGuardedHash } from './utils/navigation.js'
+import { resolveGuardedHash, parseDeviceTypeEditHash } from './utils/navigation.js'
+import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
@@ -22,6 +23,17 @@ import UserDeviceListView from './views/UserDeviceListView.vue'
 
 const hash = ref(window.location.hash)
 const notice = ref('')
+const listNotice = ref('')
+const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
+const accountKey = computed(() => `${authSession.role}:${authSession.account?.id}:${authSession.account?.logged_in_at}`)
+// Keep the 404 notice on arrival at No5, but never across routes or identities.
+watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
+  if (targetHash !== '#/device-types' || identity !== previousIdentity) listNotice.value = ''
+}, { flush: 'sync' })
+function editNotFound() {
+  listNotice.value = 'Không tìm thấy loại thiết bị hoặc bản ghi đã bị xóa.'
+  navigateTo('#/device-types')
+}
 const actionError = ref('')
 const loggingOut = ref(false)
 const checkingRoute = ref(true)
@@ -193,8 +205,9 @@ onUnmounted(() => {
     <template v-else-if="isAdmin">
       <ClassroomListView v-if="hash === '#/classrooms'" />
       <ClassroomCreateView v-else-if="hash === '#/classrooms/create'" />
-      <DeviceTypeListView v-else-if="hash === '#/device-types'" />
-      <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" />
+      <DeviceTypeListView v-else-if="hash === '#/device-types'" :notice="listNotice" />
+      <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" :key="accountKey" />
+      <DeviceTypeEditView v-else-if="editTypeId !== null" :id="editTypeId" :key="accountKey" @not-found="editNotFound" />
       <AdminHomeView
         v-else
         :account="authSession.account"
