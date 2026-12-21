@@ -246,7 +246,6 @@ $createdIds = [];
 $createdFiles = [];
 $triggerName = 'trg_no4_fail_' . bin2hex(random_bytes(4));
 $model = new ClassroomModel($pdo);
-$initialAvatars = avatar_snapshot($avatarDir);
 
 try {
     $validPng = make_valid_png($tmpDir . '/valid.png');
@@ -310,7 +309,7 @@ try {
     }
     expect_json(curl_request($admin, ['id' => $roomA->id], [
         'step' => 'create', 'name' => 'X', 'building' => 'A5', 'description' => 'Y',
-    ]), 422, 'step');
+    ]), 422, 'id');
     expect_json(curl_request($admin, ['id' => $roomA->id], [
         'step' => 'update', 'id' => (string) $roomA->id, 'name' => 'X', 'building' => 'A5', 'description' => 'Y',
     ]), 422, 'id');

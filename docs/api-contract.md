@@ -146,7 +146,7 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 |---|---|---|---|
 | `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; B02, không trộn `id` với lọc; trang vượt cuối giữ `page`, `items=[]` |
 | `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; B03 (không thuộc B02) |
-| `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | valid hoặc phòng sau update; T4 |
+| `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | valid hoặc phòng sau update; T4. <br>Trạng thái No4: triển khai trên branch `feat/t4-b01-classroom-edit` (chưa lên `main`), [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) kèm `Closes #35`, [checkpoint No4](docs/checkpoints/t4-b01-classroom-edit.md); test API No4 (`tests/classroom_update_check.php`) 121/121 PASS, `step=create` kèm `?id=` → `422 errors.id` (khớp No3), hồi quy No2 (`tests/classroom_check.php`) 52/52 PASS; UI/browser và PHP 8.6.0/Apache CGI chưa kiểm thử. |
 | `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
 | `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4 |
 | `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 |

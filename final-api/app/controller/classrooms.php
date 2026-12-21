@@ -151,7 +151,7 @@ class ClassroomController
     private function validateAvatar(array $file, bool $required = true): bool
     {
         $error = $file['error'] ?? null;
-        if (!is_array($file) || $error === null || $error === UPLOAD_ERR_NO_FILE) {
+        if ($error === null || $error === UPLOAD_ERR_NO_FILE) {
             if (!$required) {
                 return false;
             }
@@ -397,6 +397,12 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         $file = $_FILES['avatar'] ?? [];
 
         if ($isUpdate) {
+            if ($step === 'create') {
+                throw new ApiException(422, 'ID không hợp lệ.', [
+                    'id' => 'Không gửi ID khi tạo phòng học.',
+                ]);
+            }
+
             if (!is_string($step) || !in_array($step, ['validate', 'update'], true)) {
                 throw new ApiException(422, 'Step không hợp lệ.', [
                     'step' => 'Step phải là validate hoặc update.',

@@ -4,9 +4,9 @@
 
 - Chức năng: **No4 — `[Admin] Phòng học > Sửa` (BB T4, mục `B-BB-03` trong [PROGRESS](<../../PROGRESS.md>))**.
 - Owner: **B — Vũ Thu Hằng (`Snowyn-856`)**; reviewer theo phân công: **C — Vũ Quang Nam (`Nanromii`)** (C → B). Chưa có review/approval công khai, không tự nhận thay C.
-- Branch hiện tại: **`feat/t4-b01-classroom-edit`**, tạo từ `main` **`92efc8f`** (sau PR #44). Thay đổi đang ở working tree local (chưa commit, chưa push, chưa mở PR).
+- Branch hiện tại: **`feat/t4-b01-classroom-edit`**, tạo từ `main` **`92efc8f`** (sau PR #44). Thay đổi đã được mở ở [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) (`feat(t4-b01): sửa phòng học #46`) kèm `Closes #35`; CI và C review chéo đang chờ, chưa merge `main`.
 - Ngày kiểm thử: **21/12/2026 (UTC+7)**.
-- **Trạng thái: In Progress — chưa đạt `Completed`**. Còn 1 lỗi tương thích hồi quy No3 (`tests/classroom_create_check.php:307-308`), chưa kiểm thử frontend/browser (máy thiếu Node 26.14.0/Playwright), chưa chạy trên PHP 8.6.0/Apache CGI, chưa commit/PR/CI/review/merge/Closed.
+- **Trạng thái: In Progress — chưa đạt `Completed`**. Lỗi tương thích hồi quy No3 đã được sửa tại `final-api/app/controller/classrooms.php:399-403` (`step=create` kèm `?id=` → `422 errors.id`) và kỳ vọng test mới đã đồng bộ (`tests/classroom_update_check.php:311-312` → `errors.id`); hai suite (`classroom_update_check.php`, `classroom_create_check.php`) cần chạy lại trên máy có PHP 8.6.0. Chưa kiểm thử frontend/browser (máy thiếu Node 26.14.0/Playwright), chưa chạy trên PHP 8.6.0/Apache CGI, chưa merge `main`/smoke/Closed.
 
 ## 2. Phạm vi thay đổi và file dùng chung
 
@@ -191,7 +191,7 @@ Chỉ tích `[x]` cho mục đã có bằng chứng thực chạy đầy đủ; 
 
 | Vấn đề | Mức ảnh hưởng / kế hoạch |
 |---|---|
-| `RG-02`: `POST classrooms.php?id=1` kèm `step=create` trả `422 errors.step` thay vì `422 errors.id` | Phá `tests/classroom_create_check.php:307-308`. Cần thêm xử lý tại `final-api/app/controller/classrooms.php`: nếu `$isUpdate && $step === 'create'` thì ném `422` kèm `errors.id` (`'Không gửi ID khi tạo phòng học.'`). |
+| `RG-02`: `POST classrooms.php?id=1` kèm `step=create` trả `422 errors.step` thay vì `422 errors.id` | **Đã sửa** tại `final-api/app/controller/classrooms.php:399-403` (`errors.id`) và test mới đã đồng bộ (`tests/classroom_update_check.php:311-312` → `errors.id`); cần chạy lại `classroom_create_check.php` trên PHP 8.6.0 để xác nhận hồi quy No3. |
 | Thiếu test **race condition** 2 kết nối song song & HTTP unlink failure trên `step=update` | Bổ sung ca kiểm thử 2 kết nối DB song song cho `FOR UPDATE` và ca khóa file ảnh cũ trên `step=update`. |
 | Thiếu chạy trên **PHP 8.6.0 + Node 26.14.0 + Playwright + Apache CGI** | Chạy lại `php -n -l`, `npm run build`, `node --test`, `classroom_create_check.php` (kèm JSON `413` Apache CGI), và viết/chạy browser E2E `tests/classroom_update_browser.mjs` cho Nhóm 5 & UI Nhóm 6. |
-| Đồng bộ docs & quy trình GitHub | Cập nhật trạng thái `In Progress` tại [`PROGRESS.md`](<../../PROGRESS.md>) / [`docs/api-contract.md`](<../api-contract.md>), commit/push, mở PR kèm `Closes #<số-Issue>`, chờ CI xanh 2/2 và **C review chéo**. |
+| Đồng bộ docs & quy trình GitHub | Đã cập nhật trạng thái `In Progress` tại [`PROGRESS.md`](<../../PROGRESS.md>) / [`docs/api-contract.md`](<../api-contract.md>); [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) kèm `Closes #35` đã mở, nội dung phạm vi/cách thử/kết quả/giới hạn cần bổ sung vào body PR; chờ CI HEAD cuối xanh 2/2 và **C review chéo**, rồi mới merge `main`/smoke/Closed và ghi `Completed`. |
