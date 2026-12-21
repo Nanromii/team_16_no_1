@@ -6,6 +6,8 @@ import { createUserDeviceState, userDeviceAction } from '../composables/userDevi
 import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
 
+defineProps({ notice: { type: String, default: '' } })
+const emit = defineEmits(['open-loan-action'])
 const identity = () => authSession.authenticated && authSession.role === 'user'
   ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : ''
 let storage
@@ -50,7 +52,7 @@ onUnmounted(state.dispose)
         <button class="ui-button primary" type="submit">Tìm kiếm</button>
       </form>
       <p v-if="fieldError" id="device-keyword-error" class="ui-alert" role="alert">{{ fieldError }}</p>
-      <p id="c03-hint" class="ui-notice">Mượn / Trả chưa triển khai (C03 #40). Nút phù hợp được hiển thị nhưng tạm khóa; chưa có thao tác ghi dữ liệu.</p>
+      <p v-if="notice" class="ui-notice" role="status">{{ notice }}</p>
       <p v-if="error" class="ui-alert" role="alert">{{ error }}</p>
       <div class="catalog-summary">
         <div ref="summary" tabindex="-1" role="status" aria-live="polite">
@@ -78,8 +80,8 @@ onUnmounted(state.dispose)
             <td data-label="Loại / Giờ tối đa">{{ item.device_type.name }}<p>Tối đa {{ item.device_type.max_hours }} giờ</p></td>
             <td data-label="Tình trạng"><span class="loan-badge" :class="{ free: item.loan_status === 'free', mine: item.is_mine }">{{ statusLabel(item) }}</span></td>
             <td data-label="Thao tác">
-              <button v-if="userDeviceAction(item)" class="ui-button" type="button" disabled aria-describedby="c03-hint"
-                :data-action="userDeviceAction(item).action">{{ item.loan_status === 'free' ? 'Mượn' : 'Trả' }}</button>
+              <button v-if="userDeviceAction(item)" class="ui-button" type="button" :disabled="loading || denied"
+                :data-action="userDeviceAction(item).action" @click="emit('open-loan-action', userDeviceAction(item))">{{ item.loan_status === 'free' ? 'Mượn' : 'Trả' }}</button>
               <span v-else class="hint">Không có thao tác</span>
             </td>
           </tr>

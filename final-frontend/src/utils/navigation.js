@@ -268,6 +268,14 @@ export function parseDeviceTypeEditHash(hash) {
     return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
+// Exact User action routes; borrow IDs are devices, return IDs are transactions.
+export function parseLoanHash(hash) {
+    const match = /^#\/user\/(devices|loans)\/([1-9][0-9]*)\/(borrow|return)$/.exec(hash)
+    if (!match || (match[1] === 'devices') !== (match[3] === 'borrow')) return null
+    const id = Number(match[2])
+    return Number.isSafeInteger(id) && id > 0 && id <= 4294967295 ? { action: match[3], id } : null
+}
+
 export function isAdminRoute(hash) {
     return ADMIN_ALLOWED_ROUTES.has(hash) || parseDeviceTypeEditHash(hash) !== null
 }
@@ -293,7 +301,7 @@ export function resolveGuardedHash({ authenticated, role, currentHash }) {
             return { targetHash: '#/user', deniedAdmin: true }
         }
 
-        if (USER_ALLOWED_ROUTES.has(currentHash)) {
+        if (USER_ALLOWED_ROUTES.has(currentHash) || parseLoanHash(currentHash) !== null) {
             return { targetHash: currentHash, deniedAdmin: false }
         }
 
