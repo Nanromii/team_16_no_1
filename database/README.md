@@ -84,7 +84,7 @@ Các FK từ lịch sử tới user/phòng/thiết bị đều **RESTRICT** khi 
 CHECK/FK không làm thay tất cả nghiệp vụ:
 
 - Tiền tố `devices.code` phải khớp `device_types.code`; FK loại **không tự kiểm tra tiền tố**. B kiểm tra trước ghi; C không cho đổi mã loại khi đã có thiết bị. B/C khóa cùng hàng loại trong transaction để tránh C đổi mã ngay khi B vừa đọc tiền tố để thêm thiết bị; thứ tự khóa cụ thể ở [hợp đồng API](<../docs/api-contract.md>). Bốn ký tự cuối không bị ép chỉ là số: đặc tả cho A–Z/0–9; mã số tăng dần chỉ là gợi ý.
-- **No7/T4-C01 trên branch, không migration hoặc đổi seed:** update khóa `device_types FOR UPDATE` trước, đọc lại code và thiết bị bằng current/locking read sau khóa. B03 dùng cùng parent lock; chuyển loại khóa ID loại tăng dần trước device. Đổi code khi có thiết bị →409; UNIQUE →422 field; lock wait/deadlock →rollback/409. Chi tiết và fixture/giới hạn ở [checkpoint No7](<../docs/checkpoints/t4-c01-device-type-edit.md>), ca endpoint B03 thật chờ ALL01.
+- **No7/T4-C01 đã merge PR43/main19a954f, không migration hoặc đổi seed:** update khóa `device_types FOR UPDATE` trước, đọc lại code và thiết bị bằng current/locking read sau khóa. B03 dùng cùng parent lock; chuyển loại khóa ID loại tăng dần trước device. Đổi code khi có thiết bị →409; UNIQUE →422 field; lock wait/deadlock →rollback/409. Chi tiết và fixture/giới hạn ở [checkpoint No7](<../docs/checkpoints/t4-c01-device-type-edit.md>), ca endpoint B03 thật chờ ALL01.
 - C kiểm tra thời lượng chính xác theo giây `end - start <= max_hours * 3600` **tại thời điểm mượn**, không dùng số giờ bị làm tròn/truncation. Không thêm luật bắt đầu >= hiện tại mà đề không nêu. Đổi max_hours không làm lịch sử cũ thành sai.
 - Thiết bị đang hỏng không được mượn/không hiển thị user; thiết bị đang mượn không được sửa/xóa; user phải hoạt động. Mỗi request user đọc lại status.
 - Chỉ người mượn lấy từ session được trả; UPDATE có điều kiện `user_id` và `returned_date IS NULL`; `returned_date` do server tạo. Không thêm CHECK trả >= giờ bắt đầu dự kiến vì đề không cấm mượn có kế hoạch tương lai/trả sớm.
@@ -127,3 +127,9 @@ Chỉ chạy trên database phát triển riêng. Các INSERT rollback vẫn có
 ## 8. Bàn giao và thay đổi tiếp theo
 
 A/B dùng SQL chung, không tự tạo bảng cùng tên với cấu trúc khác. Nếu cần thay đổi, cập nhật schema/tài liệu và thảo luận trong PR trước khi ghép; không sửa trực tiếp dữ liệu mẫu để che lỗi ứng dụng. Người mới clone phải import vào database riêng và kiểm tra bằng [verify.sql](<verify.sql>), sau đó cài ảnh fixture theo hướng dẫn.
+
+## 9. C03 — writer dùng schema hiện hành
+
+Không migration/seed/index/trigger nghiệp vụ mới. [LoanModel](<../final-api/app/model/loan.php>) ghi transactions + một transaction_images/type1 khi mượn; trả chỉ đổi returned_date/return_note và thêm type2 trong cùng transaction. Borrow dùng max_hours **current dưới parent lock**, không sửa lịch sử cũ; return không kiểm lại giới hạn loại. Type hint → type FOR UPDATE → device FOR UPDATE/recheck type → open-loan current read → phòng/User shared. Return device → User shared → UPDATE id+owner+NULL. [Contract khóa và conflict](<../docs/api-contract.md#11-t4-c03-40--mượn-và-trả>) áp dụng cho B sửa/xóa/chuyển loại, không phải dependency mới. UNIQUE open_device_id vẫn lớp bảo vệ bổ sung.
+
+[Checkpoint C03](<../docs/checkpoints/t4-c03-borrow-return.md>) ghi DB/API/tệp/session riêng, hai HTTP workers thật, C01 endpoint race, B DB protocol fixture (chưa endpoint thật), rollback/cleanup, môi trường MariaDB10.4.32. Test trigger gây lỗi chỉ tồn tại tạm trong DB thử rồi DROP; không thêm vào schema hoặc triển khai app. Không import đè DB cần giữ; không reset AUTO_INCREMENT cho đẹp số liệu.
