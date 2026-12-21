@@ -10,8 +10,25 @@ import {
   getUserMenuGroups,
   isAdminRoute,
   parseClassroomEditRoute,
+  parseDeviceTypeEditHash,
   resolveGuardedHash,
 } from '../src/utils/navigation.js'
+
+test('No7 exact dynamic route parser and role guard', () => {
+  for (const id of [1, 21, 4294967295]) {
+    const hash = `#/device-types/${id}/edit`
+    assert.equal(parseDeviceTypeEditHash(hash), id)
+    assert.equal(isAdminRoute(hash), true)
+    assert.equal(resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: hash }).targetHash, hash)
+    assert.equal(resolveGuardedHash({ authenticated: true, role: 'user', currentHash: hash }).targetHash, '#/user')
+    assert.equal(resolveGuardedHash({ authenticated: false, role: null, currentHash: hash }).targetHash, '#/login')
+  }
+  for (const hash of ['#/device-types/0/edit', '#/device-types/01/edit', '#/device-types/-1/edit', '#/device-types/1.0/edit', '#/device-types/1/edit/more', '#/device-types/1/edit?id=2', '#/device-types/9007199254740992/edit', '#/device-types/1e2/edit', '#/device-types/edit']) {
+    assert.equal(parseDeviceTypeEditHash(hash), null)
+    assert.equal(isAdminRoute(hash), false)
+    assert.equal(resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: hash }).targetHash, '#/admin')
+  }
+})
 
 // Verify admin avatar is always empty while user avatar resolves to web/avatar/{file} or falls back cleanly.
 test('avatar URL resolution follows role and path-safety rules', () => {
