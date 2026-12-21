@@ -176,7 +176,7 @@ Không có lỗi chức năng No7 còn mở được xác nhận sau lần chạ
 
 Đã đọc [review của A — tuan-hoang-le](https://github.com/Nanromii/team_16_no_1/pull/43#pullrequestreview-6430974902) trên `d832927`, trạng thái **COMMENTED**, không có inline review thread. Cả hai lỗi chính và hai đề xuất UX nhỏ đều hợp lý khi đối chiếu source, No6, backend và [đặc tả No7](<../requirements/No1_muon_tra_thiet_bi.md#L680-L752>).
 
-Theo yêu cầu chủ repo: working tree sạch → checkout `main` → fetch origin → pull `--ff-only` tới **`92efc8f`** → checkout/pull đúng `feat/t4-c01-device-type-edit` (`d832927`) rồi mới sửa. Không merge/rebase main vào PR chỉ để xử lý các lỗi UI độc lập; không ghi đè phần C02 mới trên main hoặc push main.
+Theo yêu cầu chủ repo: working tree sạch → checkout `main` → fetch origin → pull `--ff-only` tới **`92efc8f`** → checkout/pull đúng `feat/t4-c01-device-type-edit` (`d832927`) rồi mới sửa. Commit sửa review độc lập được push trước tại `5a3d194`, không ghi đè phần C02 mới trên main hoặc push main. Sau push, GitHub xác nhận PR **CONFLICTING/DIRTY**, không tạo check run vì main đã nhận PR #44; do đó tiếp tục **merge main `92efc8f` vào đúng nhánh PR #43** để giải quyết conflict và mở lại CI (không rebase/force-push, không merge PR vào main). Giữ cả No7 và No16 ở App/navigation/tests/docs; giải quyết5 file docs conflict theo từng hunk, không chọn ours/theirs toàn bộ.
 
 ### Checklist xử lý review
 
@@ -198,6 +198,13 @@ Node portable **26.14.0**, npm **11.21.3**, Vue **3.5.47**, Vite **8.4.1**, Chro
 | `node final-frontend/tests/device-type-edit-review.browser.mjs` | Required/format/range, focus/no PUT khi invalid, hours1/168, Unicode500/501, loading link,404 notice + route/session/identity | **31 PASS**, mock API, không DB writes; đã chạy lại sau clean install |
 | `node final-frontend/tests/t2-ui-consistency.browser.mjs` | Hồi quy palette/order/mobile No5/No6/No3 và No4 disabled | **14 PASS**, mock API |
 | `git diff --check` và kiểm Markdown local targets trong4 docs sửa | Không whitespace/link file hỏng | **PASS**, 114 targets tồn tại; không xác minh remote URL/heading anchors |
+
+### Xác minh lại sau đồng bộ main `92efc8f`
+
+- **71/71 unit PASS**, 0 fail/skip (gồm No7 parser và No16 state/navigation từ main), production build **49 modules PASS**. Số55/44 bên trên là trước đồng bộ, không thay số thực tế của HEAD cuối.
+- Thêm [No7/No16 shell merge regression](<../../final-frontend/tests/no7-no16-shell.browser.mjs>): **10 PASS**, Home/Header User vẫn vào No16, nút Mượn/Trả vẫn disabled đúng quyền, mobile không tràn, User không vào No7 và Admin không vào No16; Admin vẫn tải được No7. Mock API, không gọi PHP/DB hay ghi mượn–trả.
+- Chạy lại browser review **31 PASS** và UI consistency **14 PASS** trên cây code đã ghép; `git diff --check` và **186 local Markdown targets/7 docs** PASS. Không thay code backend C02; source runtime No16 từ main được giữ nguyên, không triển khai thêm C03.
+- Các status “branch chưa merge” trong hồ sơ C02 được giữ như snapshot gốc; các đoạn tài liệu tích hợp conflict đã phân biệt rõ PR #44 MERGED / #39 CLOSED với PR #43 còn Open. Không audit hoặc tự tick toàn bộ gate C02 thay nhóm.
 
 Cách chạy lại suite mới: dùng Vite5173 và biến môi trường Playwright/Chrome như mục3, rồi chạy lệnh browser review trong bảng. Không cần khởi động PHP hay DB cho hai suite mock trên. Server Vite do phiên này tạo được dừng sau kiểm tra; không dừng service của người khác.
 

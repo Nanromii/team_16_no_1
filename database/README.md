@@ -107,6 +107,8 @@ CHECK/FK không làm thay tất cả nghiệp vụ:
 
 Mật khẩu giả công khai dành riêng seed: **admin `AdminDemo123`**, **user `UserDemo123`**. Email đăng nhập user: `user01@example.invalid` … `user21@example.invalid`. Hash được tạo bằng PHP bcrypt, không phải tài khoản GitHub/thành viên hoặc bí mật thật.
 
+Seed đủ phát triển No16 độc lập, không cần Admin devices/C01/C03: User01 có lượt mở device1, User02 có lượt mở device2 (quá hạn vẫn borrowed), User03 có lịch sử đã trả nhưng không có lượt mở. Với seed nguyên bản có 23 khả dụng = 21 free + 2 borrowed; đây là dữ liệu để đối chiếu DB, **không hardcode số lượng vào API/Vue**. C02 chỉ đọc `available_flag=1`, `returned_date IS NULL`, chủ lượt từ session; không có migration hoặc thay schema/seed. Fixture SQL tạm trong test C02 được dọn lại, không phải endpoint Mượn/Trả.
+
 Seed chụp `@seed_now = NOW()` một lần ở UTC+7; thời gian tương đối quanh lúc import. Sau thời gian, lượt chưa quá hạn cũng có thể trở thành quá hạn; token hợp lệ có thể hết hạn. Không yêu cầu số quá hạn luôn bằng 1 sau nhiều ngày. [verify.sql](<verify.sql>) kiểm tra nhất quán seed, không phải kiểm thử nghiệp vụ endpoint.
 
 ## 7. Kiểm tra ràng buộc bằng PHP CLI

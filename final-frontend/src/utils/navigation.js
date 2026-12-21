@@ -14,6 +14,7 @@ const ADMIN_ALLOWED_ROUTES = new Set([
 ])
 const USER_ALLOWED_ROUTES = new Set([
     '#/user',
+    '#/user/devices',
     '#/user/profile',
 ])
 
@@ -132,6 +133,7 @@ export function getHeaderNavLinks(role) {
     if (role === 'user') {
         return [
             { label: 'Trang chủ', hash: '#/user' },
+            { label: 'Thiết bị', hash: '#/user/devices' },
         ]
     }
 
@@ -236,9 +238,9 @@ export function getUserMenuGroups() {
             items: [
                 {
                     label: 'Tìm kiếm thiết bị',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/user/devices',
+                    implemented: true,
+                    statusLabel: 'Tra cứu (T4 — No16)',
                 },
             ],
         },

@@ -84,6 +84,19 @@ test('home menu groups separate admin and user scopes cleanly', () => {
   assert.equal(deviceTypeGroup.items[1].hash, '#/device-types/create')
 })
 
+test('No16 is an exact User route; profile and unknown prefixes remain guarded', () => {
+  assert.equal(getUserMenuGroups()[0].items[0].hash, '#/user/devices')
+  assert.equal(getUserMenuGroups()[0].items[0].implemented, true)
+  assert.equal(getUserMenuGroups()[1].items[0].implemented, false)
+  for (const role of [null, 'admin', 'user']) {
+    const decision = resolveGuardedHash({ authenticated: role !== null, role, currentHash: '#/user/devices' })
+    assert.equal(decision.targetHash, role === 'user' ? '#/user/devices' : role === 'admin' ? '#/admin' : '#/login')
+  }
+  for (const currentHash of ['#/user/devices/borrow', '#/user/devices?user_id=2', '#/user/devices-evil']) {
+    assert.equal(resolveGuardedHash({ authenticated: true, role: 'user', currentHash }).targetHash, '#/user')
+  }
+})
+
 // Verify route guard blocks unauthenticated access and blocks user access to all admin routes.
 test('route guard protects admin and user routes based on server session role', () => {
   assert.deepEqual(
