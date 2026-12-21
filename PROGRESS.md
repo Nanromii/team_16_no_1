@@ -121,14 +121,14 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 - [x] **C-BB-01 — No5, T2 (1 điểm)**: tìm kiếm/phân trang loại thiết bị; không xóa loại còn thiết bị — **Completed** qua [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20), [#11 Closed](https://github.com/Nanromii/team_16_no_1/issues/11). [Review A và hồi quy ghép C03](<docs/checkpoints/t2-c02-device-type-search.md>); checklist 29/29 đã đối chiếu sau merge PR #19.
 - [x] **C-BB-02 — No6, T2 (1 điểm)**: đăng ký loại thiết bị, mã 2 chữ in hoa, tên không trùng, giờ mượn tối đa 1–168, luồng ba bước — **Completed**, [#12 Closed](https://github.com/Nanromii/team_16_no_1/issues/12), checklist 28/28. [553 assertion HTTP/DB, 27 C02 và Chrome No5 ↔ No6](<docs/checkpoints/t2-c03-device-type-create.md>). Đã xử lý review A và merge [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) sau required CI xanh 2/2; login/menu thật đã nghiệm thu tại ALL01 ([biên bản](<docs/checkpoints/t2-integration.md>)).
-- [ ] **C-BB-03 — No7, T4 (1 điểm)**: sửa loại thiết bị, không đổi mã khi đã có thiết bị — **In Progress / đã kiểm thử trên branch**, [#38](https://github.com/Nanromii/team_16_no_1/issues/38), `feat/t4-c01-device-type-edit`; reviewer A — `tuan-hoang-le`. [Checkpoint](<docs/checkpoints/t4-c01-device-type-edit.md>): DB/PHP/Vue/tests/docs; [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) đã mở, CI theo HEAD trên PR; chưa review/merge/smoke main/Closed nên chưa Completed.
+- [ ] **C-BB-03 — No7, T4 (1 điểm)**: sửa loại thiết bị, không đổi mã khi đã có thiết bị — **In Progress / đã kiểm thử trên branch**, [#38](https://github.com/Nanromii/team_16_no_1/issues/38), `feat/t4-c01-device-type-edit`; reviewer A — `tuan-hoang-le`. [Checkpoint](<docs/checkpoints/t4-c01-device-type-edit.md>): DB/PHP/Vue/tests/docs; [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) đã mở, đã xử lý [review A COMMENTED](https://github.com/Nanromii/team_16_no_1/pull/43#pullrequestreview-6430974902) ngày21/12: thông báo404 theo route/phiên, required code/hours và hai chi tiết UX; regression browser31 + UI14 (mock API), unit55/build44 modules PASS. CI theo HEAD cuối trên PR; chưa merge/smoke main/Closed nên chưa Completed.
 - [ ] **C-BB-04 — No16, T4 (2 điểm)**: user tìm kiếm/phân trang chỉ thiết bị khả dụng; lọc tình trạng và “tôi đang mượn”; thao tác theo chủ sở hữu lượt mượn — **Chưa bắt đầu**.
 - [ ] **C-BB-05 — No17, T4 (2 điểm)**: mượn bằng trang/route Vue riêng nếu chưa chọn NC popup; chọn phòng, giờ kết thúc sau bắt đầu và không vượt giờ theo loại, ghi chú và 1 ảnh; transaction/khóa chống hai người cùng mượn — **Chưa bắt đầu**.
 - [ ] **C-BB-06 — No18, T4 (1 điểm)**: trả bằng trang/route Vue riêng nếu chưa chọn NC popup; chỉ trả lượt của mình chưa trả, ghi chú và 1 ảnh, chặn trả hộ/trả lặp — **Chưa bắt đầu**.
 - [ ] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: 4 thẻ thiết bị/đang mượn/quá hạn/lượt hôm nay và bảng tối đa 5 lượt quá hạn; ghép vào trang chủ do A phụ trách — **Chưa bắt đầu**.
 - [x] **C-CH-01 — T2**: C01 đã merge sau review của A; [26/26 test client và smoke GET announcement](<docs/checkpoints/t2-c01-api-client.md>); B đã nhận hướng dẫn theo xác nhận của chủ repo — **Hoàn thành**.
 - [x] **C-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
-- [ ] **C-RV-T4/T5**: review/tích hợp và nghiệm thu phần T4/T5 theo phân công — **Chuẩn bị một phần C01**: có hồ sơ/bàn giao khóa B03/ALL01; chờ reviewer A thực sự review, không tự nhận approval hoặc tích toàn bộ.
+- [ ] **C-RV-T4/T5**: review/tích hợp và nghiệm thu phần T4/T5 theo phân công — **Đang xử lý một phần C01**: có hồ sơ/bàn giao khóa B03/ALL01; A đã review COMMENTED trên PR #43, các góp ý đã sửa và có hồi quy ngày21/12. Không tự nhận approval hoặc tích toàn bộ.
 
 ### Nâng cao (4 điểm, T5 tùy chọn)
 
@@ -249,13 +249,13 @@ flowchart LR
 
 | Issue T4 đang triển khai | Chủ / reviewer | Branch / gate | Trạng thái |
 |---|---|---|---|
-| [T4-C01 #38 — No7 Sửa loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/38) | C Nanromii / A tuan-hoang-le | `feat/t4-c01-device-type-edit`; chỉ #13, đã đủ checklist/test/PR31 merged/Closed; không dependency B03 | In Progress; [checkpoint](<docs/checkpoints/t4-c01-device-type-edit.md>), [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) Open, reviewer A đã được yêu cầu; không tính T2-C01 #10 |
+| [T4-C01 #38 — No7 Sửa loại thiết bị](https://github.com/Nanromii/team_16_no_1/issues/38) | C Nanromii / A tuan-hoang-le | `feat/t4-c01-device-type-edit`; chỉ #13, đã đủ checklist/test/PR31 merged/Closed; không dependency B03 | In Progress; [checkpoint](<docs/checkpoints/t4-c01-device-type-edit.md>), [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) Open, đã xử lý review A COMMENTED, hồi quy follow-up đạt; chờ CI HEAD cuối/merge/smoke main/Closed; không tính T2-C01 #10 |
 
 - [ ] **T4-01**: tích hợp A-BB-01…05, B-BB-01…07 và C-BB-01…06; kiểm tra lại quyền phía server, validate và lỗi — **Một phần C01 trên branch**, chưa tích hợp toàn T4.
 - [ ] **T4-02**: chứng minh gửi email kích hoạt/reset thật; chỉ gửi reset khi admin xác nhận yêu cầu — **Chưa bắt đầu**.
 - [ ] **T4-03**: demo mượn đồng thời chỉ một lượt thành công, vượt giờ tối đa bị chặn, trả hộ/trả lặp bị chặn — **Chưa bắt đầu**.
 - [ ] **T4-04**: nộp bản PHP + Vue đã ghép nhánh chung và SQL/dữ liệu mẫu cập nhật trên **cùng repo** — **Một phần C01 trên branch**, chưa merge/nộp bản ghép; schema/seed không đổi.
-- [ ] **T4-05**: nộp checklist A/B/C, kết quả review và danh sách lỗi còn lại (người phụ trách, mức ảnh hưởng, kế hoạch sửa) — **Có hồ sơ C01 riêng**, chưa có review A/nghiệm thu toàn T4.
+- [ ] **T4-05**: nộp checklist A/B/C, kết quả review và danh sách lỗi còn lại (người phụ trách, mức ảnh hưởng, kế hoạch sửa) — **Có hồ sơ C01 riêng và follow-up review A ngày21/12**, chưa nghiệm thu toàn T4.
 
 ### T5 — Mốc nộp cuối nhóm 16: Chủ nhật 10/01/2027
 

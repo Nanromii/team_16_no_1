@@ -5,7 +5,7 @@
 - [Issue #38](https://github.com/Nanromii/team_16_no_1/issues/38), C — **Nanromii**; reviewer đúng **A — tuan-hoang-le** (A → C). Không phải T2-C01 #10 API client.
 - Branch `feat/t4-c01-device-type-edit`, tạo ngày **20/12/2026 UTC+7** từ main/origin-main **`e059219fb770861e40177c2e85af5362d93d70c6`**. Working tree sạch trước switch, không reset/ghi đè checkout/worktree khác. Không có index CodeGraph, đọc source trực tiếp.
 - Kiểm trực tiếp GitHub trước bắt đầu: #13 **Closed** `2026-12-20T09:12:51Z`, checklist mục 11–13 đầy đủ, có test/demo tại [checkpoint T2](<t2-integration.md>) và PR; [PR #31](https://github.com/Nanromii/team_16_no_1/pull/31) **MERGED** lúc `09:12:50Z`, merge SHA `bde2f622611d6198efb2f64c79a83437779b7d9c` là ancestor main hiện hành; required PHP lint/Frontend build SUCCESS. Đủ **checklist + test bằng chứng + merged main + Closed**. Không tạo dependency B03/T4 mới.
-- **In Progress / đã kiểm thử trên branch**, chưa Completed. Đã chia commit Conventional Commits: backend/test PHP **`4a25da2`**, Vue/browser/unit **`6ca4300`**; source feature khớp bản đã kiểm local. Chủ repo đã cho phép commit/push/mở PR ngày20/12; chưa cho phép merge/đóng issue. Đã push và mở [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) về main, có `Closes #38`, yêu cầu review A — `tuan-hoang-le`. Commit hồ sơ ban đầu `48677df`; CI chạy theo HEAD mới nhất trên PR, không dùng kết quả HEAD cũ thay thế. Chưa tự nhận review A/merge/smoke main/Closed.
+- **In Progress / đã kiểm thử trên branch**, chưa Completed. Đã chia commit Conventional Commits: backend/test PHP **`4a25da2`**, Vue/browser/unit **`6ca4300`**; source feature khớp bản đã kiểm local. Chủ repo đã cho phép commit/push/mở PR ngày20/12; chưa cho phép merge/đóng issue. Đã push và mở [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) về main, có `Closes #38`, yêu cầu review A — `tuan-hoang-le`. Commit hồ sơ ban đầu `48677df`; CI chạy theo HEAD mới nhất trên PR, không dùng kết quả HEAD cũ thay thế. Khi mở PR chưa có review A; ngày21/12 đã có review COMMENTED và xử lý ở mục8. Chưa merge/smoke main/Closed, không tự nhận approval.
 - Thời điểm kiểm: **20/12/2026 khoảng 16:50–17:23 UTC+7**. Các số T2 chỉ là lịch sử; bảng bên dưới là lần chạy mới của nhánh này.
 
 ## 2. Phạm vi và quyết định
@@ -119,15 +119,15 @@ Các lần thử đầu phát hiện lỗi **harness**: rotate login quá sớm 
 
 ## 7. Checklist #38, PR và việc còn chờ
 
-Đối chiếu từng dòng mục11/12/13 (không thay nội dung hay xóa tiêu chí khó):
+Đối chiếu từng dòng mục11/12/13 (không thay nội dung hay xóa tiêu chí khó); dòng3–4 cập nhật theo follow-up ngày21/12 ở mục8, các con số ngày20/12 bên dưới giữ làm lịch sử:
 
 | Mục | Kết quả đủ bằng chứng trên branch | Còn chờ |
 |---|---|---|
 | 11 — 8 dòng | API/route;3 bước/validation;khóa;validate/update;max_hours/options;auth/PDO/envelope;UX/lifecycle;docs/bàn giao | Không đồng nghĩa merged/Completed |
 | 12 — 6 dòng | HTTP biên/quyền;No7 fixture concurrency;browser/hồi quy;runtime/lint/build;DB/API riêng/cleanup | Endpoint B03 thật để ALL01, như yêu cầu dòng concurrency |
 | 13 — dòng1–2 | No7 và hồi quy/bằng chứng/bàn giao khóa | Chờ review/tích hợp cuối |
-| 13 — dòng3 | Test expected/actual đã có | **Chưa tick**: chưa có phản hồi reviewer A thực sự |
-| 13 — dòng4 | PR #43 đã mở, có Closes #38 | **Chưa tick**: chờ required CI HEAD cuối và xử lý review |
+| 13 — dòng3 | Test expected/actual và [review A thực sự](https://github.com/Nanromii/team_16_no_1/pull/43#pullrequestreview-6430974902) đã có; sửa/hồi quy theo mục8 | **Đủ bằng chứng để tick**; review là COMMENTED, không phải APPROVED |
+| 13 — dòng4 | PR #43 đã mở, có Closes #38; xử lý đầy đủ các góp ý A trong lần follow-up | Chỉ tick trực tiếp GitHub sau push và xác minh required CI **HEAD cuối** xanh; xem phản hồi mới nhất trên PR |
 | 13 — dòng5 | Chưa xảy ra | **Chưa tick**: merge/smoke main/Closed/Completed |
 
 **Đã cập nhật trực tiếp GitHub #38 ngày 20/12/2026:** mục11 **8/8**, mục12 **6/6**, mục13 **2/5** (tổng11–13 **16/19**); ba acceptance cuối giữ chưa tick. Giữ nguyên cấu trúc/tiêu chí, chỉ đổi trạng thái In Progress, checkbox có bằng chứng và thêm ghi chú phân biệt local/chưa push. Không sửa #41 vì #38 chưa đủ merge/Closed; không tự tạo review A.
@@ -166,8 +166,39 @@ Chưa nhận Oracle MySQL, CGI multipart413 mới, review A/CI/main smoke là đ
 | Việc | Owner | Ảnh hưởng / kế hoạch |
 |---|---|---|
 | B03 endpoint-to-endpoint chưa có | B + C, ALL01 #41 | Tích hợp cao; bắt buộc dùng giao thức khóa và test lại trước nghiệm thu T4 |
-| Review/CI/merge/main smoke/Closed | A review C; chủ repo cho phép thao tác GitHub | Gate hoàn tất, không phải lỗi code; giữ In Progress |
+| Review/CI/merge/main smoke/Closed | A review C; chủ repo cho phép thao tác GitHub | Đã xử lý review COMMENTED ngày21/12 (mục8); CI HEAD cuối xác minh sau push, vẫn chờ merge/main smoke/Closed; giữ In Progress |
 | Oracle MySQL và deadlock1213 riêng | C / ALL01 | Đã test MariaDB, lock timeout1205/rollback;1213 cùng mapping được review tĩnh, chưa ép tái hiện riêng |
 | Multipart CGI413 No3 | B / ALL01 khi có thay đổi upload | Không sửa upload, chỉ chạy browser/No2/helper hồi quy; không nhận chạy lại HTTP414/CGI413 T2 |
 
-Không có lỗi chức năng No7 còn mở được xác nhận sau lần chạy cuối. Điều đó không thay review A hoặc nghiệm thu tích hợp ALL01.
+Không có lỗi chức năng No7 còn mở được xác nhận sau lần chạy ngày20/12. Review A sau đó phát hiện các lỗi UI ở mục8; không dùng kết quả lịch sử này để phủ nhận góp ý hoặc thay nghiệm thu tích hợp ALL01.
+
+## 8. Follow-up review PR #43 — 21/12/2026 (UTC+7)
+
+Đã đọc [review của A — tuan-hoang-le](https://github.com/Nanromii/team_16_no_1/pull/43#pullrequestreview-6430974902) trên `d832927`, trạng thái **COMMENTED**, không có inline review thread. Cả hai lỗi chính và hai đề xuất UX nhỏ đều hợp lý khi đối chiếu source, No6, backend và [đặc tả No7](<../requirements/No1_muon_tra_thiet_bi.md#L680-L752>).
+
+Theo yêu cầu chủ repo: working tree sạch → checkout `main` → fetch origin → pull `--ff-only` tới **`92efc8f`** → checkout/pull đúng `feat/t4-c01-device-type-edit` (`d832927`) rồi mới sửa. Không merge/rebase main vào PR chỉ để xử lý các lỗi UI độc lập; không ghi đè phần C02 mới trên main hoặc push main.
+
+### Checklist xử lý review
+
+- [x] `listNotice`: [App](<../../final-frontend/src/App.vue>) watch đồng bộ hash + `accountKey`, giữ thông báo khi vừa redirect404 về No5 và khi đọc lại cùng trang; xóa khi rời No5, logout/login hoặc thay identity ngay trên cùng hash. Bao phủ hash trực tiếp, Header, Back/Forward; không xóa sớm mất thông báo404.
+- [x] [No7](<../../final-frontend/src/views/DeviceTypeEditView.vue>) tách lỗi rỗng code/max_hours trước regex, đúng “Hãy nhập mã loại.” / “Hãy nhập số giờ mượn tối đa.”. Giữ nguyên kiểm tra format/range, không trim/uppercase code hoặc chấp nhận `8.0`/`8e0`.
+- [x] Link “Quay về tìm kiếm” chỉ hiện khi `needsReload && !busy`, không nháy trong GET đầu; counter mô tả dùng class error khi vượt500 Unicode code points sau trim, cùng style No6.
+- [x] Thêm [browser regression review](<../../final-frontend/tests/device-type-edit-review.browser.mjs>), cập nhật shell/handoff/PROGRESS và trạng thái review/checklist. Không tự merge/close, không nhận approval A và không gỡ blocked ALL01 #41.
+
+### Lần chạy mới của follow-up (không cộng vào số lịch sử mục4)
+
+Node portable **26.14.0**, npm **11.21.3**, Vue **3.5.47**, Vite **8.4.1**, Chrome headless và Playwright-core có sẵn ngoài dependency app. Không đổi PATH toàn máy, lockfile, dependency, backend, schema hoặc seed. API/session/login/logout/PUT trong suite review được **intercept toàn bộ**; đây là test Vue thật trên browser, không phải chạy lại PHP/HTTP/DB644 hay browser No7 login thật34 của ngày20/12.
+
+| Lệnh / trường hợp | Expected | Actual |
+|---|---|---|
+| Suite review trên code gốc trước fix | Phát hiện lỗi required message | **FAIL đúng** assertion blank code; đã tái hiện, không tính PASS |
+| `npm --prefix final-frontend ci --no-audit --no-fund` | Cài đúng lockfile | **PASS**, 36 packages; lần đầu EPERM vì Vite giữ native binding, dừng đúng server do phiên tạo rồi chạy lại thành công |
+| `node --test final-frontend/tests/*.test.js` | Không fail/skip | **55 PASS**, 0 fail/skip |
+| `npm --prefix final-frontend run build` | Compile Vue production | **PASS**, 44 modules |
+| `node final-frontend/tests/device-type-edit-review.browser.mjs` | Required/format/range, focus/no PUT khi invalid, hours1/168, Unicode500/501, loading link,404 notice + route/session/identity | **31 PASS**, mock API, không DB writes; đã chạy lại sau clean install |
+| `node final-frontend/tests/t2-ui-consistency.browser.mjs` | Hồi quy palette/order/mobile No5/No6/No3 và No4 disabled | **14 PASS**, mock API |
+| `git diff --check` và kiểm Markdown local targets trong4 docs sửa | Không whitespace/link file hỏng | **PASS**, 114 targets tồn tại; không xác minh remote URL/heading anchors |
+
+Cách chạy lại suite mới: dùng Vite5173 và biến môi trường Playwright/Chrome như mục3, rồi chạy lệnh browser review trong bảng. Không cần khởi động PHP hay DB cho hai suite mock trên. Server Vite do phiên này tạo được dừng sau kiểm tra; không dừng service của người khác.
+
+Checklist GitHub #38: mục11 **8/8**, mục12 **6/6** giữ nguyên; acceptance dòng3 đủ bằng chứng vì đã có review A thực sự + hồi quy. Dòng4 chỉ tick sau required CI HEAD mới xanh và đã phản hồi review trên PR; dòng5 **giữ chưa tick** tới merge/smoke main/Closed. Các tổng **16/19** ở mục7 và số kiểm thử ngày20/12 là snapshot lịch sử, không phải trạng thái sau follow-up. Tiếp tục **In Progress**, không Completed. CI mới/commit push được dẫn trong phản hồi PR để không ghi SHA/CI chưa tồn tại vào bản commit này.

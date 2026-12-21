@@ -64,10 +64,12 @@ function edit(issues = {}) {
 }
 function validate() {
   const issues = {}
-  if (!/^[A-Z]{2}$/.test(form.code)) issues.code = 'Mã loại phải gồm đúng 2 chữ in hoa.'
+  if (!form.code) issues.code = 'Hãy nhập mã loại.'
+  else if (!/^[A-Z]{2}$/.test(form.code)) issues.code = 'Mã loại phải gồm đúng 2 chữ in hoa.'
   if (!form.name.trim()) issues.name = 'Hãy nhập tên loại.'
   else if ([...form.name.trim()].length > 50) issues.name = 'Không nhập quá 50 ký tự.'
-  if (!/^\d+$/.test(form.max_hours) || Number(form.max_hours) < 1 || Number(form.max_hours) > 168) issues.max_hours = 'Số giờ phải là số nguyên từ 1 đến 168 (7 ngày).'
+  if (!form.max_hours) issues.max_hours = 'Hãy nhập số giờ mượn tối đa.'
+  else if (!/^\d+$/.test(form.max_hours) || Number(form.max_hours) < 1 || Number(form.max_hours) > 168) issues.max_hours = 'Số giờ phải là số nguyên từ 1 đến 168 (7 ngày).'
   if (descriptionLength.value > 500) issues.description = 'Không nhập quá 500 ký tự.'
   return issues
 }
@@ -131,7 +133,7 @@ async function submit() {
                 <p v-if="errors[key]" :id="`${key}-error`" class="error">{{ errors[key] }}</p>
                 <p v-else :id="`${key}-hint`" class="hint">{{ key === 'code' && deviceCount > 0 ? 'Loại đang có thiết bị nên không thể đổi mã. Các trường khác vẫn sửa được.' : hint }}</p>
               </div>
-              <div class="description"><label for="description">Mô tả <small>(không bắt buộc)</small></label><textarea id="description" v-model="form.description" name="description" rows="5" :disabled="busy" :aria-invalid="!!errors.description" :aria-describedby="errors.description ? 'description-error' : 'description-hint'" @input="delete errors.description"></textarea><p v-if="errors.description" id="description-error" class="error">{{ errors.description }}</p><p v-else id="description-hint" class="hint">{{ descriptionLength }} / 500 ký tự</p></div>
+              <div class="description"><label for="description">Mô tả <small>(không bắt buộc)</small></label><textarea id="description" v-model="form.description" name="description" rows="5" :disabled="busy" :aria-invalid="!!errors.description" :aria-describedby="errors.description ? 'description-error' : 'description-hint'" @input="delete errors.description"></textarea><p v-if="errors.description" id="description-error" class="error">{{ errors.description }}</p><p v-else id="description-hint" class="hint" :class="{ error: descriptionLength > 500 }">{{ descriptionLength }} / 500 ký tự</p></div>
             </div>
             <div class="actions"><a href="#/device-types">Hủy</a><button type="submit" :disabled="busy">{{ busy ? 'Đang kiểm tra…' : 'Xác nhận' }}</button></div>
           </form>
@@ -140,7 +142,7 @@ async function submit() {
             <div class="actions"><a href="#/device-types">Hủy</a><button class="secondary" type="button" :disabled="busy" @click="edit()">Sửa lại</button><button type="button" :disabled="busy" @click="submit">{{ busy ? 'Đang cập nhật…' : 'Cập nhật' }}</button></div>
           </template>
           <template v-else-if="loaded && step === 'done'"><p class="success" role="status">Bạn đã cập nhật thành công loại thiết bị.</p><a href="#/device-types">Xem danh sách</a> · <a href="#/">Trở về trang chủ</a></template>
-          <p v-if="needsReload"><a href="#/device-types">Quay về tìm kiếm</a></p>
+          <p v-if="needsReload && !busy"><a href="#/device-types">Quay về tìm kiếm</a></p>
         </div>
       </section>
     </div>
