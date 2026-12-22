@@ -22,7 +22,7 @@
 
 **Đồng bộ main 21/12:** No16/C02 đã merge qua [PR #44](https://github.com/Nanromii/team_16_no_1/pull/44) (`92efc8f`) và được giữ nguyên khi tích hợp vào nhánh No7 để giải quyết conflict/khởi chạy CI. Nội dung “branch chưa merge” ở mục6 là snapshot bàn giao C02 trước merge; không suy ra No7 đã vào main hoặc C02 đã Completed nếu chưa kiểm đủ checklist/smoke/Closed.
 
-**Đang triển khai trong nhánh này:** sửa phòng học No4 (T4, `feat/t4-b01-classroom-edit`, [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) kèm `Closes #35`, trạng thái `In Progress`, chưa merge `main`); quản lý thiết bị/user/lịch sử phía Admin, email/đăng ký/kích hoạt/reset/profile/mượn–trả và dashboard T4/T5 chưa triển khai; NC chỉ sau BB. Profile/tổng quan trong shell là placeholder không API/KPI giả.
+**Đang triển khai trong nhánh này:** sửa phòng học No4 (T4, PR #46), danh sách thiết bị No8 và lịch sử mượn No11 (T4-B02, code + test đã viết, chưa chạy PHP 8.6.0/Node, chưa merge `main`); quản lý user/lịch sử phía Admin (ngoài No11), email/đăng ký/kích hoạt/reset/profile/mượn–trả và dashboard T4/T5 chưa triển khai; NC chỉ sau BB. Profile/tổng quan trong shell là placeholder không API/KPI giả.
 
 ## 2. Mỗi thành viên làm một lần
 

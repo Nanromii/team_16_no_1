@@ -10,6 +10,7 @@ import {
 } from './services/authSession.js'
 import {
   parseClassroomEditRoute,
+  parseDeviceEditHash,
   parseDeviceTypeEditHash,
   resolveGuardedHash,
 } from './utils/navigation.js'
@@ -19,8 +20,10 @@ import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
 import ClassroomCreateView from './views/ClassroomCreateView.vue'
 import ClassroomEditView from './views/ClassroomEditView.vue'
+import DeviceListView from './views/DeviceListView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
+import HistoryListView from './views/HistoryListView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
 import UserHomeView from './views/UserHomeView.vue'
@@ -30,6 +33,7 @@ const hash = ref(window.location.hash)
 const notice = ref('')
 const listNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
+const deviceEditRoute = computed(() => parseDeviceEditHash(hash.value))
 const accountKey = computed(() => `${authSession.role}:${authSession.account?.id}:${authSession.account?.logged_in_at}`)
 // Keep the 404 notice on arrival at No5, but never across routes or identities.
 watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
@@ -203,6 +207,18 @@ onUnmounted(() => {
         :id="editTypeId"
         :key="accountKey"
         @not-found="editNotFound"
+      />
+      <DeviceListView v-else-if="hash === '#/devices'" />
+      <HistoryListView v-else-if="hash === '#/history'" />
+      <PlaceholderFeatureView
+        v-else-if="deviceEditRoute.matched"
+        :key="`${accountKey}:${deviceEditRoute.id}`"
+        title="Sửa thiết bị"
+        stage="Giai đoạn T4 — B03 (sắp có)"
+        description="Màn hình sửa thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
+        back-hash="#/devices"
+        back-label="Quay lại danh sách thiết bị"
+        @navigate="handleNavigate"
       />
       <AdminHomeView
         v-else

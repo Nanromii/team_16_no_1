@@ -6,8 +6,12 @@ const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/classrooms/create',
     '#/device-types',
     '#/device-types/create',
+    '#/devices',
+    '#/history',
 ])
-const ADMIN_RESERVED_ROUTES = new Set()
+const ADMIN_RESERVED_ROUTES = new Set([
+    '#/devices/create',
+])
 const ADMIN_ALLOWED_ROUTES = new Set([
     ...ADMIN_IMPLEMENTED_ROUTES,
     ...ADMIN_RESERVED_ROUTES,
@@ -127,6 +131,8 @@ export function getHeaderNavLinks(role) {
             { label: 'Trang chủ', hash: '#/admin' },
             { label: 'Phòng học', hash: '#/classrooms' },
             { label: 'Loại thiết bị', hash: '#/device-types' },
+            { label: 'Thiết bị', hash: '#/devices' },
+            { label: 'Lịch sử mượn', hash: '#/history' },
         ]
     }
 
@@ -188,15 +194,15 @@ export function getAdminMenuGroups() {
             items: [
                 {
                     label: 'Tìm kiếm',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/devices',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4 — No8)',
                 },
                 {
                     label: 'Thêm mới',
-                    hash: '',
+                    hash: '#/devices/create',
                     implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    statusLabel: 'T4 — B03 (sắp có)',
                 },
             ],
         },
@@ -206,9 +212,9 @@ export function getAdminMenuGroups() {
             items: [
                 {
                     label: 'Xem lịch sử',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/history',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4 — No11)',
                 },
             ],
         },
@@ -318,15 +324,66 @@ export function parseDeviceTypeEditHash(hash) {
 }
 
 /*
+ * Parse the device edit hash route (#/devices/edit?id=123).
+ * Matches only the exact path; validates that id is the sole positive decimal integer query param.
+ * Route reserved for B03 (sửa thiết bị) — placeholder until implemented.
+ */
+export function parseDeviceEditHash(hash) {
+    if (typeof hash !== 'string') {
+        return null
+    }
+
+    const questionIndex = hash.indexOf('?')
+    const path = questionIndex === -1 ? hash : hash.slice(0, questionIndex)
+
+    if (path !== '#/devices/edit') {
+        return null
+    }
+
+    if (questionIndex === -1) {
+        return { matched: true, id: null, invalidReason: 'Thiếu ID thiết bị cần sửa.' }
+    }
+
+    const params = new URLSearchParams(hash.slice(questionIndex + 1))
+    const keys = [...params.keys()]
+
+    if (keys.length !== 1 || keys[0] !== 'id' || params.getAll('id').length !== 1) {
+        return { matched: true, id: null, invalidReason: 'ID thiết bị trên URL không hợp lệ.' }
+    }
+
+    const rawId = params.get('id') ?? ''
+
+    if (!/^[1-9][0-9]*$/.test(rawId)) {
+        return { matched: true, id: null, invalidReason: 'ID thiết bị không hợp lệ.' }
+    }
+
+    const parsedId = Number(rawId)
+
+    if (!Number.isSafeInteger(parsedId) || parsedId < 1) {
+        return { matched: true, id: null, invalidReason: 'ID thiết bị không hợp lệ.' }
+    }
+
+    return { matched: true, id: parsedId, invalidReason: '' }
+}
+
+/*
+ * Build the hash URL for editing a device by its positive integer ID.
+ */
+export function buildDeviceEditHash(id) {
+    return `#/devices/edit?id=${encodeURIComponent(String(id))}`
+}
+
+/*
  * Check whether a hash belongs to an Admin route.
- * Preserve both classroom editing (No4)
- * and device type editing (No5).
+ * Preserve classroom editing (No4), device type editing (No7)
+ * and device editing (reserved for B03).
  */
 export function isAdminRoute(hash) {
     return (
         ADMIN_ALLOWED_ROUTES.has(hash) ||
         parseClassroomEditRoute(hash).matched ||
-        parseDeviceTypeEditHash(hash) !== null
+        parseDeviceTypeEditHash(hash) !== null ||
+        parseDeviceEditHash(hash) !== null
     )
 }
 
