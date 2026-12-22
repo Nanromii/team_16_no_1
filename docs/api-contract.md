@@ -148,11 +148,11 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 | `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; B03 (không thuộc B02) |
 | `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | 200 `{valid:true}` hoặc phòng sau update; **T4-No4 Completed**, [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main `d5e0894`, #35 Closed. [Checkpoint No4](<checkpoints/t4-b01-classroom-edit.md>): CI HEAD/main xanh + smoke exact-main22/12 HTTP/DB **212**/Chrome **28** PASS; hồi quy No3 **414**/No2 **52** đạt. Create kèm query ID →422 `errors.id`; no-op update200; ảnh bỏ trống giữ cũ, dọn ảnh cũ sau commit có kiểm tham chiếu, cleanup lỗi log nhưng vẫn200 bản ghi đã lưu (không retry POST). |
 | `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
-| `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4 |
-| `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 |
-| `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update, các field như tạo, image tùy chọn | valid hoặc thiết bị; giữ ảnh cũ, chỉ đang rảnh; T4 |
-| `devices.php?id=…` DELETE | Admin + CSRF | Không | null; chỉ đang rảnh và không có lịch sử; T4 |
-| `history.php` GET | Admin | id hoặc device_q,borrower_q,overdue,page,per_page | lượt hoặc items/pagination; T4 |
+| `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4. <br>Trạng thái No8: triển khai trên branch `feat/t4-b01-classroom-edit` (chưa lên `main`), [checkpoint No8](docs/checkpoints/t4-b02-device-list.md); `GET` list/detail + `DELETE` đã viết, test `tests/device_check.php` đã viết, chưa chạy PHP 8.6.0/UI. |
+| `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 (B03, chưa triển khai). |
+| `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update, các field như tạo, image tùy chọn | valid hoặc thiết bị; giữ ảnh cũ, chỉ đang rảnh; T4 (B03, chưa triển khai). |
+| `devices.php?id=…` DELETE | Admin + CSRF | Không | null; chỉ đang rảnh và không có lịch sử; T4 (No8, đã viết, chưa chạy). |
+| `history.php` GET | Admin | id hoặc device_q,borrower_q,overdue,page,per_page | lượt hoặc items/pagination; T4. <br>Trạng thái No11: triển khai trên branch `feat/t4-b01-classroom-edit` (chưa lên `main`), [checkpoint No11](docs/checkpoints/t4-b02-history.md); `GET` list/detail đã viết, test `tests/history_check.php` đã viết, chưa chạy PHP 8.6.0/UI. |
 
 Phòng public: `{id,name,building,description,avatar}`. Thiết bị admin: `{id,code,device_type_id,device_type:{id,code,name,max_hours},name,description,available_flag,loan_status,image}`; image object `{id,file_name,sort_order}` hoặc null, không có path máy. `loan_status` là `free`/`borrowed` suy từ lượt chưa trả, không phải cột trạng thái lưu thêm.
 
