@@ -22,7 +22,7 @@
 
 **Đồng bộ main 21/12:** No16/C02 đã merge qua [PR #44](https://github.com/Nanromii/team_16_no_1/pull/44) (`92efc8f`) và được giữ nguyên khi tích hợp vào nhánh No7 để giải quyết conflict/khởi chạy CI. Nội dung “branch chưa merge” ở mục6 là snapshot bàn giao C02 trước merge; không suy ra No7 đã vào main hoặc C02 đã Completed nếu chưa kiểm đủ checklist/smoke/Closed.
 
-**T4-B01 #35 / No4 — Completed22/12:** [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main `d5e0894`, #35 Closed; C review B **COMMENTED**, đủ7 góp ý, required CI HEAD `ebe7ac0`/main2/2 xanh, smoke exact-main mới No4 HTTP/DB212 + Chrome28 + unit72/build PASS. [Checkpoint No4](<checkpoints/t4-b01-classroom-edit.md>) có expected/actual/khóa/cleanup/File/lifecycle/mobile/lệnh chạy và checklist19/19. Khi ghép App/navigation/controller/model phải giữ cả route No4/No7/No16 và GET/DELETE/create T2, không đè file branch cũ. #41 chỉ cập nhật dependency #35 đủ4 điều kiện, còn #33/#34/#36/#37/#40 Open nên giữ blocked. Các nghiệp vụ khác theo issue riêng, không suy toàn T4/T5/NC đã hoàn tất.
+**Đang triển khai trong nhánh này:** sửa phòng học No4 (T4, PR #46), danh sách thiết bị No8 và lịch sử mượn No11 (T4-B02, code + test đã viết, chưa chạy PHP 8.6.0/Node, chưa merge `main`); quản lý user/lịch sử phía Admin (ngoài No11), email/đăng ký/kích hoạt/reset/profile/mượn–trả và dashboard T4/T5 chưa triển khai; NC chỉ sau BB. Profile/tổng quan trong shell là placeholder không API/KPI giả.
 
 ## 2. Mỗi thành viên làm một lần
 
