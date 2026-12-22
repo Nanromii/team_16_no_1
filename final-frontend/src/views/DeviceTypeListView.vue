@@ -6,6 +6,10 @@ import AppPagination from '../components/AppPagination.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { useConfirmDialog } from '../composables/confirmDialog.js'
 const { message, confirm, finish } = useConfirmDialog()
+defineProps({ notice: { type: String, default: '' } })
+function editType(id) {
+  if (!deleting.value && !loading.value) window.location.hash = `#/device-types/${id}/edit`
+}
 
 // Phân trang và tải lại sau xóa dùng bộ lọc đã gửi, không dùng từ khóa đang gõ.
 const keyword = ref('')
@@ -151,6 +155,7 @@ onUnmounted(() => { active = false; revision++ })
           Tìm kiếm
         </button>
       </form>
+      <p v-if="notice" role="status">{{ notice }}</p>
       <p v-if="keywordError" id="keyword-error" role="alert">{{ keywordError }}</p>
       <p v-if="deleteError" role="alert">{{ deleteError }}</p>
       <p v-if="success" class="success" role="status">{{ success }}</p>
@@ -196,7 +201,7 @@ onUnmounted(() => { active = false; revision++ })
               <td role="cell" data-label="Số thiết bị">{{ item.device_count }}</td>
               <td role="cell">
                 <div class="actions">
-                  <button type="button" disabled title="Chức năng sửa sẽ có ở tuần 4">Sửa</button>
+                  <button type="button" :disabled="deleting || loading" @click="editType(item.id)">Sửa</button>
                   <button type="button" class="delete" :disabled="deleting"
                     :aria-label="`Xóa ${item.name} (${item.code})`" @click="removeType(item)">Xóa</button>
                 </div>

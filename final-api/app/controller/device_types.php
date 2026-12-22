@@ -40,6 +40,48 @@ class DeviceTypeController
         ], 201);
     }
 
+    public function update(array $input, array $query): never
+    {
+        $id = $this->recordId($query);
+        if (!in_array($input['step'] ?? null, ['validate', 'update'], true)) {
+            throw new ApiException(422, 'Bước sửa không hợp lệ.', ['step' => 'Hãy chọn validate hoặc update.']);
+        }
+        // Target and audit/count are exclusively server-owned; reject rather than trust them.
+        foreach (array_diff(array_keys($input), ['step', 'code', 'name', 'max_hours', 'description']) as $field) {
+            throw new ApiException(422, 'Trường dữ liệu không được hỗ trợ.', [$field => 'Không nhận trường này khi sửa.']);
+        }
+        $data = $this->validateFields($input);
+        if ($input['step'] === 'validate') {
+            $item = $this->model->find($id);
+            if ($item === null) {
+                throw new ApiException(404, 'Không tìm thấy loại thiết bị.');
+            }
+            if ($item['code'] !== $data['code'] && $item['device_count'] > 0) {
+                $this->codeInUse();
+            }
+            $this->checkDuplicates($this->model->duplicateFields($data['code'], $data['name'], $id));
+            json_response(true, 'Thông tin hợp lệ.', ['valid' => true]);
+        }
+        $result = $this->model->update($id, $data);
+        if ($result['status'] === 404) {
+            throw new ApiException(404, 'Không tìm thấy loại thiết bị.');
+        }
+        if (!empty($result['in_use'])) {
+            $this->codeInUse();
+        }
+        $this->checkDuplicates($result['duplicates'] ?? []);
+        if ($result['status'] === 409) {
+            throw new ApiException(409, 'Dữ liệu đang được thay đổi. Hãy tải lại dữ liệu trước khi thử lại.');
+        }
+        json_response(true, 'Bạn đã cập nhật thành công loại thiết bị.', $result['item']);
+    }
+
+    private function codeInUse(): never
+    {
+        throw new ApiException(409, 'Loại thiết bị đang có thiết bị, không thể đổi mã.',
+            ['code' => 'Loại thiết bị đang có thiết bị, không thể đổi mã. Hãy tải lại dữ liệu.']);
+    }
+
     private function validateFields(array $input): array
     {
         $errors = [];
@@ -162,7 +204,7 @@ class DeviceTypeController
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    $method = require_method(['GET', 'POST', 'DELETE']);
+    $method = require_method(['GET', 'POST', 'PUT', 'DELETE']);
     require_csrf_for_write_methods();
     $pdo = auth_prepare_db(db());
     require_admin($pdo);
@@ -174,6 +216,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
             break;
         case 'POST':
             $controller->store(read_json_body(), $_GET);
+            break;
+        case 'PUT':
+            $controller->update(read_json_body(), $_GET);
             break;
         case 'DELETE':
             $controller->destroy($_GET);

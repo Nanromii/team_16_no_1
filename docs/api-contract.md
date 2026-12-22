@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [classrooms GET/DELETE](<../final-api/app/controller/classrooms.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. **Trên branch `feat/t4-c02-user-device-search` (chưa merge main)** bổ sung [GET user_devices.php](<../final-api/app/controller/user_devices.php>) cho No16; phạm vi/test tại mục 10. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [classrooms GET/POST/DELETE](<../final-api/app/controller/classrooms.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. No7 bổ sung **PUT validate/update trên PR #43, chưa merge main**. [GET user_devices.php](<../final-api/app/controller/user_devices.php>) cho No16 đã vào main qua [PR #44](https://github.com/Nanromii/team_16_no_1/pull/44), được đồng bộ vào nhánh này từ `92efc8f`; phạm vi/test tại mục 10. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -202,6 +202,20 @@ Các endpoint tạo/sửa phòng, loại, thiết bị, đăng ký user dùng fi
 | Mượn | phòng/thiết bị tồn tại; user từ session; end>start và duration<=max_hours×3600; borrow_note<=1000; một ảnh bắt buộc |
 | Trả | chỉ lượt của mình chưa trả; return_note<=1000; ảnh bắt buộc; không nhận device/user/returned_date tùy ý để sửa lịch sử |
 
+### No7 — PUT loại thiết bị (T4-C01 #38)
+
+Đã có **trên branch `feat/t4-c01-device-type-edit`**, chưa xác nhận merge main; xem [checkpoint No7](<checkpoints/t4-c01-device-type-edit.md>). Không phải T2-C01 #10 (API client).
+
+- `PUT device_types.php?id=21`, JSON `{step:"validate"|"update",code,name,max_hours,description?}`. Query **chỉ** `id` decimal nguyên dương, không dấu/leading zero/float/array; thiếu/sai ID, trộn bộ lọc hoặc query dư → 422. ID đúng kiểu nhưng đã xóa/không tồn tại → 404 với input hợp lệ.
+- Cả hai step cần Admin + CSRF; body chỉ nhận các field trên. Body `id`, audit, `device_count` hay field dư → 422 đúng field, không ghi đè dữ liệu server. GET/POST/DELETE/options giữ hợp đồng T2.
+- Cùng validation No6: code đúng hai A–Z, **không trim/uppercase**; name trim Unicode 1–50, unique theo collation DB; description tùy chọn thành `''`, trim Unicode ≤500, giữ newline nội bộ. `max_hours` là JSON integer 1–168; `8.0`, `8e0`, `"8"`, boolean/null/array đều 422. Trùng code/name loại khác → 422 `errors.code`/`errors.name`, loại trừ chính ID; giữ chính mã/tên hợp lệ.
+- Validate **200 `{valid:true}`**, chỉ đọc, không tạo snapshot quyền cập nhật. Update kiểm tra lại toàn bộ, không yêu cầu validate trước, **200 `{id,code,name,max_hours,description,device_count}`** (ba trường số là number). No-op vẫn 200, không dùng rowCount=0 làm 404.
+- Đổi code khi có thiết bị → **409** với `errors.code`; giữ code vẫn sửa name/max_hours/description được. Đây là chốt chi tiết xung đột trạng thái của No7, không thay lỗi format/unique 422 của No6.
+- Update begin → `SELECT code ... device_types WHERE id=? FOR UPDATE` → đọc thiết bị **locking/current read** sau khóa → kiểm tra mã/count, unique → UPDATE allowlist → commit. Không đọc count từ snapshot trước lúc chờ khóa, không sửa prefix thiết bị hàng loạt. DELETE loại cùng thứ tự parent → device, không đảo khóa.
+- UNIQUE 1062 cạnh tranh → rollback rồi 422 đúng field (chỉ ánh xạ index đã biết nội bộ); lock timeout/deadlock 1205/1213 → rollback và 409, yêu cầu đọc lại, không retry PUT tự động. Các Throwable khác rollback rồi handler 500 an toàn; không lộ SQL/index/trace.
+- B03 #37 tạo/chuyển thiết bị phải khóa parent trước, **đọc lại code sau khóa** rồi kiểm prefix/ghi; chuyển loại khóa các ID loại tăng dần trước device. Fixture hai kết nối kiểm protocol, không phải endpoint B03 thật; ALL01 #41 kiểm lại endpoint-to-endpoint.
+- Thay max_hours chỉ áp dụng kiểm tra lượt mượn **tương lai**; không sửa timestamp/duration/lịch sử transactions cũ và không coi lịch sử cũ thành lỗi mới. Mượn–trả chưa được triển khai bởi No7.
+
 POST `device_types.php` không nhận query: có `id` trả 400, khóa dư khác trả 422 (cả validate/create); `id` trong JSON trả 422. `name` và `description` trim khoảng trắng Unicode ở hai phía trước đếm độ dài/lưu; mã không tự đổi hoa/thường. Mô tả toàn khoảng trắng thành `''`, xuống dòng bên trong được giữ.
 
 Text tùy chọn khi không có thì chuẩn hóa: description loại/introduction/borrow_note/return_note thành chuỗi rỗng khi ghi tương ứng (return_note vẫn SQL NULL khi chưa trả); không bỏ cột TEXT NOT NULL khỏi INSERT. `mine`, `reset_requested`, `overdue` là flag 0/1, bỏ trống/0 không lọc, 1 áp dụng bộ lọc. `status` quản lý user chỉ nhận 0/1/2. Login: `login` tối thiểu4, password tối thiểu6 theo màn hình; không áp rule đăng ký8–32 lên login tài khoản cũ.
@@ -215,7 +229,7 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 ## 8. Điều kiện transaction và tích hợp
 
-Đây là nghĩa vụ người làm endpoint, chưa phải mã đã có:
+Đây là nghĩa vụ tích hợp; No7 đã hiện thực phần C sửa loại trên branch theo mục 7, các endpoint T4 khác vẫn là hợp đồng tương lai:
 
 - C mượn: beginTransaction → khóa device `FOR UPDATE` → kiểm tra khả dụng/chưa có lượt mở/giới hạn thời gian → INSERT lượt + ảnh → commit; lỗi dọn file/rollback. UNIQUE generated là lớp bảo vệ thêm, không thay transaction.
 - C trả: UPDATE có `id`, `user_id` session và `returned_date IS NULL`, chỉ một dòng thành công; ảnh lỗi rollback/dọn file. Không trả hộ hoặc trả lặp.
@@ -235,13 +249,17 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
 
 - [C02](<checkpoints/t2-c02-device-type-search.md>): GET danh sách/chi tiết, DELETE loại thiết bị và GET options; PR #20 đã merge, #11 Closed.
-- [C03](<checkpoints/t2-c03-device-type-create.md>): POST validate/create và Vue No6, đã ghép C02 và xử lý review A; PR #19 merge tại `74ff41a` sau required CI xanh, #12 Closed. Chưa có PUT/No7.
+- [C03](<checkpoints/t2-c03-device-type-create.md>): POST validate/create và Vue No6, đã ghép C02 và xử lý review A; PR #19 merge tại `74ff41a` sau required CI xanh, #12 Closed. PUT/No7 thuộc T4 riêng bên dưới, không tính vào nghiệm thu T2.
 
 `mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
 **Chốt 20/12/2026:** T2 đã hoàn thành nghiệm thu A/B/C và đợt UI/UX cuối tại [ALL01 / PR #31](<checkpoints/t2-integration.md>); [audit](<checkpoints/t2-readiness-audit.md>) giữ số liệu tiên quyết lịch sử. API/hợp đồng không đổi vì đợt UX. Upload vượt `post_max_size` được kiểm JSON 413 qua Apache + PHP 8.6 CGI; built-in có thể trả HTML trước controller, xem [môi trường](<development-setup.md>).
 
-Mục 1–8 là hợp đồng cho cả T2/T4/T5; mục 9 xác nhận nền T2 trên main, mục 10 ghi riêng No16 trên branch chưa merge.
+### T4-C01 trên branch (chưa merge main)
+
+- **T4-C01 #38 / No7**: PUT JSON validate/update, transaction/khóa mã loại và Vue `#/device-types/{id}/edit`; [checkpoint và giới hạn](<checkpoints/t4-c01-device-type-edit.md>). C — Nanromii, reviewer A — tuan-hoang-le; đã xử lý review COMMENTED ngày21/12, chưa merge/smoke main/Closed. Không migration/đổi seed; không tự nhận approval hoặc hoàn tất toàn T4.
+
+Mục 1–8 là hợp đồng cho cả T2/T4/T5; mục 9 phân biệt nền T2 và No7 trên PR #43, mục 10 ghi riêng No16 đã merge qua PR #44. Snapshot “branch, chưa merge” của C02 bên dưới là hồ sơ tại thời điểm triển khai; cập nhật main `92efc8f` đã được giữ nguyên khi đồng bộ nhánh No7.
 
 Người nhận việc có thể dựa hợp đồng này để viết phần mình sau khi đủ gate; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.
 
