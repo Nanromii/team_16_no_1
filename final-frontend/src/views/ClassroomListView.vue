@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import api from '../services/api.js'
 import { createClassroomState } from '../composables/classroomState.js'
 import { useConfirmDialog } from '../composables/confirmDialog.js'
+import { buildClassroomEditHash } from '../utils/navigation.js'
 import AppDialog from '../components/AppDialog.vue'
 import AppPagination from '../components/AppPagination.vue'
 import ClassroomAvatar from '../components/ClassroomAvatar.vue'
@@ -45,7 +46,7 @@ onUnmounted(dispose)
               <td>{{ paginationOffset + index + 1 }}</td>
               <td><ClassroomAvatar :filename="classroom.avatar" :name="classroom.name" /></td>
               <td><strong>{{ classroom.name }}</strong></td><td><span class="building-badge">{{ classroom.building }}</span></td><td class="description">{{ classroom.description }}</td>
-              <td><div class="row-actions"><button class="ui-button" type="button" disabled title="Chức năng sửa thuộc T4">Sửa</button><button class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(classroom)">Xóa</button></div></td>
+              <td><div class="row-actions"><a class="ui-button" :href="buildClassroomEditHash(classroom.id)">Sửa</a><button class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(classroom)">Xóa</button></div></td>
             </tr>
             <tr v-if="!loading && !error && items.length === 0"><td colspan="6" class="empty">Không có phòng học phù hợp.</td></tr>
           </tbody>

@@ -146,7 +146,7 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 |---|---|---|---|
 | `classrooms.php` GET | Admin | id hoặc building,q,page,per_page | phòng hoặc items/pagination; B02, không trộn `id` với lọc; trang vượt cuối giữ `page`, `items=[]` |
 | `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; B03 (không thuộc B02) |
-| `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | valid hoặc phòng sau update; T4 |
+| `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | 200 `{valid:true}` hoặc phòng sau update; T4-No4 [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) **chưa merge**. [Checkpoint No4](<checkpoints/t4-b01-classroom-edit.md>): 22/12 PHP8.6/Apache CGI/DB riêng No4 **212**, No3 **414**, No2 **52**, Chrome thật **28** PASS; chờ CI HEAD cuối/merge/smoke/Closed. Create kèm query ID →422 `errors.id`; no-op update200; ảnh bỏ trống giữ cũ, dọn ảnh cũ sau commit có kiểm tham chiếu, cleanup lỗi log nhưng vẫn200 bản ghi đã lưu (không retry POST). |
 | `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
 | `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; T4 |
 | `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 |
