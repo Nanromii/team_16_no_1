@@ -61,6 +61,7 @@ function run_mail_checks(): void {
     $samplePassword = 'TempPass98';
 
     // 1. Verify reset-password email payload, UTF-8 MIME, HTML escaping, and single-attempt delivery.
+    /** @var array<string, string> $capturedReset */
     $capturedReset = [];
     $resetCalls = 0;
     $resetTransport = static function (array $config, array $envelope) use (&$capturedReset, &$resetCalls): void {
@@ -83,6 +84,7 @@ function run_mail_checks(): void {
     assert_mail_check(str_contains($capturedReset['mime'] ?? '', 'Subject: =?UTF-8?B?'), 'Tiêu đề MIME được mã hóa UTF-8 Base64', $results);
 
     // 2. Verify activation email payload, configured frontend base URL, and HTML escaping.
+    /** @var array<string, string> $capturedActivation */
     $capturedActivation = [];
     $activationTransport = static function (array $config, array $envelope) use (&$capturedActivation): void {
         $capturedActivation = $envelope;
@@ -179,8 +181,186 @@ function run_mail_checks(): void {
         @unlink($tempEnv);
     }
 
-    // 6. Verify A02 rollback integration pattern and A03 cleanup integration pattern when mail delivery fails.
-    $a02RolledBack = false;
+    // 6. Verify strict SMTP host validation (DNS hostname, IPv4, IPv6 vs malformed/socket-injection hosts).
+    $validHosts = [
+        'smtp.gmail.com' => 'smtp.gmail.com',
+        'localhost' => 'localhost',
+        '127.0.0.1' => '127.0.0.1',
+        '::1' => '::1',
+        '[::1]' => '::1',
+    ];
+
+    foreach ($validHosts as $rawHost => $expectedHost) {
+        $validated = mail_validate_config(sample_test_mail_config(['host' => $rawHost]));
+        assert_mail_check($validated['host'] === $expectedHost, 'Chấp nhận SMTP host hợp lệ: ' . $rawHost, $results);
+    }
+
+    $invalidHosts = [
+        'tcp://127.0.0.1',
+        'unix:///tmp/smtp.sock',
+        'smtp.gmail.com:587',
+        'smtp.gmail.com/path',
+        'user@smtp.gmail.com',
+        '-bad.example.com',
+        'bad..example.com',
+        '999.999.999.999',
+        'bad_host.test',
+    ];
+
+    foreach ($invalidHosts as $badHost) {
+        $badHostResult = mail_send_reset_password(
+            'user@example.com',
+            'Giáo viên',
+            $samplePassword,
+            sample_test_mail_config(['host' => $badHost]),
+            $neverCalled
+        );
+        assert_mail_check(
+            $badHostResult['ok'] === false && $badHostResult['error_code'] === 'config_error',
+            'Từ chối SMTP host không hợp lệ (' . $badHost . ') với mã config_error',
+            $results
+        );
+    }
+
+    // 7. Verify RFC 5321 multiline SMTP response parsing and error detection on stream responses.
+    $smtpTransport = new SmtpMailTransport();
+    $openMemoryStream = static function (string $payload) {
+        $stream = fopen('php://memory', 'r+');
+
+        if (!is_resource($stream)) {
+            throw new RuntimeException('Unable to open php://memory stream for SMTP response tests.');
+        }
+
+        fwrite($stream, $payload);
+        rewind($stream);
+
+        return $stream;
+    };
+
+    $singleLineStream = $openMemoryStream("220 smtp.example.test ESMTP ready\r\n");
+    try {
+        assert_mail_check($smtpTransport->readResponse($singleLineStream, [220], 'transport_error') === 220, 'Đọc đúng phản hồi SMTP đơn dòng 220', $results);
+    } finally {
+        fclose($singleLineStream);
+    }
+
+    $multiLineStream = $openMemoryStream("250-smtp.example.test\r\n250-STARTTLS\r\n250 AUTH LOGIN\r\n");
+    try {
+        assert_mail_check($smtpTransport->readResponse($multiLineStream, [250], 'transport_error') === 250, 'Đọc đúng phản hồi SMTP nhiều dòng (multiline) cùng mã 250', $results);
+    } finally {
+        fclose($multiLineStream);
+    }
+
+    $codeOnlyStream = $openMemoryStream("250\r\n");
+    try {
+        assert_mail_check($smtpTransport->readResponse($codeOnlyStream, [250], 'transport_error') === 250, 'Đọc đúng phản hồi SMTP chỉ có mã trạng thái 250 không kèm văn bản', $results);
+    } finally {
+        fclose($codeOnlyStream);
+    }
+
+    $mismatchCodeCaught = false;
+    $mismatchStream = $openMemoryStream("250-smtp.example.test\r\n220 mismatched\r\n");
+    try {
+        $smtpTransport->readResponse($mismatchStream, [250], 'transport_error');
+    } catch (MailDeliveryException $exception) {
+        $mismatchCodeCaught = $exception->errorCode === 'transport_error';
+    } finally {
+        fclose($mismatchStream);
+    }
+    assert_mail_check($mismatchCodeCaught, 'Từ chối phản hồi SMTP multiline lệch mã giữa các dòng (transport_error)', $results);
+
+    $badSeparatorCaught = false;
+    $badSeparatorStream = $openMemoryStream("250Xinvalid\r\n");
+    try {
+        $smtpTransport->readResponse($badSeparatorStream, [250], 'transport_error');
+    } catch (MailDeliveryException $exception) {
+        $badSeparatorCaught = $exception->errorCode === 'transport_error';
+    } finally {
+        fclose($badSeparatorStream);
+    }
+    assert_mail_check($badSeparatorCaught, 'Từ chối phản hồi SMTP sai ký tự phân tách ở vị trí thứ 4 (transport_error)', $results);
+
+    $eofMultilineCaught = false;
+    $eofMultilineStream = $openMemoryStream("250-smtp.example.test\r\n");
+    try {
+        $smtpTransport->readResponse($eofMultilineStream, [250], 'transport_error');
+    } catch (MailDeliveryException $exception) {
+        $eofMultilineCaught = $exception->errorCode === 'transport_error';
+    } finally {
+        fclose($eofMultilineStream);
+    }
+    assert_mail_check($eofMultilineCaught, 'Phát hiện EOF giữa chừng trong phản hồi SMTP multiline (transport_error)', $results);
+
+    $authRejectedCaught = false;
+    $authRejectedStream = $openMemoryStream("535-5.7.8 Username and Password not accepted.\r\n535 5.7.8 Invalid credentials.\r\n");
+    try {
+        $smtpTransport->readResponse($authRejectedStream, [235], 'transport_error');
+    } catch (MailDeliveryException $exception) {
+        $authRejectedCaught = $exception->errorCode === 'auth_failed';
+    } finally {
+        fclose($authRejectedStream);
+    }
+    assert_mail_check($authRejectedCaught, 'Phân loại phản hồi SMTP multiline 535 sang mã auth_failed', $results);
+
+    // 8. Verify real local loopback socket-layer transport_error and read timeout without external network.
+    $closedServer = @stream_socket_server('tcp://127.0.0.1:0', $closedErrno, $closedErrstr);
+    assert_mail_check(is_resource($closedServer), 'Tạo socket cục bộ tạm để lấy cổng đóng cho kiểm thử lỗi kết nối', $results);
+    $closedAddr = (string) stream_socket_get_name($closedServer, false);
+    $closedPort = (int) substr($closedAddr, (int) strrpos($closedAddr, ':') + 1);
+    fclose($closedServer);
+
+    // Use a 5s connect timeout so Windows loopback SYN retries complete and report WSAECONNREFUSED as transport_error.
+    $socketRefusedResult = mail_send_reset_password(
+        'user@example.com',
+        'Giáo viên Socket',
+        $samplePassword,
+        sample_test_mail_config([
+            'host' => '127.0.0.1',
+            'port' => $closedPort,
+            'encryption' => 'none',
+            'username' => '',
+            'password' => '',
+            'timeout' => 5,
+        ])
+    );
+    assert_mail_check(
+        $socketRefusedResult['ok'] === false && $socketRefusedResult['error_code'] === 'transport_error',
+        'Kết nối socket thật tới cổng cục bộ đã đóng trả transport_error',
+        $results
+    );
+    assert_result_hides_secrets($socketRefusedResult, [$samplePassword], 'Kết quả lỗi kết nối socket thật', $results);
+
+    $silentServer = @stream_socket_server('tcp://127.0.0.1:0', $silentErrno, $silentErrstr);
+    assert_mail_check(is_resource($silentServer), 'Tạo socket cục bộ im lặng để kiểm thử timeout đọc tầng socket thật', $results);
+
+    try {
+        $silentAddr = (string) stream_socket_get_name($silentServer, false);
+        $silentPort = (int) substr($silentAddr, (int) strrpos($silentAddr, ':') + 1);
+        $socketTimeoutResult = mail_send_activation_email(
+            'user@example.com',
+            'Giáo viên Timeout',
+            $sampleToken,
+            sample_test_mail_config([
+                'host' => '127.0.0.1',
+                'port' => $silentPort,
+                'encryption' => 'none',
+                'username' => '',
+                'password' => '',
+                'timeout' => 1,
+            ])
+        );
+        assert_mail_check(
+            $socketTimeoutResult['ok'] === false && $socketTimeoutResult['error_code'] === 'timeout',
+            'Socket thật vượt quá NO1_MAIL_TIMEOUT=1s ở thao tác đọc trả timeout',
+            $results
+        );
+        assert_result_hides_secrets($socketTimeoutResult, [$sampleToken], 'Kết quả lỗi timeout socket thật', $results);
+    } finally {
+        fclose($silentServer);
+    }
+
+    // 9. Simulate caller error-branch handling for T4-A02 and T4-A03 using boolean flags (real DB rollback and file cleanup are tested in PR T4-A02 / PR T4-A03).
+    $a02FailureBranchTriggered = false;
     $a02Send = mail_send_reset_password(
         'user@example.com',
         'Giáo viên A02',
@@ -192,11 +372,16 @@ function run_mail_checks(): void {
     );
 
     if (!$a02Send['ok']) {
-        $a02RolledBack = true;
+        $a02FailureBranchTriggered = true;
     }
 
-    assert_mail_check($a02RolledBack === true, 'Mẫu tích hợp T4-A02 nhận biết gửi lỗi để rollback transaction', $results);
-    $a03CleanedUp = false;
+    assert_mail_check(
+        $a02FailureBranchTriggered === true,
+        'Mô phỏng nhánh gọi T4-A02 nhận tín hiệu ok=false từ helper (rollback DB thực tế kiểm thử tại PR T4-A02)',
+        $results
+    );
+
+    $a03FailureBranchTriggered = false;
     $a03Send = mail_send_activation_email(
         'user@example.com',
         'Giáo viên A03',
@@ -208,10 +393,14 @@ function run_mail_checks(): void {
     );
 
     if (!$a03Send['ok']) {
-        $a03CleanedUp = true;
+        $a03FailureBranchTriggered = true;
     }
 
-    assert_mail_check($a03CleanedUp === true, 'Mẫu tích hợp T4-A03 nhận biết gửi lỗi để dọn bản ghi và ảnh tạm', $results);
+    assert_mail_check(
+        $a03FailureBranchTriggered === true,
+        'Mô phỏng nhánh gọi T4-A03 nhận tín hiệu ok=false từ helper (xóa bản ghi và ảnh tạm thực tế kiểm thử tại PR T4-A03)',
+        $results
+    );
 
     foreach ($results as $line) {
         echo $line . PHP_EOL;

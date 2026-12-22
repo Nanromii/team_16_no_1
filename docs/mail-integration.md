@@ -27,14 +27,14 @@ Copy-Item -LiteralPath '.env.mail.example' -Destination '.env.mail'
 
 | Biến cấu hình | Mặc định | Ý nghĩa |
 |---|---|---|
-| `NO1_MAIL_HOST` | *(rỗng — bắt buộc)* | Máy chủ SMTP (ví dụ `smtp.gmail.com`) |
+| `NO1_MAIL_HOST` | *(rỗng — bắt buộc)* | Máy chủ SMTP hợp lệ (chỉ chấp nhận DNS hostname RFC 1123, IPv4 hoặc IPv6; từ chối scheme `tcp://`, đường dẫn socket, `host:port`, khoảng trắng hoặc nhãn sai định dạng) |
 | `NO1_MAIL_PORT` | `587` | Cổng SMTP (`587` với `tls`, `465` với `ssl`) |
 | `NO1_MAIL_ENCRYPTION` | `tls` | Kiểu mã hóa: `tls` (STARTTLS), `ssl`, hoặc `none` |
 | `NO1_MAIL_USERNAME` | *(rỗng)* | Tài khoản SMTP (bắt buộc khi dùng `tls`/`ssl`) |
 | `NO1_MAIL_PASSWORD` | *(rỗng)* | Mật khẩu / App Password SMTP (không bao giờ lưu Git) |
 | `NO1_MAIL_FROM_EMAIL` | *(rỗng — bắt buộc)* | Địa chỉ người gửi hợp lệ (không dùng đuôi `.invalid`) |
 | `NO1_MAIL_FROM_NAME` | `Quản lý mượn trả thiết bị` | Tên hiển thị người gửi (mã hóa RFC 2047 UTF-8 Base64) |
-| `NO1_MAIL_TIMEOUT` | `15` | Thời gian chờ kết nối/đọc/ghi socket (1–60 giây) |
+| `NO1_MAIL_TIMEOUT` | `15` | Thời gian chờ (1–60 giây) áp dụng **cho từng thao tác socket** (kết nối, từng lần đọc/ghi), **không phải** tổng thời gian tối đa của cả phiên gửi email |
 | `NO1_FRONTEND_BASE_URL` | `http://127.0.0.1:5173` | Gốc URL frontend để dựng liên kết `#/activate?token=...` |
 | `NO1_MAIL_CAFILE` | *(rỗng)* | Đường dẫn tệp CA bundle tùy chọn nếu máy cần xác minh chứng chỉ TLS riêng |
 
@@ -70,6 +70,8 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 - **Chống lạm dụng và lỗi định dạng**: chặn ký tự điều khiển `\r`, `\n`, `\0` (header injection), chặn mọi địa chỉ thuộc miền seed `.invalid`, escape HTML bằng `htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
 
 ## 4. Mẫu tích hợp cho T4-A02 và T4-A03
+
+> **Ranh giới trách nhiệm & kiểm thử:** `final-api/app/common/mail.php` không mở transaction DB và không xóa tệp. Việc kiểm chứng **rollback DB thực tế** khi gửi email reset thất bại và **xóa bản ghi user + ảnh đại diện tạm thực tế** khi gửi email kích hoạt thất bại sẽ được triển khai và kiểm thử trực tiếp trong **PR T4-A02 (#33)** và **PR T4-A03 (#34)**.
 
 ### 4.1. T4-A02 (#33 — No12: Admin xác nhận cấp lại mật khẩu)
 

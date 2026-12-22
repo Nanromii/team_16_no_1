@@ -25,7 +25,7 @@ class SmtpMailTransport {
         $socket = $this->openSocket($config);
 
         try {
-            $this->expectResponse($socket, [220], 'transport_error');
+            $this->readResponse($socket, [220], 'transport_error');
             $ehloHost = $this->resolveEhloHost();
             $this->sendCommand($socket, 'EHLO ' . $ehloHost, [250], 'transport_error');
 
@@ -47,8 +47,12 @@ class SmtpMailTransport {
         }
     }
 
-    /*
-     * Open a TCP or SSL stream socket with explicit timeout and TLS peer verification.
+    /**
+     * Open a TCP or SSL stream socket with explicit per-operation timeout and TLS peer verification.
+     * Note: $config['timeout'] applies per socket operation (connect, read, write), not as a total SMTP session deadline.
+     *
+     * @param array<string, mixed> $config
+     * @return resource
      */
     private function openSocket(array $config) {
         if (in_array($config['encryption'], ['tls', 'ssl'], true) && !extension_loaded('openssl')) {
@@ -56,7 +60,8 @@ class SmtpMailTransport {
         }
 
         $scheme = $config['encryption'] === 'ssl' ? 'ssl' : 'tcp';
-        $remote = sprintf('%s://%s:%d', $scheme, $config['host'], $config['port']);
+        $socketHost = str_contains($config['host'], ':') ? '[' . $config['host'] . ']' : $config['host'];
+        $remote = sprintf('%s://%s:%d', $scheme, $socketHost, $config['port']);
         $sslContext = [
             'verify_peer' => true,
             'verify_peer_name' => true,
@@ -90,8 +95,10 @@ class SmtpMailTransport {
         return $socket;
     }
 
-    /*
+    /**
      * Upgrade an active TCP connection via STARTTLS and repeat EHLO.
+     *
+     * @param resource $socket
      */
     private function enableStartTls($socket, string $ehloHost): void {
         $this->sendCommand($socket, 'STARTTLS', [220], 'transport_error');
@@ -105,8 +112,10 @@ class SmtpMailTransport {
         $this->sendCommand($socket, 'EHLO ' . $ehloHost, [250], 'transport_error');
     }
 
-    /*
+    /**
      * Authenticate with the SMTP server using AUTH LOGIN without exposing credentials on failure.
+     *
+     * @param resource $socket
      */
     private function authenticateLogin($socket, string $username, string $password): void {
         $this->sendCommand($socket, 'AUTH LOGIN', [334], 'auth_failed');
@@ -114,8 +123,10 @@ class SmtpMailTransport {
         $this->sendCommand($socket, base64_encode($password), [235], 'auth_failed');
     }
 
-    /*
+    /**
      * Send the dot-stuffed MIME payload and wait for SMTP queue acceptance.
+     *
+     * @param resource $socket
      */
     private function transmitPayload($socket, string $mime): void {
         $normalized = str_replace(["\r\n", "\r"], "\n", $mime);
@@ -127,19 +138,24 @@ class SmtpMailTransport {
         }
 
         $this->writeRaw($socket, $stuffed . "\r\n.\r\n");
-        $this->expectResponse($socket, [250], 'transport_error');
+        $this->readResponse($socket, [250], 'transport_error');
     }
 
-    /*
+    /**
      * Write one SMTP command line and validate the server reply code.
+     *
+     * @param resource $socket
+     * @param array<int, int> $expectedCodes
      */
     private function sendCommand($socket, string $command, array $expectedCodes, string $failureCode): void {
         $this->writeRaw($socket, $command . "\r\n");
-        $this->expectResponse($socket, $expectedCodes, $failureCode);
+        $this->readResponse($socket, $expectedCodes, $failureCode);
     }
 
-    /*
-     * Write raw bytes to the socket and detect timeout or broken pipe failures.
+    /**
+     * Write raw bytes to the socket and detect per-operation write timeout or broken pipe failures.
+     *
+     * @param resource $socket
      */
     private function writeRaw($socket, string $data): void {
         $length = strlen($data);
@@ -161,23 +177,59 @@ class SmtpMailTransport {
         }
     }
 
-    /*
-     * Read a single-line or multi-line SMTP response and verify its numeric status code.
+    /**
+     * Read one complete LF-terminated SMTP reply line with a hard length cap to prevent buffer desynchronization.
+     *
+     * @param resource $socket
      */
-    private function expectResponse($socket, array $expectedCodes, string $failureCode): void {
-        $statusCode = 0;
+    private function readLine($socket): string {
+        $maxLineBytes = 8192;
+        $buffer = '';
 
         while (true) {
-            $line = @fgets($socket, 2048);
+            $chunk = @fgets($socket, 2048);
             $meta = stream_get_meta_data($socket);
 
             if ($meta['timed_out']) {
                 throw new MailDeliveryException('timeout', 'SMTP read operation timed out.');
             }
 
-            if ($line === false) {
+            if ($chunk === false) {
                 throw new MailDeliveryException('transport_error', 'Unexpected EOF from the SMTP server.');
             }
+
+            $buffer .= $chunk;
+
+            if (strlen($buffer) > $maxLineBytes) {
+                throw new MailDeliveryException('transport_error', 'SMTP server response line exceeded maximum length.');
+            }
+
+            if (str_ends_with($buffer, "\n")) {
+                return $buffer;
+            }
+        }
+    }
+
+    /**
+     * Read a single-line or RFC 5321 multiline SMTP response and verify consistent numeric status codes.
+     *
+     * @param resource $socket
+     * @param array<int, int> $expectedCodes
+     */
+    public function readResponse($socket, array $expectedCodes, string $failureCode): int {
+        $maxReplyLines = 100;
+        $lineCount = 0;
+        $firstCode = null;
+        $statusCode = 0;
+
+        while (true) {
+            $lineCount++;
+
+            if ($lineCount > $maxReplyLines) {
+                throw new MailDeliveryException('transport_error', 'SMTP multiline response exceeded maximum line limit.');
+            }
+
+            $line = $this->readLine($socket);
 
             if (strlen($line) < 3 || !ctype_digit(substr($line, 0, 3))) {
                 throw new MailDeliveryException('transport_error', 'Malformed SMTP server response.');
@@ -185,15 +237,31 @@ class SmtpMailTransport {
 
             $statusCode = (int) substr($line, 0, 3);
 
-            if (strlen($line) < 4 || $line[3] !== '-') {
+            if ($firstCode === null) {
+                $firstCode = $statusCode;
+            } elseif ($statusCode !== $firstCode) {
+                throw new MailDeliveryException('transport_error', 'Inconsistent status codes in SMTP multiline response.');
+            }
+
+            $separator = strlen($line) >= 4 ? $line[3] : '';
+
+            if ($separator === '-') {
+                continue;
+            }
+
+            if ($separator === ' ' || $separator === "\r" || $separator === "\n" || $separator === '') {
                 break;
             }
+
+            throw new MailDeliveryException('transport_error', 'Malformed separator in SMTP server response.');
         }
 
         if (!in_array($statusCode, $expectedCodes, true)) {
             $code = in_array($statusCode, [530, 534, 535], true) ? 'auth_failed' : $failureCode;
             throw new MailDeliveryException($code, 'SMTP server rejected command with status ' . $statusCode . '.');
         }
+
+        return $statusCode;
     }
 
     /*
@@ -380,10 +448,11 @@ function mail_validate_frontend_base_url(string $baseUrl): string {
 }
 
 /*
- * Validate and normalize SMTP and frontend configuration before opening any network connection.
+ * Validate an SMTP host strictly as an IPv4 address, IPv6 address, or RFC 1123 DNS hostname.
+ * Rejects URI schemes, socket paths, embedded ports, whitespace, and malformed host labels.
  */
-function mail_validate_config(array $rawConfig): array {
-    $host = trim((string) ($rawConfig['host'] ?? ''));
+function mail_validate_smtp_host(string $rawHost): string {
+    $host = trim($rawHost);
 
     try {
         mail_assert_no_header_injection($host, 'host');
@@ -391,9 +460,65 @@ function mail_validate_config(array $rawConfig): array {
         throw new MailDeliveryException('config_error', 'Invalid SMTP host configuration.', $exception);
     }
 
-    if ($host === '' || preg_match('/\s/', $host) === 1) {
+    if ($host === '' || strlen($host) > 253 || preg_match('/[\s\/\\\\?#@]/', $host) === 1) {
         throw new MailDeliveryException('config_error', 'Missing or invalid SMTP host.');
     }
+
+    // Accept bracketed IPv6 literals such as [::1] and normalize to bare IPv6 for stream/TLS handling.
+    if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
+        $innerIpv6 = substr($host, 1, -1);
+
+        if ($innerIpv6 !== '' && filter_var($innerIpv6, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            return $innerIpv6;
+        }
+
+        throw new MailDeliveryException('config_error', 'Invalid bracketed IPv6 SMTP host.');
+    }
+
+    // Reject URI schemes or embedded host:port strings while still permitting bare IPv6 literals.
+    if (str_contains($host, ':')) {
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
+            return $host;
+        }
+
+        throw new MailDeliveryException('config_error', 'SMTP host must not include a scheme or port.');
+    }
+
+    if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+        return $host;
+    }
+
+    if (str_starts_with($host, '.') || str_ends_with($host, '.') || str_contains($host, '..')) {
+        throw new MailDeliveryException('config_error', 'Invalid SMTP hostname syntax.');
+    }
+
+    $labels = explode('.', $host);
+    $allLabelsNumeric = true;
+
+    foreach ($labels as $label) {
+        if (preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/', $label) !== 1) {
+            throw new MailDeliveryException('config_error', 'Invalid SMTP hostname label.');
+        }
+
+        if (!ctype_digit($label)) {
+            $allLabelsNumeric = false;
+        }
+    }
+
+    $lastLabel = $labels[count($labels) - 1];
+
+    if ($allLabelsNumeric || ctype_digit($lastLabel)) {
+        throw new MailDeliveryException('config_error', 'Invalid numeric SMTP host.');
+    }
+
+    return $host;
+}
+
+/*
+ * Validate and normalize SMTP and frontend configuration before opening any network connection.
+ */
+function mail_validate_config(array $rawConfig): array {
+    $host = mail_validate_smtp_host((string) ($rawConfig['host'] ?? ''));
 
     $portRaw = $rawConfig['port'] ?? 587;
     $port = filter_var($portRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
