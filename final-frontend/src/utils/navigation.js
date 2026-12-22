@@ -320,7 +320,7 @@ export function parseDeviceTypeEditHash(hash) {
 /*
  * Check whether a hash belongs to an Admin route.
  * Preserve both classroom editing (No4)
- * and device type editing (No5).
+ * and device type editing (No7).
  */
 export function isAdminRoute(hash) {
     return (
