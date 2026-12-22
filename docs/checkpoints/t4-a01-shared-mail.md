@@ -5,7 +5,7 @@
 - **Branch:** `feat/t4-a01-shared-mail`
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện tại:** `In Progress` *(chờ hoàn tất kiểm chứng thực tế, CI xanh, review và merge vào `main`)*
+- **Trạng thái hiện tại:** `Completed` *(PR #45 đã được B review, sửa theo review, merge vào `main` tại `54008be`, CI `main` xanh, smoke bản ghép đạt và Issue #32 đã `Closed`)*
 
 ## 1. Phạm vi bàn giao
 
@@ -63,7 +63,7 @@ npm --prefix final-frontend run build
 | Gửi email thật — mẫu cấp lại mật khẩu (`reset`) | `php -c php-local.ini tests/mail_live_smoke.php reset` | **ĐẠT** | Gửi qua `smtp.gmail.com:587 (tls)` tới `ho***@gmail.com` trả `{"ok":true,"error_code":null,"message":"Đã gửi email thành công."}`; đã xác nhận nhận thư thật trong Gmail lúc `21/12/2026 16:11 (UTC+7)` với tiêu đề UTF-8 `[Quản lý mượn trả thiết bị] Mật khẩu mới của bạn`, mật khẩu tạm thử nghiệm `[đã che]` và nhắc đổi mật khẩu tại màn hình Hồ sơ ([ảnh đã che](<t4-a01/02-reset-password-email.png>)) |
 | Kiểm tra không rò rỉ tệp bí mật trong Git | `git status --short`, `git check-ignore -v .env.mail` & `git diff origin/main...HEAD --stat` | **ĐẠT** | `.gitignore:10:.env.*` chặn `.env.mail`; không có credentials SMTP thật trong diff PR; 2 ảnh bằng chứng đã cắt gọn và che toàn bộ địa chỉ email, token, mật khẩu thử nghiệm |
 | Hồi quy T2 (`auth_check.php`, `login_logout_check.php`) & `npm run build` | PHP 8.6.0 CLI + Node 26.14.0 | **ĐẠT** | `tests/auth_check.php` đạt `46/46`; `tests/login_logout_check.php` đạt `54/54`; `vite build` (`v8.4.1`) biên dịch `49 modules` thành công trong `1.25s` |
-| CI trên PR (`PHP lint`, `Frontend build`) | GitHub Actions trên [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45) | *Theo commit HEAD cuối* | *Xác minh 2 job `PHP lint` và `Frontend build` xanh sau khi push commit sửa review lên PR #45* |
+| CI trên PR & `main` (`PHP lint`, `Frontend build`) | GitHub Actions trên [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45) & `main` (`54008be`) | **ĐẠT** | CI xanh sau khi merge vào `main` ([Actions run #50974797943](https://github.com/Nanromii/team_16_no_1/actions/runs/50974797943)); smoke cục bộ trên `main` (`54008be`): `19/19` PHP lint `final-api`, `67/67` `tests/mail_check.php`, `vite build` `49 modules` trong `569ms` |
 
 ### Ảnh bằng chứng nhận thư thật qua Gmail (đã cắt gọn và che thông tin nhạy cảm)
 
@@ -78,4 +78,4 @@ npm --prefix final-frontend run build
 - [x] Mẫu cấu hình [.env.mail.example](<../../.env.mail.example>) và tài liệu [docs/mail-integration.md](<../mail-integration.md>) đầy đủ cho T4-A02 (#33) và T4-A03 (#34).
 - [x] Toàn bộ kiểm tra tự động trong [tests/mail_check.php](<../../tests/mail_check.php>) đạt (`67/67`), PHP 8.6.0 lint đạt (`21/21`), hồi quy T2 (`46/46` + `54/54`) và frontend build (`49 modules`) đạt trên commit sửa review.
 - [x] Gửi email thật thành công cho cả 2 mẫu (`activation`, `reset`) tới hộp thư thử được phép qua `smtp.gmail.com:587 (tls)`, đã xác nhận hiển thị tiếng Việt UTF-8 trong hộp thư đến, che toàn bộ thông tin nhạy cảm và không commit bí mật vào Git.
-- [ ] PR liên kết `Closes #32` có CI xanh, được B review, merge vào `main` và Issue #32 chuyển `Closed`.
+- [x] PR liên kết `Closes #32` ([PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)) có CI xanh, được B review và xử lý đầy đủ review, merge vào `main` (`54008be`), smoke bản ghép `main` đạt và Issue `#32` chuyển `Closed`.
