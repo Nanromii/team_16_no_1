@@ -21,6 +21,7 @@ function overdueLabel(item) {
 function overdueClass(item) {
   if (item.returned_date !== null) return 'returned'
   return item.is_overdue ? 'overdue' : 'borrowed'
+}
 </script>
 
 <template>

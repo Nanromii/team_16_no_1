@@ -16,7 +16,7 @@ class DeviceModel
         JOIN device_types dt ON dt.id = d.device_type_id
         LEFT JOIN transactions loan ON loan.device_id = d.id AND loan.returned_date IS NULL';
 
-    private const SELECT = 'SELECT d.id, d.code, d.device_type_id, d.name, d.description,
+    private const SELECT = "SELECT d.id, d.code, d.device_type_id, d.name, d.description,
         d.available_flag, d.created,
         dt.id AS type_id, dt.code AS type_code, dt.name AS type_name, dt.max_hours,
         (SELECT id FROM device_images di WHERE di.device_id = d.id
@@ -25,7 +25,7 @@ class DeviceModel
             ORDER BY di.sort_order ASC, di.id ASC LIMIT 1) AS image_file_name,
         (SELECT sort_order FROM device_images di WHERE di.device_id = d.id
             ORDER BY di.sort_order ASC, di.id ASC LIMIT 1) AS image_sort_order,
-        CASE WHEN loan.id IS NOT NULL THEN 'borrowed' ELSE 'free' END AS loan_status';
+        CASE WHEN loan.id IS NOT NULL THEN 'borrowed' ELSE 'free' END AS loan_status";
 
     /** @return array{code: string, name: string, max_hours: int}[] */
     public function typeOptions(): array
