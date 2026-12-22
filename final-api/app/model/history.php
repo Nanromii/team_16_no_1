@@ -36,7 +36,7 @@ class HistoryModel
             ORDER BY ti.sort_order ASC, ti.id ASC LIMIT 1) AS return_image_file_name,
         (SELECT sort_order FROM transaction_images ti WHERE ti.transaction_id = t.id AND ti.type = 2
             ORDER BY ti.sort_order ASC, ti.id ASC LIMIT 1) AS return_image_sort_order,
-        (t.returned_date IS NULL AND t.end_transaction_plan < NOW()) AS is_overdue';
+        (t.returned_date IS NULL AND t.end_transaction_plan < NOW()) AS is_overdue ';
 
     public function search(string $deviceQ, string $borrowerQ, ?bool $overdue, array $pagination): array
     {
@@ -49,7 +49,7 @@ class HistoryModel
         $statement = $this->db->prepare(self::SELECT . self::BASE . $where
             . ' ORDER BY t.id DESC LIMIT :limit OFFSET :offset');
         foreach ($params as $key => $value) {
-            $statement->bindValue(':' . $key, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            $statement->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
         }
         $statement->bindValue(':limit', $pagination['per_page'], PDO::PARAM_INT);
         $statement->bindValue(':offset', $pagination['offset'], PDO::PARAM_INT);

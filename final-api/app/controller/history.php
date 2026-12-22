@@ -41,7 +41,7 @@ class HistoryController
             if (!is_string($value) || !in_array($value, ['0', '1'], true)) {
                 throw new ApiException(422, 'Bộ lọc quá hạn không hợp lệ.', ['overdue' => 'Chỉ nhận 0 hoặc 1.']);
             }
-            $overdue = $value === '1';
+            $overdue = $value === '1' ? true : null;
         }
 
         $page = $this->queryInteger($query['page'] ?? '1', 'page');

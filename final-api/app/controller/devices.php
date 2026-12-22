@@ -27,7 +27,7 @@ class DeviceController
         }
 
         $deviceTypeId = null;
-        if (array_key_exists('device_type_id', $query)) {
+        if (array_key_exists('device_type_id', $query) && (string) $query['device_type_id'] !== '') {
             $deviceTypeId = $this->queryInteger($query['device_type_id'], 'device_type_id');
         }
 

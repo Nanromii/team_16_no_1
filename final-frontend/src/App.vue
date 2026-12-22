@@ -211,7 +211,17 @@ onUnmounted(() => {
       <DeviceListView v-else-if="hash === '#/devices'" />
       <HistoryListView v-else-if="hash === '#/history'" />
       <PlaceholderFeatureView
-        v-else-if="deviceEditRoute.matched"
+        v-else-if="hash === '#/devices/create'"
+        :key="accountKey"
+        title="Thêm thiết bị"
+        stage="Giai đoạn T4 — B03 (sắp có)"
+        description="Màn hình thêm thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
+        back-hash="#/devices"
+        back-label="Quay lại danh sách thiết bị"
+        @navigate="handleNavigate"
+      />
+      <PlaceholderFeatureView
+        v-else-if="deviceEditRoute && deviceEditRoute.matched"
         :key="`${accountKey}:${deviceEditRoute.id}`"
         title="Sửa thiết bị"
         stage="Giai đoạn T4 — B03 (sắp có)"

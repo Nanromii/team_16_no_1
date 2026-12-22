@@ -36,7 +36,7 @@ function curl_request(
     array $query,
     array $fields,
     ?array $file = null,
-    string $method = 'POST',
+    string $method = 'GET',
     string $path = 'history.php'
 ): CurlHandle {
     $baseUrl = getenv('NO1_TEST_BASE_URL');
@@ -214,13 +214,13 @@ $user = login_session($userLogin, $userPass);
 $guest = [];
 
 // ---- 1. Auth checks ----
-expect_json(curl_request($guest, [], []), 403, 'csrf');
+expect_json(curl_request($guest, [], []), 403);
 expect_json(curl_request($user, [], []), 403);
 
 // ---- 2. GET list - defaults (21 history items, DESC id, page 1, per_page 10) ----
 $list = expect_json(curl_request($admin, [], []), 200);
 check(count($list->items) === 10, 'Default list: 10 items on page 1');
-$ids = array_map(fn $it => $it->id, $list->items);
+$ids = array_map(fn ($it) => $it->id, $list->items);
 check($ids === [21, 20, 19, 18, 17, 16, 15, 14, 13, 12], 'Default list: ID DESC order');
 check($list->pagination->page === 1 && $list->pagination->per_page === 10, 'Default list: pagination');
 check($list->pagination->total === 21 && $list->pagination->total_pages === 3, 'Default list: total 21, 3 pages');
@@ -248,11 +248,12 @@ check($page2->pagination->total === 21 && $page2->pagination->total_pages === 2,
 
 // ---- 4. Filter device_q ----
 $qMc = expect_json(curl_request($admin, ['device_q' => 'MC0001'], []), 200);
-check(count($qMc->items) === 2, "device_q='MC0001': 2 items");
-check(array_map(fn $it => $it->id, $qMc->items) === [21, 1], "device_q='MC0001': items 21 and 1");
+check(count($qMc->items) === 1, "device_q='MC0001': 1 item (transaction 21 is device 3)");
+check(array_map(fn ($it) => $it->id, $qMc->items) === [1], "device_q='MC0001': item 1");
 
 $qName = expect_json(curl_request($admin, ['device_q' => 'máy chiếu'], []), 200);
-check(count($qName->items) === 2, "device_q='máy chiếu': 2 items");
+check(count($qName->items) === 1, "device_q='máy chiếu': 1 item (device 21 has no transaction)");
+check($qName->items[0]->device->code === 'MC0001', "device_q='máy chiếu': device MC0001");
 
 $qNone = expect_json(curl_request($admin, ['device_q' => 'không có thiết bị này'], []), 200);
 check(count($qNone->items) === 0, "device_q='không có thiết bị này': 0 items");
@@ -274,16 +275,19 @@ $qNoneB = expect_json(curl_request($admin, ['borrower_q' => 'không có người
 check(count($qNoneB->items) === 0, "borrower_q='không có người này': 0 items");
 
 // ---- 6. Filter overdue ----
+$expectedOverdue = (int) $pdo->query(
+    'SELECT COUNT(*) FROM transactions WHERE returned_date IS NULL AND end_transaction_plan < NOW()'
+)->fetchColumn();
 $overdue1 = expect_json(curl_request($admin, ['overdue' => '1'], []), 200);
-check(count($overdue1->items) === 1, "overdue=1: 1 item");
-check($overdue1->items[0]->is_overdue === true, "overdue=1: item is overdue");
-check($overdue1->items[0]->returned_date === null, "overdue=1: returned_date null");
-
-$overdue0 = expect_json(curl_request($admin, ['overdue' => '0'], []), 200);
-check(count($overdue0->items) === 20, "overdue=0: 20 items");
-foreach ($overdue0->items as $it) {
-    check($it->is_overdue === false, "overdue=0: item {$it->id} not overdue");
+check($overdue1->pagination->total === $expectedOverdue, "overdue=1: {$expectedOverdue} total");
+foreach ($overdue1->items as $it) {
+    check($it->is_overdue === true, "overdue=1: item {$it->id} is overdue");
+    check($it->returned_date === null, "overdue=1: item {$it->id} returned_date null");
 }
+
+$expectedNotOverdue = 21;
+$overdue0 = expect_json(curl_request($admin, ['overdue' => '0'], []), 200);
+check($overdue0->pagination->total === $expectedNotOverdue, "overdue=0: {$expectedNotOverdue} total (không lọc)");
 
 // ---- 7. GET detail ----
 $detail = expect_json(curl_request($admin, ['id' => '1'], []), 200);

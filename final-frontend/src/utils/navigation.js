@@ -366,12 +366,7 @@ export function parseDeviceEditHash(hash) {
     return { matched: true, id: parsedId, invalidReason: '' }
 }
 
-/*
- * Build the hash URL for editing a device by its positive integer ID.
- */
-export function buildDeviceEditHash(id) {
-    return `#/devices/edit?id=${encodeURIComponent(String(id))}`
-}
+
 
 /*
  * Check whether a hash belongs to an Admin route.

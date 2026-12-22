@@ -5,6 +5,7 @@ import { createDeviceState } from '../composables/deviceState.js'
 import { useConfirmDialog } from '../composables/confirmDialog.js'
 import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const { message: dialogMessage, confirm: dialogConfirm, finish: dialogFinish } = useConfirmDialog()
 const {
@@ -18,13 +19,20 @@ onUnmounted(dispose)
 
 function statusLabel(item) {
   const broken = item.available_flag === 0
-  if (broken) return 'Hỏng'
-  return item.loan_status === 'borrowed' ? 'Đang mượn' : 'Đang rảnh'
+  const lent = item.loan_status === 'borrowed'
+  if (broken && lent) return 'Hỏng — Đang mượn'
+  if (broken) return 'Hỏng — Đang rảnh'
+  if (lent) return 'Khả dụng — Đang mượn'
+  return 'Khả dụng — Đang rảnh'
 }
 
 function statusClass(item) {
-  if (item.available_flag === 0) return 'broken'
-  return item.loan_status === 'borrowed' ? 'borrowed' : 'free'
+  const broken = item.available_flag === 0
+  const lent = item.loan_status === 'borrowed'
+  if (broken && lent) return 'broken borrowed'
+  if (broken) return 'broken free'
+  if (lent) return 'free borrowed'
+  return 'free free'
 }
 </script>
 
@@ -75,12 +83,12 @@ function statusClass(item) {
               <td>{{ paginationOffset + index + 1 }}</td>
               <td><DeviceImage :filename="device.image?.file_name" :name="device.name" /></td>
               <td><strong>{{ device.code }}</strong><p>{{ device.name }}</p><small>{{ device.description }}</small></td>
-              <td>{{ device.device_type.code }}<p>Tối đa {{ device.device_type.max_hours }} giờ</p></td>
+              <td>{{ device.device_type.name }} ({{ device.device_type.code }})<p>Tối đa {{ device.device_type.max_hours }} giờ</p></td>
               <td><span class="loan-badge" :class="statusClass(device)">{{ statusLabel(device) }}</span></td>
               <td>
                 <div class="row-actions">
-                  <a v-if="device.available_flag === 1" class="ui-button" :href="`#/devices/edit?id=${device.id}`">Sửa</a>
-                  <button v-if="device.available_flag === 1" class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(device)">Xóa</button>
+                  <a v-if="device.loan_status === 'free'" class="ui-button" :href="`#/devices/edit?id=${device.id}`">Sửa</a>
+                  <button v-if="device.loan_status === 'free'" class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(device)">Xóa</button>
                 </div>
               </td>
             </tr>
@@ -123,7 +131,6 @@ function statusClass(item) {
   .device-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .device-table tr { border: 1px solid #d6e2ef; border-radius: 8px; margin-bottom: 14px; }
   .device-table td { display: flex; align-items: start; gap: 12px; border: 0; padding: 9px 12px; flex-wrap: wrap; }
-  .device-table td::before { content: attr(data-label); min-width: 100px; font-weight: 600; }
   .device-table td:nth-child(3) { display: block; }
   .device-table td:nth-child(3)::before { display: block; margin-bottom: 5px; }
   .catalog-filters > *, .catalog-summary { width: 100%; }

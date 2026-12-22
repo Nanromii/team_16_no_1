@@ -21,6 +21,7 @@ export function createDeviceState({ api, confirm }) {
 
   function clearAdminData() {
     items.value = []
+    deviceTypes.value = []
     pagination.total = 0
     pagination.total_pages = 1
     page.value = 1
@@ -40,8 +41,15 @@ export function createDeviceState({ api, confirm }) {
   }
 
   async function loadTypes() {
-    const { data } = await api.get('device_types.php', { page: 1, per_page: 100 })
-    deviceTypes.value = data.items
+    if (permissionDenied.value || !active) return
+    const revision = ++requestRevision
+    try {
+      const { data } = await api.get('device_type_options.php')
+      if (!active || revision !== requestRevision || permissionDenied.value) return
+      deviceTypes.value = data.items ?? data
+    } catch (requestError) {
+      if (active && revision === requestRevision) applyError(requestError)
+    }
   }
 
   async function fetchPage(targetPage, filters, size) {
@@ -52,6 +60,7 @@ export function createDeviceState({ api, confirm }) {
       const query = { ...filters, page: targetPage, per_page: size }
       if (query.available_flags && query.available_flags.length === 0) delete query.available_flags
       if (query.loan_statuses && query.loan_statuses.length === 0) delete query.loan_statuses
+      if (query.device_type_id === '') delete query.device_type_id
       const { data } = await api.get('devices.php', query)
       if (!active || revision !== requestRevision) return
 

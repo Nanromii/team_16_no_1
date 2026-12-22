@@ -25,19 +25,9 @@ class DeviceModel
             ORDER BY di.sort_order ASC, di.id ASC LIMIT 1) AS image_file_name,
         (SELECT sort_order FROM device_images di WHERE di.device_id = d.id
             ORDER BY di.sort_order ASC, di.id ASC LIMIT 1) AS image_sort_order,
-        CASE WHEN loan.id IS NOT NULL THEN 'borrowed' ELSE 'free' END AS loan_status";
+        CASE WHEN loan.id IS NOT NULL THEN 'borrowed' ELSE 'free' END AS loan_status ";
 
-    /** @return array{code: string, name: string, max_hours: int}[] */
-    public function typeOptions(): array
-    {
-        $statement = $this->db->query('SELECT id, code, name, max_hours FROM device_types ORDER BY id DESC');
-        return array_map(fn (array $row) => [
-            'id' => (int) $row['id'],
-            'code' => (string) $row['code'],
-            'name' => (string) $row['name'],
-            'max_hours' => (int) $row['max_hours'],
-        ], $statement->fetchAll(PDO::FETCH_ASSOC));
-    }
+
 
     public function search(string $keyword, ?int $deviceTypeId, array $availableFlags, array $loanStatuses, array $pagination): array
     {
@@ -50,7 +40,7 @@ class DeviceModel
         $statement = $this->db->prepare(self::SELECT . self::BASE . $where
             . ' ORDER BY d.id DESC LIMIT :limit OFFSET :offset');
         foreach ($params as $key => $value) {
-            $statement->bindValue(':' . $key, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            $statement->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
         }
         $statement->bindValue(':limit', $pagination['per_page'], PDO::PARAM_INT);
         $statement->bindValue(':offset', $pagination['offset'], PDO::PARAM_INT);
@@ -111,12 +101,19 @@ class DeviceModel
 
             foreach ($imageRows as $image) {
                 $fileName = $image['file_name'] ?? '';
-                if (preg_match('/^[a-f0-9]{32}\.[a-z0-9]+$/', $fileName)) {
-                    try {
-                        upload_remove_image($fileName, 'device');
-                    } catch (Throwable $error) {
-                        error_log('Device image cleanup failed: ' . $error->getMessage());
-                    }
+                if ($fileName === '' || !preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g|gif)\z/i', $fileName)) {
+                    continue;
+                }
+                // Không xóa tệp nếu thiết bị khác vẫn tham chiếu cùng tên tệp.
+                $ref = $this->db->prepare('SELECT id FROM device_images WHERE device_id <> :id AND file_name = :fn LIMIT 1');
+                $ref->execute(['id' => $id, 'fn' => $fileName]);
+                if ($ref->fetchColumn() !== false) {
+                    continue;
+                }
+                try {
+                    upload_remove_image($fileName, 'device');
+                } catch (Throwable $error) {
+                    error_log('Device image cleanup failed: ' . $error->getMessage());
                 }
             }
             return 'deleted';

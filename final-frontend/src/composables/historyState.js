@@ -78,11 +78,12 @@ export function createHistoryState({ api }) {
 
   function search() {
     if (!canLoad()) return
-    return fetchPage(1, {
+    const filters = {
       device_q: draftFilters.device_q,
       borrower_q: draftFilters.borrower_q,
-      overdue: draftFilters.overdue,
-    }, perPage.value)
+    }
+    if (draftFilters.overdue === '1') filters.overdue = '1'
+    return fetchPage(1, filters, perPage.value)
   }
 
   function changePerPage() {

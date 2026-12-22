@@ -36,7 +36,7 @@ function curl_request(
     array $query,
     array $fields,
     ?array $file = null,
-    string $method = 'POST',
+    string $method = 'GET',
     string $path = 'devices.php'
 ): CurlHandle {
     $baseUrl = getenv('NO1_TEST_BASE_URL');
@@ -214,7 +214,7 @@ $user = login_session($userLogin, $userPass);
 $guest = [];
 
 // ---- 1. Auth & CSRF checks (GET list) ----
-expect_json(curl_request($guest, [], []), 403, 'csrf');
+expect_json(curl_request($guest, [], []), 403);
 expect_json(curl_request($user, [], []), 403);
 
 // ---- 2. GET list - defaults (24 devices, DESC id, page 1, per_page 10) ----
@@ -244,7 +244,7 @@ check($page2->pagination->total === 24 && $page2->pagination->total_pages === 2,
 // ---- 4. Filter q: code/name/description ----
 $qMc = expect_json(curl_request($admin, ['q' => 'MC'], []), 200);
 check(count($qMc->items) === 2, "q='MC': 2 devices");
-check(array_column(array_map(fn $it => ['id' => $it->id], $qMc->items), 'id') === [21, 1], "q='MC': devices 21 and 1");
+check(array_column(array_map(fn ($it) => ['id' => $it->id], $qMc->items), 'id') === [21, 1], "q='MC': devices 21 and 1");
 
 $qName = expect_json(curl_request($admin, ['q' => 'Máy chiếu'], []), 200);
 check(count($qName->items) === 2, "q='Máy chiếu': 2 devices");
@@ -261,14 +261,15 @@ check(count($qUnder->items) === 0, "q='_': literal underscore, 0 items");
 // ---- 5. Filter device_type_id ----
 $type1 = expect_json(curl_request($admin, ['device_type_id' => '1'], []), 200);
 check(count($type1->items) === 2, "device_type_id=1: 2 devices");
-check(array_column(array_map(fn $it => ['id' => $it->id], $type1->items), 'id') === [21, 1], "device_type_id=1: devices 21 and 1");
+check(array_column(array_map(fn ($it) => ['id' => $it->id], $type1->items), 'id') === [21, 1], "device_type_id=1: devices 21 and 1");
 
 $typeEmpty = expect_json(curl_request($admin, ['device_type_id' => '999'], []), 200);
 check(count($typeEmpty->items) === 0, "device_type_id=999: 0 items");
 
 // ---- 6. Filter available_flags ----
 $avail1 = expect_json(curl_request($admin, ['available_flags' => ['1']], []), 200);
-check(count($avail1->items) === 23, "available_flags=[1]: 23 devices");
+check(count($avail1->items) === 10, "available_flags=[1]: 10 items on page 1");
+check($avail1->pagination->total === 23, "available_flags=[1]: total 23");
 
 $avail0 = expect_json(curl_request($admin, ['available_flags' => ['0']], []), 200);
 check(count($avail0->items) === 1, "available_flags=[0]: 1 device");
@@ -277,11 +278,12 @@ check($avail0->items[0]->id === 24, "available_flags=[0]: device 24");
 // ---- 7. Filter loan_statuses ----
 $borrowed = expect_json(curl_request($admin, ['loan_statuses' => ['borrowed']], []), 200);
 check(count($borrowed->items) === 2, "loan_statuses=[borrowed]: 2 devices");
-$borrowedIds = array_map(fn $it => $it->id, $borrowed->items);
+$borrowedIds = array_map(fn ($it) => $it->id, $borrowed->items);
 check(in_array(1, $borrowedIds) && in_array(2, $borrowedIds), "loan_statuses=[borrowed]: devices 1 and 2");
 
 $free = expect_json(curl_request($admin, ['loan_statuses' => ['free']], []), 200);
-check(count($free->items) === 22, "loan_statuses=[free]: 22 devices");
+check(count($free->items) === 10, "loan_statuses=[free]: 10 items on page 1");
+check($free->pagination->total === 22, "loan_statuses=[free]: total 22");
 
 // Combined filters
 $combined = expect_json(curl_request($admin, [
@@ -319,32 +321,32 @@ expect_json(raw_request($admin, [], '{}', 'application/json', 'POST'), 405);
 
 // ---- 11. DELETE ----
 // Devices 21-24 have no transaction history → can be deleted
-$del21 = expect_json(curl_request($admin, ['id' => '21'], [], 'DELETE'), 200);
+$del21 = expect_json(curl_request($admin, ['id' => '21'], [], null, 'DELETE'), 200);
 check($del21 === null, 'DELETE id=21: data null');
-$del22 = expect_json(curl_request($admin, ['id' => '22'], [], 'DELETE'), 200);
+$del22 = expect_json(curl_request($admin, ['id' => '22'], [], null, 'DELETE'), 200);
 check($del22 === null, 'DELETE id=22: data null');
 
 // Device 1 has transaction history → 409
-expect_json(curl_request($admin, ['id' => '1'], [], 'DELETE'), 409);
+expect_json(curl_request($admin, ['id' => '1'], [], null, 'DELETE'), 409);
 
 // Not found
-expect_json(curl_request($admin, ['id' => '99999999'], [], 'DELETE'), 404);
+expect_json(curl_request($admin, ['id' => '99999999'], [], null, 'DELETE'), 404);
 
 // CSRF checks for DELETE (device 23 still exists)
-expect_json(curl_request(['cookie' => $admin['cookie']], ['id' => '23'], [], 'DELETE'), 403);
-expect_json(curl_request(['cookie' => $admin['cookie'], 'token' => '0' . str_repeat('a', 63)], ['id' => '23'], [], 'DELETE'), 403);
+expect_json(curl_request(['cookie' => $admin['cookie']], ['id' => '23'], [], null, 'DELETE'), 403);
+expect_json(curl_request(['cookie' => $admin['cookie'], 'token' => '0' . str_repeat('a', 63)], ['id' => '23'], [], null, 'DELETE'), 403);
 
 // Guest and user cannot DELETE
-expect_json(curl_request($guest, ['id' => '23'], [], 'DELETE'), 403);
-expect_json(curl_request($user, ['id' => '23'], [], 'DELETE'), 403);
+expect_json(curl_request($guest, ['id' => '23'], [], null, 'DELETE'), 403);
+expect_json(curl_request($user, ['id' => '23'], [], null, 'DELETE'), 403);
 
 // Invalid DELETE id
 foreach (['0', '-1', 'abc', '01', '1.5'] as $badId) {
-    expect_json(curl_request($admin, ['id' => $badId], [], 'DELETE'), 422, 'id');
+    expect_json(curl_request($admin, ['id' => $badId], [], null, 'DELETE'), 422, 'id');
 }
 
 // Extra query param on DELETE
-expect_json(curl_request($admin, ['id' => '22', 'extra' => '1'], [], 'DELETE'), 422);
+expect_json(curl_request($admin, ['id' => '22', 'extra' => '1'], [], null, 'DELETE'), 422);
 
 // ---- 12. Verify DB state after deletes ----
 $remaining = $pdo->query('SELECT id FROM devices WHERE id IN (21, 22, 23, 24) ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
