@@ -17,7 +17,7 @@ const props = defineProps({
         default: false,
     },
 })
-const emit = defineEmits(['logged-in', 'retry-session'])
+const emit = defineEmits(['logged-in', 'retry-session', 'navigate'])
 const loginInput = ref('')
 const passwordInput = ref('')
 const submitting = ref(false)
@@ -162,6 +162,12 @@ async function submitLogin() {
                     {{ submitting ? 'Đang đăng nhập...' : 'Đăng nhập' }}
                 </button>
             </form>
+
+            <p class="auth-footer">
+                <a href="#/forgot-password" class="auth-link" @click.prevent="emit('navigate', '#/forgot-password')">
+                    Quên mật khẩu?
+                </a>
+            </p>
         </section>
     </main>
 </template>
@@ -279,5 +285,21 @@ async function submitLogin() {
 .submit-button:disabled {
     opacity: 0.65;
     cursor: not-allowed;
+}
+
+.auth-footer {
+    margin: 16px 0 0;
+    text-align: center;
+}
+
+.auth-link {
+    color: #1a609f;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.auth-link:hover {
+    text-decoration: underline;
 }
 </style>
