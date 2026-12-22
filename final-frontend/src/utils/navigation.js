@@ -377,6 +377,8 @@ export function buildDeviceEditHash(id) {
  * Check whether a hash belongs to an Admin route.
  * Preserve classroom editing (No4), device type editing (No7)
  * and device editing (reserved for B03).
+ * Preserve both classroom editing (No4)
+ * and device type editing (No7).
  */
 export function isAdminRoute(hash) {
     return (

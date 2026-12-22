@@ -317,6 +317,20 @@ try {
         'step' => 'update', 'name' => 'X', 'building' => 'A5', 'description' => 'Y', 'avatar' => 'evil.png',
     ]), 422, 'avatar');
 
+    foreach (['PUT', 'PATCH'] as $method) {
+        expect_json(curl_request($admin, ['id' => $roomA->id], [], null, $method), 405);
+    }
+    foreach ([[], ['step' => 'unknown'], ['step' => ['update']]] as $badStep) {
+        expect_json(curl_request($admin, ['id' => $roomA->id], array_merge([
+            'name' => 'X', 'building' => 'A5', 'description' => 'Y',
+        ], $badStep)), 422, 'step');
+    }
+    expect_json(curl_request($admin, ['id' => $roomA->id], [
+        'step' => 'update', 'name' => ['invalid'], 'building' => 'A5', 'description' => 'Y',
+    ]), 422, 'name');
+    $loaded = expect_json(curl_request($admin, ['id' => $roomA->id], [], null, 'GET'), 200);
+    check($loaded->id === $roomA->id && is_int($loaded->id), 'GET loads correct public room with integer ID');
+
     // 3. 404 checks for non-existent ID
     expect_json(curl_request($admin, ['id' => 99999999], [
         'step' => 'validate', 'name' => 'X', 'building' => 'A5', 'description' => 'Y',
@@ -437,7 +451,139 @@ try {
     check($afterFailRoom['name'] === 'NO4 Room A UnrefReplace', 'DB rollback keeps old name');
     check(avatar_snapshot($avatarDir) === $beforeFailFiles, 'New uploaded file cleaned up on DB failure');
 
-    // 11. Optional JSON 413 check (Apache + PHP CGI)
+    // 11. Exercise cleanup failure on the real update endpoint, not only the helper.
+    // Windows denies unlink while another handle has the old image open.
+    if (PHP_OS_FAMILY === 'Windows') {
+        $lockedPath = $avatarDir . DIRECTORY_SEPARATOR . $updatedUnref->avatar;
+        // PHP fopen allows delete sharing on current Windows runtimes; use an OS handle
+        // with FileShare.Read explicitly (no FileShare.Delete), only in this CLI test.
+        $command = '$h=[System.IO.File]::Open($env:NO4_LOCK_PATH, "Open", "Read", "Read"); '
+            . '[Console]::WriteLine("ready"); [Console]::ReadLine() | Out-Null; $h.Dispose()';
+        $lockProcess = proc_open(['powershell.exe', '-NoProfile', '-Command', $command],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null,
+            array_merge(getenv(), ['NO4_LOCK_PATH' => $lockedPath]));
+        check(is_resource($lockProcess), 'Start Windows handle for unlink-failure probe');
+        check(trim((string) fgets($pipes[1])) === 'ready', 'Old avatar held without delete sharing');
+        try {
+            $cleanupPending = expect_json(curl_request($admin, ['id' => $roomA->id], [
+                'step' => 'update', 'name' => 'NO4 Cleanup Committed',
+                'building' => 'A5', 'description' => 'Cleanup failure must not undo commit',
+            ], $validPng), 200);
+            $createdFiles[] = $cleanupPending->avatar;
+            check($cleanupPending->avatar !== $updatedUnref->avatar, 'Cleanup failure still returns new avatar');
+            check($model->find($roomA->id)['avatar'] === $cleanupPending->avatar, 'Cleanup failure keeps committed DB update');
+            clearstatcache(true, $lockedPath);
+            check(is_file($lockedPath), 'Locked old image remains pending cleanup after successful update');
+            check(is_file($avatarDir . DIRECTORY_SEPARATOR . $cleanupPending->avatar), 'Committed new image remains present');
+        } finally {
+            fwrite($pipes[0], "release\n");
+            foreach ($pipes as $pipe) fclose($pipe);
+            proc_close($lockProcess);
+        }
+    }
+
+    // 12. Positive boundaries and direct-update validation (no frontend involved).
+    foreach ([['A', 'B'], [str_repeat('ệ', 100), str_repeat('ắ', 1000)],
+        [str_repeat("e\u{0323}\u{0302}", 100), str_repeat("e\u{0323}\u{0302}", 1000)]] as [$name, $description]) {
+        $boundaryResult = expect_json(curl_request($admin, ['id' => $roomA->id], [
+            'step' => 'update', 'name' => $name, 'building' => 'T4', 'description' => $description,
+        ]), 200);
+        check(mb_strlen($boundaryResult->name) <= 100 && mb_strlen($boundaryResult->description) <= 1000, 'Unicode/NFC boundary stored within limits');
+    }
+    foreach ([['name' => str_repeat('ệ', 101)], ['description' => str_repeat('ắ', 1001)],
+        ['building' => 'Z9'], ['name' => "\u{00A0}\u{3000}"], ['role' => 'admin']] as $invalid) {
+        $snapshot = $model->find($roomA->id);
+        expect_json(curl_request($admin, ['id' => $roomA->id], array_merge([
+            'step' => 'update', 'name' => 'Direct invalid update', 'building' => 'A5', 'description' => 'Must not save',
+        ], $invalid)), 422, array_key_first($invalid));
+        check($model->find($roomA->id) === $snapshot, 'Invalid direct update leaves DB unchanged');
+    }
+    $exactSize = make_valid_png($tmpDir . '/exact.png');
+    file_put_contents($exactSize['path'], str_repeat('0', 2 * 1024 * 1024 - filesize($exactSize['path'])), FILE_APPEND);
+    expect_json(curl_request($admin, ['id' => $roomA->id], [
+        'step' => 'validate', 'name' => 'Exact 2 MiB', 'building' => 'A5', 'description' => 'Inclusive size boundary',
+    ], $exactSize), 200);
+
+    // Keep a valid old image referenced by users.avatar, not only another classroom.
+    $userAvatar = $pdo->query('SELECT avatar FROM users WHERE id = 1')->fetchColumn();
+    $heldAvatar = $model->find($roomA->id)['avatar'];
+    try {
+        $pdo->prepare('UPDATE users SET avatar = ? WHERE id = 1')->execute([$heldAvatar]);
+        $userShared = expect_json(curl_request($admin, ['id' => $roomA->id], [
+            'step' => 'update', 'name' => 'NO4 User Reference', 'building' => 'A5', 'description' => 'Keep user image',
+        ], $validPng), 200);
+        $createdFiles[] = $userShared->avatar;
+        check(is_file($avatarDir . DIRECTORY_SEPARATOR . $heldAvatar), 'Update preserves old image referenced by a user');
+    } finally {
+        $pdo->prepare('UPDATE users SET avatar = ? WHERE id = 1')->execute([$userAvatar]);
+    }
+
+    // 13. Real concurrent DB lock + HTTP update: wait, then read CURRENT avatar.
+    $lockDb = open_test_pdo();
+    $lockDb->beginTransaction();
+    $lockDb->prepare('SELECT id FROM classrooms WHERE id = ? FOR UPDATE')->execute([$roomA->id]);
+    $lockDb->prepare('UPDATE classrooms SET avatar = ? WHERE id = ?')->execute([$roomA->avatar, $roomA->id]);
+    $pending = curl_request($admin, ['id' => $roomA->id], [
+        'step' => 'update', 'name' => 'NO4 Waited For Lock', 'building' => 'T5', 'description' => 'Current avatar after lock',
+    ]);
+    $multi = curl_multi_init();
+    curl_multi_add_handle($multi, $pending);
+    try {
+        $deadline = microtime(true) + 0.4;
+        do {
+            curl_multi_exec($multi, $running);
+            if ($running) curl_multi_select($multi, 0.02);
+        } while (microtime(true) < $deadline && $running);
+        check($running === 1, 'HTTP update waits while a separate connection holds FOR UPDATE');
+        $lockDb->commit();
+        do {
+            curl_multi_exec($multi, $running);
+            if ($running) curl_multi_select($multi, 0.1);
+        } while ($running);
+        $raw = curl_multi_getcontent($pending);
+        check(curl_getinfo($pending, CURLINFO_RESPONSE_CODE) === 200, 'Waiting update succeeds after lock commit');
+        $json = json_decode(substr($raw, curl_getinfo($pending, CURLINFO_HEADER_SIZE)), true, 512, JSON_THROW_ON_ERROR);
+        check($json['data']['avatar'] === $roomA->avatar, 'No-avatar update retains newest committed avatar, not stale pre-lock snapshot');
+        check($model->find($roomA->id)['name'] === 'NO4 Waited For Lock', 'Waiting HTTP update committed to correct room');
+    } finally {
+        if ($lockDb->inTransaction()) $lockDb->rollBack();
+        curl_multi_remove_handle($multi, $pending);
+    }
+
+    // The update path must read the old avatar from the locked row for safe cleanup.
+    $lockDb->beginTransaction();
+    $lockDb->prepare('SELECT id FROM classrooms WHERE id = ? FOR UPDATE')->execute([$roomA->id]);
+    $lockDb->prepare('UPDATE classrooms SET avatar = ? WHERE id = ?')->execute([$userShared->avatar, $roomA->id]);
+    $pending = curl_request($admin, ['id' => $roomA->id], [
+        'step' => 'update', 'name' => 'NO4 Locked Replacement', 'building' => 'T4', 'description' => 'Cleanup latest avatar only',
+    ], $validPng);
+    $multi = curl_multi_init();
+    curl_multi_add_handle($multi, $pending);
+    try {
+        $deadline = microtime(true) + 0.4;
+        do {
+            curl_multi_exec($multi, $running);
+            if ($running) curl_multi_select($multi, 0.02);
+        } while (microtime(true) < $deadline && $running);
+        check($running === 1, 'Image replacement waits for concurrent row update');
+        $lockDb->commit();
+        do {
+            curl_multi_exec($multi, $running);
+            if ($running) curl_multi_select($multi, 0.1);
+        } while ($running);
+        $raw = curl_multi_getcontent($pending);
+        check(curl_getinfo($pending, CURLINFO_RESPONSE_CODE) === 200, 'Concurrent replacement succeeds after commit');
+        $json = json_decode(substr($raw, curl_getinfo($pending, CURLINFO_HEADER_SIZE)), true, 512, JSON_THROW_ON_ERROR);
+        $createdFiles[] = $json['data']['avatar'];
+        check(is_file($avatarDir . DIRECTORY_SEPARATOR . $json['data']['avatar']), 'Concurrent replacement new image exists');
+        check(!is_file($avatarDir . DIRECTORY_SEPARATOR . $userShared->avatar), 'Cleanup removes current locked-row old image, not stale pre-lock avatar');
+        check(is_file($avatarDir . DIRECTORY_SEPARATOR . $roomA->avatar), 'Concurrent cleanup preserves other classroom shared image');
+    } finally {
+        if ($lockDb->inTransaction()) $lockDb->rollBack();
+        curl_multi_remove_handle($multi, $pending);
+    }
+
+    // 14. Optional JSON 413 check (Apache + PHP CGI)
     if (getenv('NO1_CHECK_413') === '1') {
         $boundary = 'No4Boundary12345';
         $oversizedBody = '--' . $boundary . "\r\n"

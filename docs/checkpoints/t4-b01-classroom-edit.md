@@ -1,197 +1,126 @@
 # T4-B01 — No4: Sửa phòng học
 
-## 1. Định danh, gate và trạng thái
+## 1. Định danh, nguồn và trạng thái hiện hành
 
-- Chức năng: **No4 — `[Admin] Phòng học > Sửa` (BB T4, mục `B-BB-03` trong [PROGRESS](<../../PROGRESS.md>))**.
-- Owner: **B — Vũ Thu Hằng (`Snowyn-856`)**; reviewer theo phân công: **C — Vũ Quang Nam (`Nanromii`)** (C → B). Chưa có review/approval công khai, không tự nhận thay C.
-- Branch hiện tại: **`feat/t4-b01-classroom-edit`**, tạo từ `main` **`92efc8f`** (sau PR #44). Thay đổi đã được mở ở [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) (`feat(t4-b01): sửa phòng học #46`) kèm `Closes #35`; CI và C review chéo đang chờ, chưa merge `main`.
-- Ngày kiểm thử: **21/12/2026 (UTC+7)**.
-- **Trạng thái: In Progress — chưa đạt `Completed`**. Lỗi tương thích hồi quy No3 đã được sửa tại `final-api/app/controller/classrooms.php:399-403` (`step=create` kèm `?id=` → `422 errors.id`) và kỳ vọng test mới đã đồng bộ (`tests/classroom_update_check.php:311-312` → `errors.id`); hai suite (`classroom_update_check.php`, `classroom_create_check.php`) cần chạy lại trên máy có PHP 8.6.0. Chưa kiểm thử frontend/browser (máy thiếu Node 26.14.0/Playwright), chưa chạy trên PHP 8.6.0/Apache CGI, chưa merge `main`/smoke/Closed.
+- [Issue #35](https://github.com/Nanromii/team_16_no_1/issues/35), owner **B — Snowyn-856**, reviewer **C — Nanromii** (C → B). Giữ chủ sở hữu; lượt bổ sung theo yêu cầu chủ repo không phải đóng góp/approval giả của B.
+- [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46), branch `feat/t4-b01-classroom-edit`, base `main`; gate [T2-ALL01 #13](https://github.com/Nanromii/team_16_no_1/issues/13) đã Completed trước khi bắt đầu. HEAD trước bổ sung `c2d6145` chứa main `854f1da` (gồm mail A01); không lấy nhánh C03/B02/A02 chưa merge.
+- **22/12/2026 (UTC+7): Completed** — [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main **`d5e0894` lúc19:21:29**, #35 tự Closed19:21:30. [CI PR HEAD `ebe7ac0`](https://github.com/Nanromii/team_16_no_1/actions/runs/51055956806) và [CI main `d5e0894`](https://github.com/Nanromii/team_16_no_1/actions/runs/51056128726) đều PHP lint + Frontend build xanh; C review **COMMENTED** đã chốt, không có inline thread unresolved. Smoke exact-main mới sau merge: **No4 HTTP/DB212 + Chrome28 + unit72 + build51 modules PASS**, không khác source đã test. Mục8 ghi chốt/bàn giao; mọi câu chờ trước merge trong lịch sử không phải trạng thái hiện hành.
+- Nguồn đối chiếu: [phân công BB/NC](<../requirements/assigne_list.md>), [đặc tả No4](<../requirements/No1_muon_tra_thiet_bi.md#L456-L531>), [contract](<../api-contract.md>), mục 11–13 của Issue. Không mở rộng thiết bị/history/profile/NC.
 
-## 2. Phạm vi thay đổi và file dùng chung
+## 2. Phạm vi và tích hợp file chung
 
-### File đã sửa (dùng chung)
+- [Controller](<../../final-api/app/controller/classrooms.php>): `POST multipart classrooms.php?id=…`, `step=validate/update`; Admin + CSRF thật. Validate chỉ đọc; update kiểm tra lại ID/input/File. Giữ GET/DELETE/POST create T2, đặc biệt `step=create` kèm query ID trả **422 errors.id**. 404 khi ID hợp lệ nhưng không có phòng; 422 ID/query/field sai; 415 sai Content-Type; 405 sai method; 200 public room sau update.
+- [Model](<../../final-api/app/model/classroom.php>): transaction + `SELECT id,avatar … FOR UPDATE`; đọc avatar hiện hành dưới khóa, bỏ avatar giữ cột cũ, không dùng `rowCount=0` làm 404; đọc lại bản ghi rồi commit. Có ảnh mới thì lưu trước DB, lỗi rollback dọn ảnh mới; chỉ dọn ảnh cũ sau commit, qua kiểm basename + tham chiếu classrooms/users. Seed/default/path tùy ý không bị xóa; cleanup sau commit lỗi được log và vẫn trả **200 bản ghi đã lưu**, không giả rollback.
+- [Edit view](<../../final-frontend/src/views/ClassroomEditView.vue>): ba bước nhập → xác nhận modal chỉ đọc → hoàn tất; Sửa lại giữ text/File, bỏ chọn ảnh mới, Hủy; không storage/temp-upload/dependency mới. Revision/unmount/identity/ID chặn response cũ và xóa draft/preview khi mất quyền. Không tự retry POST; mất response cần GET lại để đối chiếu DB, không tự kết luận thao tác thất bại chưa commit.
+- [Danh sách](<../../final-frontend/src/views/ClassroomListView.vue>), [navigation](<../../final-frontend/src/utils/navigation.js>), [App](<../../final-frontend/src/App.vue>): link `#/classrooms/edit?id=<id>`, exact route/query, Admin guard/Header dùng chung; ID sai/404 hiển thị thông báo với link về tìm kiếm, không giữ form lỗi. Hành vi này theo yêu cầu Issue “Vue thông báo/quay về danh sách hợp lý”. No7/No16 giữ nguyên.
+- [HTTP/DB harness](<../../tests/classroom_update_check.php>), [browser No4](<../../final-frontend/tests/classroom-edit.browser.mjs>), [navigation tests](<../../final-frontend/tests/navigation.test.js>) và [UI consistency](<../../final-frontend/tests/t2-ui-consistency.browser.mjs>) có ca hồi quy tương ứng.
 
-- [`final-api/app/model/classroom.php`](<../../final-api/app/model/classroom.php>) *(rủi ro thấp)*: bổ sung `ClassroomModel::update(int $id, array $data): ?array` dùng transaction + `SELECT id, avatar FROM classrooms WHERE id = :id LIMIT 1 FOR UPDATE`, không ghi đè cột `avatar` khi không đổi ảnh, đọc lại bản ghi sau `UPDATE` (không nhầm `rowCount() === 0` thành `404`), trả `['classroom' => ..., 'previous_avatar' => ...]`, rollback an toàn nếu lỗi. Giữ nguyên các hàm T2.
-- [`final-api/app/controller/classrooms.php`](<../../final-api/app/controller/classrooms.php>) *(rủi ro thấp)*: bổ sung nhánh `POST classrooms.php?id=<id>` (`step=validate|update`), `validateUpdate()`, `update()`, `validateFieldsAndAvatar()`, `cleanupNewAvatarOrThrow()`; cho `validateAvatar($file, bool $required)` hỗ trợ avatar tùy chọn khi sửa; ánh xạ `vượt giới hạn` (`UPLOAD_ERR_INI_SIZE`/`UPLOAD_ERR_FORM_SIZE`) về thông báo 2MB; mở rộng `classroom_validate_post_fields($input, $isUpdate)` phân biệt thông báo khi gửi `id` trong body POST.
-- [`final-frontend/src/utils/navigation.js`](<../../final-frontend/src/utils/navigation.js>) *(rủi ro cao — nhiều nhánh T4 cùng sửa)*: thêm `parseClassroomEditRoute()` (khớp exact path `#/classrooms/edit`, duy nhất `id` nguyên dương không số `0` đầu) và `buildClassroomEditHash()`; mở rộng `isAdminRoute()` / `resolveGuardedHash()` chặn guest và user, vẫn cho phép admin vào route kèm query sai để hiển thị thông báo rõ ràng.
-- [`final-frontend/src/App.vue`](<../../final-frontend/src/App.vue>) *(rủi ro cao — nhiều nhánh T4 thêm route)*: thêm `classroomEditRoute` computed và render `<ClassroomEditView>` dưới Header/guard chung.
-- [`final-frontend/src/views/ClassroomListView.vue`](<../../final-frontend/src/views/ClassroomListView.vue>) *(rủi ro thấp)*: kích hoạt nút **Sửa** thành link `#/classrooms/edit?id=<id>`.
-- [`final-frontend/tests/navigation.test.js`](<../../final-frontend/tests/navigation.test.js>) *(rủi ro trung bình)*: thêm unit test guard cho `#/classrooms/edit`.
+**Bàn giao khi ghép:** App/navigation là điểm dễ conflict với A/B/C; giữ cả No4, No7 và No16, không chép toàn file phiên bản cũ đè route mới. Model/controller classroom dùng chung No2/No3/No4; không đổi luật unique tên phòng/schema/helper/starter/CI/lockfile/runtime. Khóa phòng không phải dependency mới của B02 hay C03; kiểm tích hợp liên tính năng cuối ở ALL01 #41.
 
-### File tạo mới
+## 3. Môi trường và kết quả chạy mới — 22/12/2026
 
-- [`final-frontend/src/views/ClassroomEditView.vue`](<../../final-frontend/src/views/ClassroomEditView.vue>): luồng 3 bước đồng bộ UX T2 (`ClassroomCreateView.vue` + `AppDialog` + `ClassroomAvatar`), tải chi tiết `GET ?id=`, xử lý ID sai kiểu/`404`/`403`, giữ ảnh cũ khi bỏ trống, preview ảnh mới + `Bỏ chọn ảnh mới`, `Sửa lại` giữ draft/`File`, nút `Hủy`, reset khi đổi identity/unmount/đổi ID, không dùng `localStorage`/`sessionStorage`, không retry request ghi, không thêm dependency.
-- [`tests/classroom_update_check.php`](<../../tests/classroom_update_check.php>): harness HTTP/DB kiểm tra No4 trên DB/API tách biệt.
+| Thành phần | Actual |
+|---|---|
+| PHP / extensions | **8.6.0 portable**, pdo_mysql/mbstring/fileinfo/intl/curl, ini/session/upload temp riêng; không thay XAMPP/runtime toàn máy |
+| Node / Vue / Vite | **26.14.0 / 3.5.47 / 8.4.1**, `npm ci` theo lockfile; build **51 modules** |
+| DB | **MariaDB 10.4.32**, instance loopback riêng `43350`, DB trống riêng tạo mới rồi import schema/seed; không import đè DB người dùng |
+| API / browser | **Apache 2.4.58 riêng + PHP 8.6 CGI**, loopback8000, Vue5173, Chrome headless + Playwright-core có sẵn ngoài app; session thật qua login T2 |
+| Trần upload | `upload_max_filesize=8M`, `post_max_size=12M`, Apache16MiB; test file2MiB/2MiB+ và request12MiB+1 JSON413, không nâng trần để né lỗi |
 
-Không thay đổi database schema/seed, starter (`api.php`, `db.php`, `auth.php`, `upload.php`, `controller/common.php`), lockfile, runtime hay CI.
+| Suite mới | Kết quả |
+|---|---:|
+| No4 HTTP/DB, gồm khóa/cleanup/JSON413 | **212/212 checks PASS** |
+| No3 create HTTP/DB, gồm JSON413 | **414 assertions PASS** |
+| No2 search/delete HTTP/DB + helper cleanup | **52/52 PASS** |
+| B01 upload / A01 auth / A02 login/logout | **48/48 / 46/46 / 54/54 PASS** |
+| Node unit toàn bộ | **72/72 PASS** |
+| PHP lint app + tests | **31/31 PASS**, `php -n -l` |
+| Vue production build | **PASS, 51 modules** |
+| No4 Chrome → PHP → DB | **28/28 PASS** |
+| Header/Home browser | **39/39 PASS**, thật + ca lỗi/race interception có đánh dấu |
+| UI consistency / No7–No16 shell | **16/16 + 10/10 PASS**, mock API chỉ cho hồi quy UI/route; không tính là DB acceptance |
 
-## 3. Môi trường thực chạy và hướng dẫn chạy lại
+Ảnh desktop1440/mobile375 được xem trực tiếp trong lượt review; form/confirmation không tràn ngang. Không commit ảnh cá nhân/token/cookie/log chứa đường dẫn máy. Harness dọn phòng/ảnh/trigger tạo thử và khôi phục users.avatar; DB/API test không trỏ môi trường sử dụng thật.
 
-| Thành phần | Mốc dự án / CI | Máy kiểm thử ngày 21/12/2026 |
+## 4. Ma trận expected / actual hiện hành
+
+| Nhóm / ca | Expected | Actual 22/12 |
 |---|---|---|
-| PHP | **8.6.0** | **8.0.30** (XAMPP local); bật tạm `extension=intl` qua file ini test riêng, không sửa `php.ini` hệ thống |
-| Node / npm | **26.14.0** | **Chưa có trên máy** — chưa chạy được `node --test`, `npm run build` |
-| Vue / Vite | **3.5.47 / 8.4.1** theo lockfile | Chưa build/chạy dev server do thiếu Node |
-| Database | MySQL-compatible / PDO | **MariaDB 10.4.32** khởi tạo tạm ở loopback cổng riêng (`43340`), DB `no4_iso_test`, import `schema.sql` → `seed.sql` → `verify.sql` (0 vi phạm) |
-| API test server | PHP built-in / Apache + PHP 8.6 CGI | PHP 8.0.30 built-in tại `127.0.0.1:18340` trên API copy ngoài Git; `upload_max_filesize=8M`, `post_max_size=12M`, session/temp riêng |
-| Browser | Chrome + Playwright (ngoài Git) | **Chưa chạy** do thiếu Node/Playwright |
+| Tải đúng ID / 404 / ID sai / field thừa / kiểu | Đúng room number, 404 hoặc422 đúng field, không ghi nhầm | PASS HTTP/DB + Chrome; `01` bị chặn, 404 ẩn form/có link danh sách |
+| Giữ nguyên giá trị / ảnh không chọn | 200 kể cả UPDATE không đổi dữ liệu, giữ basename/file | PASS API + browser no-op |
+| Name1/100/101, description1/1000/1001, NFC/Unicode/whitespace | Biên hợp lệ được lưu, vượt/rỗng/building sai trả422; direct update cũng chặn | PASS; NFC decomposed và Unicode trim kiểm backend, không chỉ frontend |
+| validate có/không File | valid=true, không thay DB/tệp | PASS snapshot DB/thư mục + browser đọc lại API trước update |
+| Đổi ảnh / MIME giả / exact2MiB / quá2MiB | Basename mới; sai422; exact đạt; không lộ path | PASS HTTP; frontend/File/thumbnail mới tải thật PASS |
+| DB BEFORE UPDATE trigger lỗi | 500 envelope an toàn, rollback text/avatar, dọn ảnh mới | PASS snapshot DB/tệp |
+| Ảnh seed/shared classroom/users.avatar | Không xóa ảnh được bảo vệ hoặc còn tham chiếu | PASS API/DB/file |
+| Cleanup ảnh cũ không unlink được sau commit | Không rollback/không báo DB thất bại, giữ ảnh mới/DB mới; log cleanup | PASS trực tiếp HTTP update trên Windows: handle OS không cho delete, response200, DB/new file đã commit; old file còn pending rồi test dọn sau release. Không chỉ mock helper |
+| Khóa cạnh tranh 2 kết nối thật | HTTP chờ FOR UPDATE; sau commit đọc avatar mới nhất; replace chỉ dọn ảnh cũ theo locked row | PASS PDO transaction + HTTP curl_multi trên Apache; có/không ảnh mới, shared image khác được giữ |
+| Guest/User/CSRF thiếu-sai, method/type | 403/405/415 theo contract, không ghi | PASS; login thật cho No4/User/403 trên Chrome |
+| Sửa lại / Cancel | Text + File/preview giữ khi Sửa lại; Cancel không POST | PASS browser thật |
+| Refresh / đổi ID / rời route / delayed GET | Bỏ draft cũ, chỉ hiện đúng phòng, response muộn không phục hồi dữ liệu | PASS browser; delayed response lấy từ API thật, chỉ trì hoãn delivery |
+| Logout / phiên bị thu hồi | Ẩn form/xóa File/preview; relogin không phục hồi draft | PASS logout thật qua Header và logout API ngoài SPA → validate403 |
+| Double click validate/update | Một POST mỗi bước | PASS đếm request thật, trì hoãn response để quan sát nút busy |
+| Mất response POST update | Không retry/không báo thành công giả; GET mới đối chiếu DB | PASS forward request thật rồi abort delivery; reload đọc đúng DB |
+| Filtered list / thumbnails / mobile | Link đúng ID, dữ liệu mới/ảnh thật, 375px không tràn | PASS real list→edit→list, image.decode/naturalWidth>0, screenshot reviewed |
+| No2/No3/T2 regression | Không phá create/search/delete/errors.id; Header/No7/No16 giữ nguyên | PASS suites trong mục3 |
 
-Không ghi đường dẫn máy cá nhân, password, cookie hoặc CSRF token vào tài liệu. Đã dừng cả PHP server, MariaDB tạm và dọn toàn bộ thư mục scratch sau khi test.
+## 5. Review follow-up và lịch sử
 
-### Lệnh chạy lại trên môi trường đủ runtime (PHP 8.6.0 + Node 26.14.0)
+[Review C ngày21/12](https://github.com/Nanromii/team_16_no_1/pull/46#issuecomment-7914918422) là **issue comment công khai**, không phải APPROVED. Không có review thread inline cần resolve ở snapshot22/12. Đối chiếu đủ 7 ý:
 
-1. Tạo **DB trống riêng** (không import đè DB hiện có), nạp `database/schema.sql` → `database/seed.sql` → `database/verify.sql`.
-2. Sao chép `final-api/` ra thư mục ngoài Git, cài ảnh fixture `database/fixtures/avatar/*` vào `web/avatar/` của bản sao và chỉ sửa `app/common/db.php` trong bản sao trỏ DB thử.
-3. Chạy API copy (ưu tiên Apache riêng + PHP 8.6 CGI cho ca JSON `413` theo [hướng dẫn môi trường](<../development-setup.md#6-server-nghiệm-thu-upload-và-giới-hạn-php-built-in>)), dùng cùng `session.save_path`, `upload_max_filesize=8M`, `post_max_size=12M`, bật `pdo_mysql`, `mbstring`, `fileinfo`, `curl`, `intl`:
+1. `errors.id` cho create kèm query ID: B đã sửa trước lượt này; No3 **414 PASS** và No4 chạy lại đúng runtime xác nhận.
+2. Selector Edit cũ: B đã đổi link enabled/đúng ID/đứng trước Xóa; browser UI consistency **16 PASS**.
+3. Bổ sung browser thật đủ lifecycle/File/ID/double submit/list/thumbnail/mobile và HTTP update unlink failure/khóa; có harness chạy lại, không thêm framework ứng dụng.
+4. Checkpoint cũ bị thay bằng kết quả hiện hành, không còn mô tả chưa commit/push hoặc FAIL No3 đã sửa như lỗi đang tồn tại.
+5. Đồng bộ [PROGRESS](<../../PROGRESS.md>), [handoff](<../team-handoff.md>), [contract](<../api-contract.md>) và [README](<../../README.md>); ghi rõ branch/main và gate cuối.
+6. PR body bổ sung phạm vi/kết quả/giới hạn + `Closes #35`; Issue checklist được cập nhật theo từng gate thật, không tick merge trước merge/smoke.
+7. `$initialAvatars` không dùng và điều kiện `!is_array` thừa đã được bỏ trước lượt này; không tái cấu trúc ngoài phạm vi.
+
+**Lịch sử 21/12:** test đầu của B dùng PHP8.0.30, 121 No4/13 probe bổ sung/52 No2/48 upload, No3 từng FAIL trường errors.id; browser/runtime chuẩn/cleanup/race chưa thử. Đây là kết quả lịch sử, đã được thay bằng lượt chạy22/12 trên PHP8.6/Node26 và không dùng nó để tick các gate chưa đạt. CI `c2d6145` 2/2 xanh chỉ là trước bổ sung; CI commit cuối phải xác minh riêng.
+
+## 6. Checklist Issue mục 11–13
+
+Số ô không phải số assertions. Chi tiết từng yêu cầu giữ nguyên trong [Issue #35](https://github.com/Nanromii/team_16_no_1/issues/35).
+
+- [x] **11.1–11.8 triển khai (8/8):** link/tải/404, multipart tương thích T2, validate/ảnh, ba bước/File/anti-repeat, transaction/cleanup/lifecycle, auth/client/JSON/PDO, UX desktop/mobile/lỗi/Hủy, docs/chia sẻ file đã kiểm chứng.
+- [x] **12.1–12.6 kiểm thử (6/6):** ID/no-op; biên/lifecycle; ảnh/rollback/cleanup; quyền/hồi quy/list/mobile; đúng runtime/lint/build; DB/API riêng/che bí mật/cleanup.
+- [x] **13.1–13.3 nghiệm thu chức năng (3/3):** No4 thật giữ/đổi ảnh, test rollback/quyền/race, expected/actual và phản hồi C công khai; không giả approval.
+- [x] **13.4:** PR có `Closes #35`, checklist triển khai/test đủ; required CI **HEAD cuối ebe7ac0 2/2 xanh**, C review COMMENTED công khai, không thread unresolved.
+- [x] **13.5:** PR46 merged main `d5e0894` theo bảo vệ hiện tại, smoke exact-main đạt, #35 Closed rồi mới cập nhật Completed qua PR docs closeout; không push main trực tiếp.
+
+## 7. Chạy lại và giới hạn
+
+1. Tạo DB/API copy **riêng**, schema → seed → verify và avatar fixtures. Chỉ cấu hình DB trong API copy ngoài Git; bật extensions mục3; cùng session path cho CLI/API. Với Apache CGI/Windows cần `upload_tmp_dir` riêng tồn tại/ghi được, tránh lỗi temp-file startup; không sửa app/helper để che lỗi môi trường.
+2. Dùng PHP8.6/Node26.14 portable, không thay runtime hệ thống. Xem [thiết lập](<../development-setup.md#6-server-nghiệm-thu-upload-và-giới-hạn-php-built-in>).
 
 ```powershell
-# Terminal 1 — PHP API copy (hoặc Apache CGI riêng)
-& $php -c $phpIni -S 127.0.0.1:18340 -t $apiCopy
-
-# Terminal 2 — HTTP/DB suites (ở gốc repo; dùng DB test riêng)
-$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=43340;dbname=no4_iso_test;charset=utf8mb4'
-$env:NO1_TEST_BASE_URL = 'http://127.0.0.1:18340/app/controller/classrooms.php'
-$env:NO1_TEST_USER = 'root'
-& $php -c $phpIni tests/classroom_update_check.php $apiCopy
-& $php -c $phpIni tests/classroom_check.php $apiCopy
-& $php -c $phpIni tests/classroom_create_check.php $apiCopy
-& $php -c $phpIni tests/upload_check.php
-
-# Terminal 3 — Frontend (Node 26.14.0)
-Set-Location final-frontend
-npm ci --no-audit --no-fund
-node --test tests/navigation.test.js tests/classroom-state.test.js tests/api.test.js
-npm run build
+$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=43350;dbname=<DB-test-rieng>;charset=utf8mb4'
+$env:NO1_TEST_BASE_URL = 'http://127.0.0.1:8000/app/controller/classrooms.php'
+$env:NO1_CHECK_413 = '1' # Apache + PHP CGI, post_max_size=12M
+& $php -c $ini tests/classroom_update_check.php $apiCopy
+& $php -c $ini tests/classroom_create_check.php $apiCopy
+& $php -c $ini tests/classroom_check.php $apiCopy
+& $php -c $ini tests/upload_check.php
+& $php -c $ini tests/auth_check.php $apiCopy
+& $php -c $ini tests/login_logout_check.php $apiCopy
+# Node26 + external Playwright-core/Chrome; tài khoản seed chỉ local, không credentials thật.
+$env:NO1_PLAYWRIGHT_MODULE = '<external-playwright-core>/index.mjs'
+$env:NO1_CHROME_PATH = '<chrome-executable>'
+node final-frontend/tests/classroom-edit.browser.mjs
+node final-frontend/tests/t2-ui-consistency.browser.mjs
+# Header suite dùng PLAYWRIGHT_MODULE=file URI và CHROME_PATH tương ứng.
+node --test final-frontend/tests/*.test.js
+npm --prefix final-frontend run build
 ```
 
-Để kiểm tra JSON `413` trong `classroom_update_check.php` trên Apache + PHP 8.6 CGI, đặt thêm `$env:NO1_CHECK_413 = '1'`. Tài khoản seed local xem tại [database/README.md](<../../database/README.md#6-dữ-liệu-mẫu-và-tài-khoản>); không đưa secret/token/cookie thật lên Git.
+Probe unlink thất bại dùng OS Windows `FileShare.Read` (không Delete); PHP `fopen` hiện cho delete-sharing nên không dùng nó làm bằng chứng unlink thất bại. Ca này chỉ chạy Windows; nền Unix cần tái hiện bằng quyền thư mục trong DB/API test riêng. Không có test mode/bypass/route fixture trong production. Các lỗi File/DB/race có chủ đích không được coi là lỗi dịch vụ thật.
 
-## 4. Ma trận kiểm thử — Expected / Actual
+Giữ `#41 blocked` vì B01 xong không có nghĩa tất cả A/B/C đã đủ gate; không tick toàn T4/T5 hoặc NC.
 
-### Môi trường & công cụ
+## 8. Chốt sau merge và bàn giao — 22/12/2026
 
-| ID | Hạng mục | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| ENV-01 | `php -n -l` toàn bộ `final-api/**/*.php` + `tests/classroom_update_check.php` | Đạt trên PHP 8.6.0 | Trên **PHP 8.0.30**: 17/18 file `final-api` đạt (gồm toàn bộ file No4/auth/upload/common) + `classroom_update_check.php` đạt; 1 lỗi parse tại `final-api/app/model/device_types.php:4` (`enum` cần PHP 8.1+, ngoài No4) | **FAIL (sai runtime)** |
-| ENV-02 | `tests/upload_check.php` (B01) | Toàn bộ đạt | **48/48 PASS** (exit 0) | **PASS** *(PHP 8.0.30)* |
-| ENV-03 | `npm run build` (Node 26.14.0, Vue 3.5.47) | Build sạch | Không chạy được (máy thiếu Node/npm) | **NOT TESTED** |
-| ENV-04 | `node --test` (`navigation.test.js`...) | Toàn bộ đạt | Không chạy được (máy thiếu Node) | **NOT TESTED** |
-
-### Nhóm 1 — Classroom
-
-| ID | Test case | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| CL-01 | Tải đúng ID (`GET classrooms.php?id=<id>`) | 200, khớp dữ liệu phòng | 200, khớp `id` và `name` | **PASS** |
-| CL-02 | ID không tồn tại (`?id=99999999`) | 404 ở cả `validate` và `update` | 404 + JSON envelope đúng cả hai bước | **PASS** |
-| CL-03 | ID sai kiểu (`0`, `-1`, `abc`, `01`, `1.5`, query dư) | 422 đúng error field | 422 `errors.id` / `errors.query` | **PASS** |
-| CL-04 | Sửa giữ nguyên dữ liệu | 200, giữ nguyên dữ liệu & ảnh | 200, trả đúng `id` và `avatar` | **PASS** |
-| CL-05 | `rowCount() === 0` không bị nhầm `404` | 200, đọc lại bản ghi sau `UPDATE` | 200 | **PASS** |
-
-### Nhóm 2 — Validation
-
-| ID | Test case | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| VL-01 | `name` 1 và 100 ký tự; 101 ký tự | 200 / 200 / 422 `errors.name` | `'A'` và `'ệ'×100` → 200; `'ệ'×101` → 422 | **PASS** |
-| VL-02 | `description` 1 và 1000 ký tự; 1001 ký tự | 200 / 200 / 422 `errors.description` | `'B'` và `'ắ'×1000` → 200; `'ắ'×1001` → 422 | **PASS** |
-| VL-03 | Unicode UTF-8 / NFC decomposed | Đếm theo ký tự Unicode | `'ệ'×100`/`'ắ'×1000` và `e\u{0323}\u{0302}`×100/1000 đạt 200 (khi bật `intl`) | **PASS** |
-| VL-04 | Whitespace ASCII, NBSP, `\u{3000}` | Trim hai đầu; toàn khoảng trắng → 422 | Trim đúng trước lưu; `'   '` → 422 `errors.name` | **PASS** |
-| VL-05 | `building` sai (`Z9`, `B9`) | 422 `errors.building` | 422 `errors.building` | **PASS** |
-| VL-06 | Bypass frontend validation (gửi trực tiếp cURL) | Server tự kiểm và trả 422 | Chặn đầy đủ các case rỗng/quá dài/building sai/field dư/ảnh lỗi | **PASS** |
-
-### Nhóm 3 — Avatar & Database
-
-| ID | Test case | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| AV-01 | Không chọn ảnh mới | 200, giữ basename và file cũ | 200, file cũ còn trên đĩa | **PASS** |
-| AV-02 | Đổi ảnh hợp lệ | 200, basename 32-hex mới, chỉ lưu basename DB, xóa ảnh cũ không tham chiếu | Đạt cả 3 điều kiện | **PASS** |
-| AV-03 | File sai MIME (fake PNG) | 422 `errors.avatar`, không lưu file | 422, snapshot thư mục ảnh không đổi | **PASS** |
-| AV-04 | File > 2 MiB (và body > 12 MiB) | File > 2 MiB → 422 `errors.avatar`; body > 12 MiB → JSON 413 | 422 đạt; body `> 12 MiB` trả `413 application/json` trên PHP 8.0.30 built-in *(chưa kiểm Apache + PHP 8.6 CGI)* | **PASS** *(cần xác nhận lại trên Apache/PHP 8.6 CGI)* |
-| AV-05 | DB update lỗi (trigger `BEFORE UPDATE`) | 500 không lộ SQL, rollback DB, xóa ảnh mới, giữ ảnh cũ | 500 JSON sạch, DB giữ tên/avatar cũ, snapshot thư mục ảnh không đổi; chi tiết SQL chỉ ở log server | **PASS** |
-| AV-06 | Cleanup ảnh cũ thất bại sau update | Không rollback/lỗi DB, ghi log an toàn | Helper `classroom_cleanup_after_delete()` đã đạt lookup/unlink lỗi trả `pending` (unit + No2); **chưa chạy probe khóa file HTTP trực tiếp trên `POST ?id=… step=update`** | **NOT TESTED** *(một phần)* |
-| AV-07 | `step=validate` không đổi DB/file | 200 `data.valid=true`, giữ nguyên DB & thư mục ảnh | Đạt cả khi không gửi file và gửi PNG hợp lệ | **PASS** |
-| AV-08 | Không xóa ảnh đang tham chiếu | Giữ ảnh seed, shared giữa 2 phòng, và `users.avatar` | Đạt cả 3 (`seed-classroom-01.png`, shared classroom, `users.id=1`) | **PASS** |
-
-### Nhóm 4 — Security
-
-| ID | Test case | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| SC-01 | Guest gọi `POST ?id=<id>` | 403 | 403 JSON envelope | **PASS** |
-| SC-02 | User thường gọi `POST ?id=<id>` | 403 | 403 JSON envelope | **PASS** |
-| SC-03 | Thiếu `X-CSRF-Token` | 403 | 403 JSON envelope | **PASS** |
-| SC-04 | Sai `X-CSRF-Token` | 403 | 403 JSON envelope | **PASS** |
-| SC-05 | HTTP method sai (`PUT`, `PATCH`) | 405 + `Allow: GET, DELETE, POST` | 405 + `Allow: GET, DELETE, POST` cả hai method | **PASS** |
-| SC-06 | Content-Type sai (`application/json`) | 415 | 415 JSON envelope | **PASS** |
-| SC-07 | Giả mạo field quyền/ID (`id`, `role`, `avatar` dạng text trong POST) | 422 từ chối | 422 `errors.id` / `errors.role` / `errors.avatar` | **PASS** |
-
-### Nhóm 5 — Vue Lifecycle
-
-| ID | Test case | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| VU-01 | **Sửa lại** giữ draft & `File` | Giữ nguyên text + preview `File` | Chưa chạy được (thiếu Node/Playwright) | **NOT TESTED** |
-| VU-02 | Refresh trang | Tải mới từ server, không giữ draft cũ | Chưa chạy được | **NOT TESTED** |
-| VU-03 | Rời route / response trễ | Reset draft, revoke object URL, bỏ response cũ | Chưa chạy được | **NOT TESTED** |
-| VU-04 | Session đổi / mất quyền `403` | Xóa protected data, ẩn form | Chưa chạy được | **NOT TESTED** |
-| VU-05 | Logout | Reset draft, quay về `#/login` | Chưa chạy được | **NOT TESTED** |
-| VU-06 | Submit lặp (double click) | Chỉ gửi 1 request mỗi bước | Chưa chạy được | **NOT TESTED** |
-| VU-07 | Không ghi nhầm classroom khi đổi ID URL | Reset & tải đúng phòng mới | Chưa chạy được | **NOT TESTED** |
-
-### Nhóm 6 — Regression
-
-| ID | Test case | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| RG-01 | No2 T2 (`tests/classroom_check.php`) | 52/52 PASS | **52/52 PASS** (`NO2_EXIT=0`) | **PASS** *(PHP 8.0.30)* |
-| RG-02 | No3 T2 (`tests/classroom_create_check.php`) | Toàn bộ PASS | **FAIL tại dòng 307–308** (`Missing errors.id`): `POST classrooms.php?id=1` kèm `step=create` trả `422 errors.step` thay vì `422 errors.id` | **FAIL** |
-| RG-03 | GET / DELETE / POST create | Giữ nguyên hành vi T2 | GET/DELETE 52/52 PASS; POST create `201` hoạt động, nhưng lệch error field tại RG-02 | **FAIL** *(riêng RG-02)* |
-| RG-04 | Filtered list trên UI Vue | Hiển thị đúng lọc + nút Sửa | API lọc PASS (RG-01); UI chưa chạy | **NOT TESTED** |
-| RG-05 | Thumbnails trên UI Vue | Hiển thị `ClassroomAvatar` đúng | Chưa chạy trên trình duyệt | **NOT TESTED** |
-| RG-06 | Mobile responsive (375px) | Không tràn ngang | Chưa chạy trên trình duyệt | **NOT TESTED** |
-
-### Tổng hợp số lượng kiểm tra thực chạy
-- `tests/classroom_update_check.php`: **121 checks PASS** (`NO4_EXIT=0`).
-- Script bổ sung biên & bảo mật HTTP/DB: **13 checks PASS** (`EXTRA_EXIT=0`).
-- `tests/classroom_check.php`: **52/52 PASS** (`NO2_EXIT=0`).
-- `tests/upload_check.php`: **48/48 PASS** (`UPLOAD_CHECK_EXIT=0`).
-- PHP unit check qua Reflection (lượt triển khai): **20/20 PASS**.
-- `tests/classroom_create_check.php`: **FAIL** tại dòng 308 (`Missing errors.id`).
-
-## 5. Checklist theo Issue (mục 11, 12, 13)
-
-Chỉ tích `[x]` cho mục đã có bằng chứng thực chạy đầy đủ; không tự nhận hoàn thành cho phần chưa test hoặc đang FAIL.
-
-### 11. Checklist triển khai
-
-- [ ] Kích hoạt Sửa trên danh sách phòng; tải đúng phòng bằng ID, API 404 khi không tồn tại và Vue thông báo/quay về danh sách hợp lý. *(Code đã viết, API 404 PASS; chờ kiểm chứng trên trình duyệt Vue)*
-- [ ] Bổ sung POST multipart `classrooms.php?id=…` với `step=validate/update`, giữ nguyên GET/DELETE/POST create T2; Model PDO/Controller theo kiến trúc hiện có. *(GET/DELETE 52/52 PASS, No4 121/121 PASS; chờ sửa lỗi tương thích `step=create` kèm `?id=1` ở RG-02)*
-- [x] Tên 1–100, building A5/T3/T4/T5, description 1–1000; avatar tùy chọn, bỏ trống giữ ảnh cũ, có ảnh mới dùng preset avatar ≤ 2 MiB và kiểm MIME thật.
-- [ ] Ba bước nhập/xác nhận/hoàn tất đồng bộ UX T2, Sửa lại giữ draft/File; validate không ghi, update kiểm tra lại quyền/CSRF/input/ID và chống submit lặp. *(Backend PASS; chờ kiểm chứng UI 3 bước & double-submit trên trình duyệt)*
-- [ ] Ảnh mới chỉ thay khi DB cập nhật an toàn; lỗi DB dọn ảnh mới/giữ ảnh cũ, không xóa ảnh đang được tham chiếu, chỉ DB lưu basename; session/logout/unmount không phục hồi draft cũ. *(Backend/DB/avatar PASS; chờ kiểm chứng session/logout/unmount trên trình duyệt)*
-- [x] Tích hợp auth server/session/CSRF/client chung, PDO Model–Controller, JSON envelope và kiểu dữ liệu/HTTP status đúng contract; không tin quyền/ID/trạng thái client.
-- [ ] Giao diện đồng bộ UX T2, desktop/mobile, trạng thái loading/lỗi/thành công/Hủy, không retry thao tác ghi hoặc giữ protected data khi mất quyền; không thêm dependency UI không cần thiết. *(Chưa build/kiểm thử visual desktop & mobile)*
-- [ ] Có hướng dẫn chạy, test và bàn giao phần dùng chung/file có thể xung đột; chỉ cập nhật checklist khi có kết quả thật, không để docs mô tả sai trạng thái T2/T4/T5. *(Đã có checkpoint này; còn chờ đồng bộ trạng thái `In Progress` ở `PROGRESS.md` và `docs/api-contract.md`)*
-
-### 12. Checklist kiểm thử
-
-- [x] Tải dữ liệu đúng ID, không tồn tại/sai kiểu; sửa giữ nguyên giá trị vẫn thành công chứ không nhầm 404 do `rowCount=0`.
-- [ ] Biên 1/100 và 1/1000/Unicode/whitespace, building sai, bypass validate frontend; Sửa lại/refresh/rời route/session đổi không ghi nhầm phòng. *(Phần API/DB PASS; thiếu browser test `Sửa lại`/refresh/rời route/session đổi)*
-- [ ] Bỏ ảnh giữ cũ; đổi ảnh hợp lệ; file sai/quá 2 MiB, DB lỗi/cleanup lỗi xử lý đúng, validate không đổi DB/tệp. *(Thiếu probe HTTP khóa file ảnh cũ trực tiếp trên `POST ?id=… step=update`)*
-- [ ] Guest/User/CSRF thiếu-sai 403, method/type lỗi; hồi quy No2/No3 T2, filtered list/thumbnails sau sửa và mobile. *(403/405/415/No2 PASS; No3 FAIL RG-02; UI filtered list/thumbnails/mobile chưa test)*
-- [ ] PHP 8.6.0, Node 26.14.0, Vue 3.5.47 theo lockfile; PHP lint + frontend build, test hồi quy liên quan, không thay runtime hệ thống hoặc lockfile tùy tiện. *(Chưa có PHP 8.6.0 / Node 26.14.0 trên máy test này)*
-- [x] Test ghi trên DB/API riêng, không import đè DB cần giữ; che secret/email/password/token/đường dẫn máy, dọn record/tệp thử; mock không thay kiểm chứng nghiệp vụ thật.
-
-### 13. Acceptance Criteria
-
-- [ ] No4 ba bước hoạt động trên DB thật, giữ/đổi ảnh đúng và không phá No2/No3 T2.
-- [ ] Có test quyền/biên/rollback/ảnh/race lifecycle và bằng chứng Vue → PHP → DB.
-- [ ] Mọi nhóm chức năng của issue có test expected/actual, dữ liệu/API/browser thật phù hợp và phản hồi reviewer đúng người; không tự nhận approval công khai.
-- [ ] Checklist triển khai/kiểm thử đầy đủ; PR có liên kết đóng issue, required CI HEAD cuối xanh và mọi trao đổi cần xử lý đã giải quyết.
-- [ ] PR đã merge `main` theo bảo vệ hiện tại, smoke bản ghép đạt, Issue Closed rồi mới ghi `Completed`; cập nhật tiến độ/bàn giao qua PR liên quan.
-
-## 6. Việc còn lại & lỗi cần xử lý
-
-| Vấn đề | Mức ảnh hưởng / kế hoạch |
-|---|---|
-| `RG-02`: `POST classrooms.php?id=1` kèm `step=create` trả `422 errors.step` thay vì `422 errors.id` | **Đã sửa** tại `final-api/app/controller/classrooms.php:399-403` (`errors.id`) và test mới đã đồng bộ (`tests/classroom_update_check.php:311-312` → `errors.id`); cần chạy lại `classroom_create_check.php` trên PHP 8.6.0 để xác nhận hồi quy No3. |
-| Thiếu test **race condition** 2 kết nối song song & HTTP unlink failure trên `step=update` | Bổ sung ca kiểm thử 2 kết nối DB song song cho `FOR UPDATE` và ca khóa file ảnh cũ trên `step=update`. |
-| Thiếu chạy trên **PHP 8.6.0 + Node 26.14.0 + Playwright + Apache CGI** | Chạy lại `php -n -l`, `npm run build`, `node --test`, `classroom_create_check.php` (kèm JSON `413` Apache CGI), và viết/chạy browser E2E `tests/classroom_update_browser.mjs` cho Nhóm 5 & UI Nhóm 6. |
-| Đồng bộ docs & quy trình GitHub | Đã cập nhật trạng thái `In Progress` tại [`PROGRESS.md`](<../../PROGRESS.md>) / [`docs/api-contract.md`](<../api-contract.md>); [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) kèm `Closes #35` đã mở, nội dung phạm vi/cách thử/kết quả/giới hạn cần bổ sung vào body PR; chờ CI HEAD cuối xanh 2/2 và **C review chéo**, rồi mới merge `main`/smoke/Closed và ghi `Completed`. |
+- [PR46](https://github.com/Nanromii/team_16_no_1/pull/46) HEAD `ebe7ac0`, [C review COMMENTED](https://github.com/Nanromii/team_16_no_1/pull/46#pullrequestreview-6459721286), [CI PR2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/51055956806); merge commit `d5e0894679a2989f39ee52afc78763ecb6455208`, #35 Closed. Branch protection enforce_admins=true/checks2/approval0 giữ nguyên; không `--admin`, không auto-merge/force-push.
+- Checkout exact-main `d5e0894` vào nhánh tài liệu, đối chiếu source app/tests trùng HEAD được test, chạy mới HTTP/DB **212**, browser **28**, unit **72** và build **51 modules** đều PASS; [CI main2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/51056128726). Không gọi test trước merge là smoke main.
+- Checklist Issue mục11 **8/8**, mục12 **6/6**, mục13 **5/5** (tổng19/19, cộng dependency20/20) đã đủ theo bằng chứng thật. Đây là số checkbox, không phải test count. PROGRESS/README/contract/handoff được đồng bộ Completed **sau** merge/smoke/Closed qua PR docs liên quan.
+- Kiểm dependency #41: #35 đã đủ4 điều kiện, cập nhật đúng dòng #35 và dẫn bằng chứng; còn #33/#34/#36/#37/#40 Open nên **giữ blocked**, không sửa checklist nghiệm thu ALL01 hay tự bắt đầu tích hợp T4.
+- Không còn blocker No4 từ review; cleanup cũ lỗi vẫn cần vận hành dọn file pending theo log an toàn, không tự retry POST đã commit. Không nhận phần T4 khác/NC đã hoàn tất. Test services/DB/sessions/upload scratch thuộc lượt này được dừng/dọn riêng, không đụng dịch vụ hoặc DB người khác.
