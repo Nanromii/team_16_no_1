@@ -1,6 +1,7 @@
 # Checkpoint T4-A01 — Email dùng chung (#32)
 
 - **Issue:** [T4-A01 — #32](https://github.com/Nanromii/team_16_no_1/issues/32)
+- **Pull Request:** [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)
 - **Branch:** `feat/t4-a01-shared-mail`
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
@@ -52,11 +53,18 @@ npm --prefix final-frontend run build
 |---|---|---|---|
 | PHP 8.6.0 lint toàn bộ `final-api/**/*.php` và `tests/mail*.php` | `php -n -l` | **ĐẠT** (21/21 tệp) | Không có lỗi cú pháp ở toàn bộ 19 tệp trong `final-api` cùng `tests/mail_check.php` và `tests/mail_live_smoke.php` |
 | Kiểm thử tự động helper email (`tests/mail_check.php`) | `php -c php-local.ini tests/mail_check.php` | **ĐẠT** (38/38 ca) | `Hoàn tất xác minh 38 kiểm tra tự động cho helper email dùng chung.`; toàn bộ 12 dòng log lỗi chỉ ghi `[no1-mail] operation=... error_code=...`, không lộ mật khẩu/token/email |
-| Gửi email thật — mẫu kích hoạt tài khoản (`activation`) | `php -c php-local.ini tests/mail_live_smoke.php activation` | **ĐẠT** | Gửi qua `smtp.gmail.com:587 (tls)` tới `ho***@gmail.com` trả `{"ok":true,"error_code":null,"message":"Đã gửi email thành công."}`; đã xác nhận nhận thư thật trong Gmail lúc `21/12/2026 16:11 (UTC+7)` với tên người gửi `Quản lý mượn trả thiết bị`, tiêu đề UTF-8 `[Quản lý mượn trả thiết bị] Kích hoạt tài khoản` và liên kết `http://127.0.0.1:5173/#/activate?token=[64-hex-đã-che]` |
-| Gửi email thật — mẫu cấp lại mật khẩu (`reset`) | `php -c php-local.ini tests/mail_live_smoke.php reset` | **ĐẠT** | Gửi qua `smtp.gmail.com:587 (tls)` tới `ho***@gmail.com` trả `{"ok":true,"error_code":null,"message":"Đã gửi email thành công."}`; đã xác nhận nhận thư thật trong Gmail lúc `21/12/2026 16:11 (UTC+7)` với tiêu đề UTF-8 `[Quản lý mượn trả thiết bị] Mật khẩu mới của bạn`, mật khẩu tạm thử nghiệm `[đã che]` và nhắc đổi mật khẩu tại màn hình Hồ sơ |
-| Kiểm tra không rò rỉ tệp bí mật trong Git | `git status --short` & `git check-ignore -v .env.mail` | **ĐẠT** | `.gitignore:10:.env.*` chặn `.env.mail`; không đưa ảnh hộp thư chứa địa chỉ email thật, App Password hay thông tin cá nhân vào Git |
+| Gửi email thật — mẫu kích hoạt tài khoản (`activation`) | `php -c php-local.ini tests/mail_live_smoke.php activation` | **ĐẠT** | Gửi qua `smtp.gmail.com:587 (tls)` tới `ho***@gmail.com` trả `{"ok":true,"error_code":null,"message":"Đã gửi email thành công."}`; đã xác nhận nhận thư thật trong Gmail lúc `21/12/2026 16:11 (UTC+7)` với tên người gửi `Quản lý mượn trả thiết bị`, tiêu đề UTF-8 `[Quản lý mượn trả thiết bị] Kích hoạt tài khoản` và liên kết `http://127.0.0.1:5173/#/activate?token=[64-hex-đã-che]` ([ảnh đã che](<t4-a01/01-activation-email.png>)) |
+| Gửi email thật — mẫu cấp lại mật khẩu (`reset`) | `php -c php-local.ini tests/mail_live_smoke.php reset` | **ĐẠT** | Gửi qua `smtp.gmail.com:587 (tls)` tới `ho***@gmail.com` trả `{"ok":true,"error_code":null,"message":"Đã gửi email thành công."}`; đã xác nhận nhận thư thật trong Gmail lúc `21/12/2026 16:11 (UTC+7)` với tiêu đề UTF-8 `[Quản lý mượn trả thiết bị] Mật khẩu mới của bạn`, mật khẩu tạm thử nghiệm `[đã che]` và nhắc đổi mật khẩu tại màn hình Hồ sơ ([ảnh đã che](<t4-a01/02-reset-password-email.png>)) |
+| Kiểm tra không rò rỉ tệp bí mật trong Git | `git status --short` & `git check-ignore -v .env.mail` | **ĐẠT** | `.gitignore:10:.env.*` chặn `.env.mail`; 2 ảnh bằng chứng đã cắt gọn khung nội dung thư và che toàn bộ địa chỉ email, token, mật khẩu thử nghiệm, không chứa thanh tab/avatar cá nhân hay App Password |
 | Hồi quy T2 (`auth_check.php`, `login_logout_check.php`) & `npm run build` | PHP 8.6.0 CLI + Node 26.14.0 | **ĐẠT** | `tests/auth_check.php` đạt `46/46`; `tests/login_logout_check.php` đạt `54/54`; `vite build` (`v8.4.1`) biên dịch `47 modules` thành công trong `1.63s` |
-| CI trên PR (`PHP lint`, `Frontend build`) | GitHub Actions trên PR | *Chờ mở PR* | *Sẽ xác minh trên PR liên kết `Closes #32`* |
+| CI trên PR (`PHP lint`, `Frontend build`) | GitHub Actions trên [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45) | *Theo commit mới nhất* | *Xác minh 2 job `PHP lint` và `Frontend build` xanh trên commit cuối của PR #45* |
+
+### Ảnh bằng chứng nhận thư thật qua Gmail (đã cắt gọn và che thông tin nhạy cảm)
+
+- **Mẫu kích hoạt tài khoản (No13/No14):**
+  ![Email kích hoạt tài khoản đã che thông tin cá nhân](t4-a01/01-activation-email.png)
+- **Mẫu cấp lại mật khẩu (No12):**
+  ![Email cấp lại mật khẩu đã che thông tin cá nhân](t4-a01/02-reset-password-email.png)
 
 ## 4. Checklist bàn giao dự kiến (đối chiếu Issue #32)
 
