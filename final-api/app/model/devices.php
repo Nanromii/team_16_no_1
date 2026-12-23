@@ -8,8 +8,90 @@ declare(strict_types=1);
  */
 class DeviceModel
 {
-    public function __construct(private PDO $db)
+    public function db(): PDO { return $this->db; }
+
+    public function duplicateCode(string $code, ?int $excludeId = null): array
     {
+        $stmt = $this->db->prepare('SELECT 1 FROM devices WHERE code = :code' . ($excludeId ? ' AND id <> :id' : '') . ' LIMIT 1');
+        $params = ['code'=>$code];
+        if ($excludeId) $params['id'] = $excludeId;
+        $stmt->execute($params);
+        return $stmt->fetchColumn() !== false ? ['code'] : [];
+    }
+
+    public function create(array $data, string $filename): array
+    {
+        $this->db->beginTransaction();
+        try {
+            $typeId = (int)$data['device_type_id'];
+            $type = $this->db->prepare('SELECT code FROM device_types WHERE id = :id FOR UPDATE');
+            $type->execute(['id'=>$typeId]);
+            if ($type->fetchColumn() === false) {
+                $this->db->rollBack();
+                return ['duplicates'=>['device_type_id'], 'item'=>null];
+            }
+            $stmt = $this->db->prepare('INSERT INTO devices (code, device_type_id, name, description, available_flag) VALUES (:code,:device_type_id,:name,:description,:available_flag)');
+            $stmt->execute($data);
+            $id = (int)$this->db->lastInsertId();
+            $img = $this->db->prepare('INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:device_id,:file_name,1)');
+            $img->execute(['device_id'=>$id,'file_name'=>$filename]);
+            $this->db->commit();
+            return ['duplicates'=>[], 'item'=>$this->find($id)];
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($e instanceof PDOException && ($e->errorInfo[1] ?? null) === 1062) {
+                return ['duplicates'=>['code'], 'item'=>null];
+            }
+            throw $e;
+        }
+    }
+
+    public function update(int $id, array $data, ?string $newImage): array
+    {
+        $this->db->beginTransaction();
+        try {
+            $device = $this->db->prepare('SELECT id, available_flag FROM devices WHERE id = :id FOR UPDATE');
+            $device->execute(['id'=>$id]);
+            $row = $device->fetch(PDO::FETCH_ASSOC);
+            if ($row === false) { $this->db->rollBack(); return ['status'=>404]; }
+            // loan check
+            $loan = $this->db->prepare('SELECT id FROM transactions WHERE device_id = :id AND returned_date IS NULL FOR UPDATE');
+            $loan->execute(['id'=>$id]);
+            if ($loan->fetchColumn() !== false) { $this->db->rollBack(); return ['status'=>409]; }
+            // type lock if changed
+            if (isset($data['device_type_id'])) {
+                $type = $this->db->prepare('SELECT code FROM device_types WHERE id = :id FOR UPDATE');
+                $type->execute(['id'=>$data['device_type_id']]);
+                if ($type->fetchColumn() === false) { $this->db->rollBack(); return ['status'=>422,'duplicates'=>['device_type_id']]; }
+            }
+            $dup = $this->duplicateCode($data['code'] ?? '', $id);
+            if ($dup) { $this->db->rollBack(); return ['status'=>422,'duplicates'=>$dup]; }
+            $fields = [];
+            $params = ['id'=>$id];
+            foreach (['code','device_type_id','name','description','available_flag'] as $f) {
+                if (array_key_exists($f,$data)) { $fields[] = "$f = :$f"; $params[$f]=$data[$f]; }
+            }
+            if ($fields) {
+                $this->db->prepare('UPDATE devices SET '.implode(',',$fields).' WHERE id = :id')->execute($params);
+            }
+            $oldImage = null;
+            if ($newImage !== null) {
+                $imgStmt = $this->db->prepare('SELECT file_name FROM device_images WHERE device_id = :id');
+                $imgStmt->execute(['id'=>$id]);
+                $oldImage = $imgStmt->fetchColumn() ?: null;
+                $this->db->prepare('DELETE FROM device_images WHERE device_id = :id')->execute(['id'=>$id]);
+                $this->db->prepare('INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:device_id,:file_name,1)')->execute(['device_id'=>$id,'file_name'=>$newImage]);
+            }
+            $this->db->commit();
+            if ($oldImage && $oldImage !== $newImage) {
+                try { $this->removeUnreferencedImage($oldImage); } catch (Throwable $e) {}
+            }
+            return ['status'=>200, 'duplicates'=>[], 'item'=>$this->find($id)];
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($newImage) @unlink(upload_destination_path('device') . DIRECTORY_SEPARATOR . $newImage);
+            throw $e;
+        }
     }
 
     private const BASE = 'FROM devices d
