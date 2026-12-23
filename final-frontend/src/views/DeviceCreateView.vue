@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import api, { ApiError } from '../services/api.js'
 import { authSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
@@ -48,6 +48,16 @@ async function loadDeviceTypes() {
     deviceTypes.value = []
   }
 }
+
+function suggestCodePrefix() {
+  if (form.code !== '') return
+  const type = deviceTypes.value.find(t => String(t.id) === form.device_type_id)
+  if (type) {
+    form.code = `${type.code.slice(0, 2)}0000`.slice(0, 6)
+  }
+}
+
+watch(() => form.device_type_id, suggestCodePrefix)
 
 function validateForm() {
   clearErrors()
@@ -225,6 +235,7 @@ watch(
   { flush: 'sync' },
 )
 
+onMounted(loadDeviceTypes)
 onBeforeUnmount(resetCreateDraft)
 </script>
 

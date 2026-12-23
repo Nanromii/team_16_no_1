@@ -3,6 +3,7 @@ import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import api, { ApiError } from '../services/api.js'
 import { authSession, syncSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
+import { resolveBackendOrigin } from '../utils/navigation.js'
 
 const props = defineProps({ id: { type: Number, required: true } })
 const emit = defineEmits(['not-found'])
@@ -18,12 +19,13 @@ const currentImage = ref(null)
 const newImage = ref(null)
 const newImagePreview = ref('')
 const newImageInput = ref(null)
+const backendOrigin = resolveBackendOrigin()
 let revision = 0, active = true, owner = null
 const identity = () => authSession.authenticated && authSession.role === 'admin'
   ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : null
 const descriptionLength = computed(() => [...form.description.trim()].length)
 const live = ticket => active && ticket === revision && identity() === owner
-  && window.location.hash === `#/devices/${props.id}/edit`
+  && window.location.hash.startsWith('#/devices/edit?id=')
 function focus(target, ticket = revision) { nextTick(() => { if (live(ticket)) target.value?.focus() }) }
 function clearDraft() {
   revision++; loaded.value = false; busy.value = false; needsReload.value = true
@@ -219,7 +221,7 @@ async function submit() {
               </div>
               <div>
                 <label for="current_image">Ảnh hiện tại</label>
-                <div v-if="currentImage" class="image-row"><img class="preview" :src="`http://127.0.0.1:8000/web/device/${encodeURIComponent(currentImage)}`" :alt="`Ảnh hiện tại ${form.name}`" /><span class="image-label">{{ currentImage }}</span></div>
+                <div v-if="currentImage" class="image-row"><img class="preview" :src="`${backendOrigin}/web/device/${encodeURIComponent(currentImage)}`" :alt="`Ảnh hiện tại ${form.name}`" /><span class="image-label">{{ currentImage }}</span></div>
                 <div v-else class="image-empty">Chưa có ảnh</div>
               </div>
               <div>

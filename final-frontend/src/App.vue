@@ -25,6 +25,8 @@ import ClassroomEditView from './views/ClassroomEditView.vue'
 import DeviceListView from './views/DeviceListView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
+import DeviceCreateView from './views/DeviceCreateView.vue'
+import DeviceEditView from './views/DeviceEditView.vue'
 import HistoryListView from './views/HistoryListView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
@@ -65,6 +67,10 @@ watch(accountKey, (identity, previousIdentity) => {
 function editNotFound() {
   listNotice.value = 'Không tìm thấy loại thiết bị hoặc bản ghi đã bị xóa.'
   navigateTo('#/device-types')
+}
+function deviceEditNotFound() {
+  listNotice.value = 'Không tìm thấy thiết bị hoặc bản ghi đã bị xóa.'
+  navigateTo('#/devices')
 }
 const actionError = ref('')
 const loggingOut = ref(false)
@@ -242,25 +248,15 @@ onUnmounted(() => {
       />
       <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
       <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
-      <PlaceholderFeatureView
+      <DeviceCreateView
         v-else-if="hash === '#/devices/create'"
         :key="accountKey"
-        title="Thêm thiết bị"
-        stage="Giai đoạn T4 — B03 (sắp có)"
-        description="Màn hình thêm thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
-        back-hash="#/devices"
-        back-label="Quay lại danh sách thiết bị"
-        @navigate="handleNavigate"
       />
-      <PlaceholderFeatureView
+      <DeviceEditView
         v-else-if="deviceEditRoute && deviceEditRoute.matched"
+        :id="deviceEditRoute.id"
         :key="`${accountKey}:${deviceEditRoute.id}`"
-        title="Sửa thiết bị"
-        stage="Giai đoạn T4 — B03 (sắp có)"
-        description="Màn hình sửa thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
-        back-hash="#/devices"
-        back-label="Quay lại danh sách thiết bị"
-        @navigate="handleNavigate"
+        @not-found="deviceEditNotFound"
       />
       <UserListView v-else-if="hash === '#/users'" :key="accountKey" />
       <AdminHomeView
