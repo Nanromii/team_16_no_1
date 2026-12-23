@@ -58,9 +58,9 @@ try {
   await shot('01-list.png')
   await page.getByRole('button',{name:'Trang 3',exact:true}).click(); await ready()
   check(await rows().count()===3 && await row(3).locator('td').first().innerText()==='21','last page and STT21')
-  check((await row(1).innerText()).includes('Đang mượn (tôi)') && await row(1).getByRole('button',{name:'Trả',exact:true}).isDisabled(),'User01 own loan has disabled Return point')
+  check((await row(1).innerText()).includes('Đang mượn (tôi)') && await row(1).getByRole('button',{name:'Trả',exact:true}).isEnabled(),'User01 own loan has enabled Return route')
   check((await row(2).innerText()).includes('Đang mượn') && await row(2).getByRole('button').count()===0,'other borrower no unauthorized action')
-  check(await row(3).getByRole('button',{name:'Mượn',exact:true}).isDisabled(),'free device Borrow disabled until C03')
+  check(await row(3).getByRole('button',{name:'Mượn',exact:true}).isEnabled(),'free device Borrow route enabled by C03')
   await shot('02-other-borrower.png')
   await page.getByLabel('Thiết bị tôi đang mượn',{exact:true}).check(); await search(''); await count(1)
   check(await row(1).count()===1 && await rows().count()===1,'mine is User01 only')
@@ -96,7 +96,7 @@ try {
   await page.setViewportSize({width:390,height:844})
   check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile no horizontal overflow')
   await shot('04-mobile.png'); await page.setViewportSize({width:1360,height:1000})
-  check(writes.length===0,'C03 placeholders never send writes or fake success')
+  check(writes.length===0,'No16 reads never send loan writes without user action')
 
   // Fault injections below do NOT constitute DB business evidence.
   await search('')
@@ -140,7 +140,9 @@ try {
   await page.getByRole('button',{name:'Tải lại danh sách',exact:true}).click(); await started
   await go('#/user'); await page.getByRole('heading',{name:'Trang chủ người dùng',exact:true}).waitFor()
   await logout(); await login(); await go('#/user/devices'); await ready(); release()
-  await count(1)
+  await count(23) // C03 follow-up clears search preferences on logout/account switch.
+  check(await page.locator('#device-keyword').inputValue()==='', 'new User does not inherit previous User search')
+  await search('LT0001'); await count(1)
   check(await row(2).getByRole('button').count()===0 && !(await row(2).innerText()).includes('(tôi)'), 'late pre-unmount/logout/User02 data cannot restore ownership in User01')
   // An injected No16 403 immediately removes protected rows even when session endpoint still says User.
   await page.route(`${api}/user_devices.php*`,route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({success:false,code:403,message:'Denied',data:null,errors:{}})}),{times:1})

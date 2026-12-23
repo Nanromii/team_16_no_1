@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-Đây là **hợp đồng để triển khai**, không phải mọi API trong bảng đều đã hoạt động. Ngoài [controller announcement gốc](<../final-api/app/controller/announcement.php>), đã có [GET session.php](<../final-api/app/controller/session.php>), [classrooms GET/POST/DELETE](<../final-api/app/controller/classrooms.php>), [device_types GET/POST/DELETE](<../final-api/app/controller/device_types.php>) và [GET device_type_options](<../final-api/app/controller/device_type_options.php>); xem trạng thái PR/kiểm thử tại mục 9. No7 bổ sung **PUT validate/update trên PR #43, chưa merge main**. [GET user_devices.php](<../final-api/app/controller/user_devices.php>) cho No16 đã vào main qua [PR #44](https://github.com/Nanromii/team_16_no_1/pull/44), được đồng bộ vào nhánh này từ `92efc8f`; phạm vi/test tại mục 10. Các endpoint khác còn theo kế hoạch. Không thêm PHP framework, ORM, router backend, JWT hoặc thư viện HTTP chỉ để tuân thủ tài liệu này.
+Đây là **hợp đồng để triển khai**, không phải mọi endpoint đã hoạt động. Nền T2 đã nghiệm thu; C01/No7 đã merge PR43/main `19a954f`, C02/No16 đã merge PR44/main `92efc8f`, #38/#39 Closed. C03 No17/18 ở branch `feat/t4-c03-borrow-return`, **chưa merge**; xem mục11 và [checkpoint](<checkpoints/t4-c03-borrow-return.md>). Các API A/B T4 và dashboard T5 ngoài phần đã nêu vẫn theo kế hoạch. Không thêm framework/router/ORM/JWT/dependency.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -98,7 +98,7 @@ Không dựa riêng `PDO::rowCount() === 0` để coi cập nhật không thay �
 
 Ví dụ danh sách phòng: `GET /app/controller/classrooms.php?building=A5&q=phong&page=1&per_page=10`.
 
-## 5. Session, quyền và CSRF — A triển khai sau
+## 5. Session, quyền và CSRF — nền T2 đã nghiệm thu
 
 Không JWT/localStorage token hoặc cơ chế đăng nhập giả để B/C vượt kiểm tra quyền.
 
@@ -204,7 +204,7 @@ Các endpoint tạo/sửa phòng, loại, thiết bị, đăng ký user dùng fi
 
 ### No7 — PUT loại thiết bị (T4-C01 #38)
 
-Đã có **trên branch `feat/t4-c01-device-type-edit`**, chưa xác nhận merge main; xem [checkpoint No7](<checkpoints/t4-c01-device-type-edit.md>). Không phải T2-C01 #10 (API client).
+Đã merge main qua [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) (`19a954f`), #38 Closed; [checkpoint No7](<checkpoints/t4-c01-device-type-edit.md>) giữ test lịch sử và bổ sung smoke main21/12. Không phải T2-C01 #10 (API client).
 
 - `PUT device_types.php?id=21`, JSON `{step:"validate"|"update",code,name,max_hours,description?}`. Query **chỉ** `id` decimal nguyên dương, không dấu/leading zero/float/array; thiếu/sai ID, trộn bộ lọc hoặc query dư → 422. ID đúng kiểu nhưng đã xóa/không tồn tại → 404 với input hợp lệ.
 - Cả hai step cần Admin + CSRF; body chỉ nhận các field trên. Body `id`, audit, `device_count` hay field dư → 422 đúng field, không ghi đè dữ liệu server. GET/POST/DELETE/options giữ hợp đồng T2.
@@ -225,13 +225,13 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 - Avatar/thiết bị: jpg,jpeg,png,gif, tối đa 2 MiB mỗi ảnh.
 - Mượn/trả: jpg,jpeg,png, tối đa 5 MiB, không nhận gif.
 - Kiểm tra upload error, extension + MIME thật bằng fileinfo, không tin filename/content-type client. Sinh tên mới, không nhận đường dẫn/path traversal; DB chỉ tên file. Không cho thực thi script trong thư mục upload khi cấu hình server sau này.
-- B phụ trách upload chung, A/C sử dụng; bộ nền chỉ có fixture PNG, **không có upload helper**.
+- B đã bàn giao [upload helper](<upload-integration.md>) trong T2; A/C tái sử dụng, không endpoint upload công khai.
 
 ## 8. Điều kiện transaction và tích hợp
 
-Đây là nghĩa vụ tích hợp; No7 đã hiện thực phần C sửa loại trên branch theo mục 7, các endpoint T4 khác vẫn là hợp đồng tương lai:
+Đây là nghĩa vụ tích hợp: No7/C01 và No16/C02 đã merge, C03 thực hiện trên branch theo mục11; B endpoints chưa có chỉ được kiểm bằng DB protocol fixture, không nhận endpoint-to-endpoint.
 
-- C mượn: beginTransaction → khóa device `FOR UPDATE` → kiểm tra khả dụng/chưa có lượt mở/giới hạn thời gian → INSERT lượt + ảnh → commit; lỗi dọn file/rollback. UNIQUE generated là lớp bảo vệ thêm, không thay transaction.
+- C mượn: đọc type hint → beginTransaction → khóa **type trước device `FOR UPDATE`**, recheck type/khả dụng/chưa có lượt mở/current max_hours → INSERT lượt + ảnh → commit; lỗi dọn file/rollback. Mismatch hint rollback409/read lại, không lấy thêm type sau device. UNIQUE generated là lớp bảo vệ thêm, không thay transaction; chi tiết mục11.
 - C trả: UPDATE có `id`, `user_id` session và `returned_date IS NULL`, chỉ một dòng thành công; ảnh lỗi rollback/dọn file. Không trả hộ hoặc trả lặp.
 - B sửa/xóa thiết bị phải khóa/kiểm tra lại cùng device trong transaction để không chạy song song với mượn. Kiểm tra lịch sử trước xóa; FK là lớp chặn cuối, đổi lỗi sang 409/422 phù hợp.
 - B tạo/chuyển loại thiết bị và C sửa mã loại phải khóa cùng hàng `device_types ... FOR UPDATE`, rồi đọc lại tiền tố/kiểm tra có thiết bị trước ghi. Khi đổi từ loại này sang loại khác, khóa các id loại theo thứ tự tăng dần trước khóa device; không lấy mã cũ từ request/cache làm bằng chứng. C không đổi mã loại có thiết bị, kể cả kiểm tra ban đầu rỗng nhưng request khác vừa thêm thiết bị. Tránh tiền tố sai do hai thành viên dùng hai cơ chế khóa khác nhau.
@@ -255,17 +255,17 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 **Chốt 20/12/2026:** T2 đã hoàn thành nghiệm thu A/B/C và đợt UI/UX cuối tại [ALL01 / PR #31](<checkpoints/t2-integration.md>); [audit](<checkpoints/t2-readiness-audit.md>) giữ số liệu tiên quyết lịch sử. API/hợp đồng không đổi vì đợt UX. Upload vượt `post_max_size` được kiểm JSON 413 qua Apache + PHP 8.6 CGI; built-in có thể trả HTML trước controller, xem [môi trường](<development-setup.md>).
 
-### T4-C01 trên branch (chưa merge main)
+### T4-C01 đã merge main
 
-- **T4-C01 #38 / No7**: PUT JSON validate/update, transaction/khóa mã loại và Vue `#/device-types/{id}/edit`; [checkpoint và giới hạn](<checkpoints/t4-c01-device-type-edit.md>). C — Nanromii, reviewer A — tuan-hoang-le; đã xử lý review COMMENTED ngày21/12, chưa merge/smoke main/Closed. Không migration/đổi seed; không tự nhận approval hoặc hoàn tất toàn T4.
+- **T4-C01 #38 / No7 Completed**: PUT validate/update, transaction/khóa và Vue `#/device-types/{id}/edit`; [PR43](https://github.com/Nanromii/team_16_no_1/pull/43) merged `19a954f`, #38 Closed. Review A COMMENTED đã xử lý, feature/main CI xanh và smoke mới ở [checkpoint](<checkpoints/t4-c01-device-type-edit.md>). Không giả APPROVED, không hoàn tất toàn T4.
 
-Mục 1–8 là hợp đồng cho cả T2/T4/T5; mục 9 phân biệt nền T2 và No7 trên PR #43, mục 10 ghi riêng No16 đã merge qua PR #44. Snapshot “branch, chưa merge” của C02 bên dưới là hồ sơ tại thời điểm triển khai; cập nhật main `92efc8f` đã được giữ nguyên khi đồng bộ nhánh No7.
+Mục1–8 là hợp đồng toàn dự án; mục9 nền T2 + C01, mục10 C02, mục11 C03. Mỗi đoạn có ngày “lịch sử” chỉ mô tả thời điểm đó, không thay trạng thái hiện hành.
 
 Người nhận việc có thể dựa hợp đồng này để viết phần mình sau khi đủ gate; mọi thay đổi phá tương thích cần sửa tài liệu và thông báo trong PR trước khi người khác tích hợp.
 
-## 10. T4-C02 #39 — GET User devices (branch, chưa merge)
+## 10. T4-C02 #39 — GET User devices (đã merge)
 
-Owner **C — Nanromii**, reviewer **A — tuan-hoang-le**. Nhánh `feat/t4-c02-user-device-search` từ main `e059219`; [PR/CI của branch](https://github.com/Nanromii/team_16_no_1/pulls?q=is%3Apr+head%3Afeat%2Ft4-c02-user-device-search) theo ủy quyền push/tạo PR ngày 20/12/2026. Chưa review/merge/Closed; CI phải xác minh theo HEAD thực tế. [Checkpoint và lệnh chạy lại](<checkpoints/t4-c02-user-device-search.md>). Không nhận borrow/return/options, Admin devices hoặc C01 đã có từ phần này.
+Owner **C — Nanromii**, reviewer **A — tuan-hoang-le**. [PR44](https://github.com/Nanromii/team_16_no_1/pull/44) merged `92efc8f`, #39 Closed; test/review COMMENTED/CI/smoke mới và xác nhận chủ repo tại [checkpoint C02](<checkpoints/t4-c02-user-device-search.md>). C02 không triển khai writer/options; C03 mục11 bổ sung trên branch, không thay public projection No16.
 
 `GET /app/controller/user_devices.php` dùng `require_user($pdo)` đọc lại `users.status=1` **trước validate query**; guest/Admin/khóa/chưa kích hoạt/xóa trả **403** cho list và detail. GET không cần CSRF, không ghi dữ liệu nghiệp vụ; OPTIONS 204 theo starter. Method ngoài GET trả **405**, `Allow: GET` (không thêm hành động ghi).
 
@@ -294,3 +294,21 @@ ID/count/max_hours/sort_order là number, is_mine boolean; image null nếu khô
 - Chính mình đang mượn: `is_mine=true,current_transaction_id=<id lượt mở>`.
 - Không trả user_id/tên/email người mượn, ghi chú/lịch sử, account/token/hash/audit/generated columns. Model projection riêng, không SELECT * rồi xuất row, không join toàn bộ lịch sử/ảnh làm nhân bản kết quả. Count/items dùng cùng điều kiện.
 - Không migration, không đổi schema/seed/helper pagination mẫu. C03 phải đọc lại quyền và trạng thái server, snapshot No16 không cấp quyền mượn/trả.
+
+## 11. T4-C03 #40 — Mượn và trả
+
+**In Progress / branch chưa merge**, C — Nanromii, reviewer A — tuan-hoang-le. Giữ chính xác endpoint/input/public shape tại mục6C; không đổi schema/seed/contract response. Controller [borrow_options](<../final-api/app/controller/borrow_options.php>), [borrow](<../final-api/app/controller/borrow.php>), [return](<../final-api/app/controller/return.php>), [validation](<../final-api/app/controller/loan_common.php>), [LoanModel](<../final-api/app/model/loan.php>).
+
+- Quyền User status1 trước validate/query, POST có CSRF phía server. Query options chỉ device_id; return GET chỉ transaction_id; POST không query. Multipart fields allowlist: borrow device_id/classroom_id/start_transaction_plan/end_transaction_plan/borrow_note, return transaction_id/return_note; một file image. Dư user_id/returned_date/audit/field khác →422, không tin client.
+- ID decimal dương không leading zero, tối đa INT UNSIGNED. Ngày đúng `YYYY-MM-DD HH:mm:ss`, UTC+7, năm1000–9999, parse/roundtrip nghiêm (không rollover); end>start, duration giây≤max_hours×3600 dưới khóa. Không có luật start≥now. Note UTF8 trim hai phía ≤1000 code points; optional thành chuỗi rỗng. Một ảnh borrow preset jpg/jpeg/png≤5MiB, MIME/cấu trúc thật; GIF/array/missing bị422.
+- Options chỉ device public+loại/max_hours, user{id,name}, classrooms.items{id,name,building}; không mở classrooms Admin. Hỏng/mất404, đã mượn409; đây không phải reservation. Return GET chỉ lượt mở chính mình404 cho missing/other/returned như nhau. Borrow201, return200 theo shape mục6C, không user/audit/generated/path.
+
+### Giao thức khóa dùng chung C01/B/C03
+
+1. Borrow đọc device_type_id **hint ngoài transaction**, begin → khóa parent type FOR UPDATE → khóa device FOR UPDATE → **đọc lại** device_type_id/available_flag; mismatch hint → rollback409, không lấy thêm type lock sau device. Type bị xóa/đổi, missing hoặc borrowed không thể bỏ qua do snapshot No16/options.
+2. Sau type/device: current read lượt mở FOR UPDATE, kiểm duration từ max_hours hàng type đã khóa, phòng LOCK IN SHARE MODE, User status LOCK IN SHARE MODE, INSERT transaction → save file → INSERT ảnh type1 → public result → commit. Type C01 update/DELETE và B transfer khóa type(s) tăng dần trước device; C01 không sửa lịch sử.
+3. Return lookup own-open hint → begin → device FOR UPDATE → User shared/status recheck → UPDATE WHERE id AND user_id AND returned_date IS NULL → save file/ảnh type2 → commit. Không khóa type hoặc tái kiểm duration lịch sử. Đồng thời chỉ1 UPDATE thành công; loser404 để không lộ ownership.
+4. B sửa/xóa phải giữ parent(s) → device, kiểm lại free/lịch sử bằng current read dưới khóa; B transfer source khác sau chờ → rollback409/read again, không sửa device đang mượn, DELETE có history409/FK. B chưa có endpoint trên main: fixture chỉ xác minh protocol, ALL01 chạy endpoint thật.
+5. Throwable rollback cả record/image, dọn **chỉ basename vừa lưu**; save lỗi sau INSERT/UPDATE cũng rollback.1205/1213 hoặc FK race1452 →409 sau rollback, open-device UNIQUE1062 đã biết →409; không biến cạnh tranh dự kiến thành SQL500, không tự retry backend/client. Lỗi hạ tầng bất ngờ500 envelope an toàn. Lỗi filesystem cleanup không thể được bảo đảm nếu OS từ chối unlink: log an toàn/cần vận hành kiểm tra, không che thành success. COMMIT mất acknowledgement mà chưa xác nhận rollback phải giữ ảnh để tránh xóa file row có thể đã commit; log đối soát, client đọc lại, không tự retry.
+
+[Ma trận/lệnh chạy/môi trường/cleanup/bằng chứng và giới hạn](<checkpoints/t4-c03-borrow-return.md>). Không NC popup/nhiều ảnh, dashboard/email/cron/CSV/profile hoặc triển khai hộ Admin/history.
