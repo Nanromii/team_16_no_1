@@ -8,7 +8,7 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
-import { resolveGuardedHash, parseDeviceTypeEditHash } from './utils/navigation.js'
+import { resolveGuardedHash, parseDeviceTypeEditHash, parseDeviceEditHash } from './utils/navigation.js'
 import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
@@ -16,6 +16,9 @@ import ClassroomListView from './views/ClassroomListView.vue'
 import ClassroomCreateView from './views/ClassroomCreateView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
+import DeviceListView from './views/DeviceListView.vue'
+import DeviceCreateView from './views/DeviceCreateView.vue'
+import DeviceEditView from './views/DeviceEditView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
 import UserHomeView from './views/UserHomeView.vue'
@@ -25,6 +28,7 @@ const hash = ref(window.location.hash)
 const notice = ref('')
 const listNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
+const editDeviceId = computed(() => parseDeviceEditHash(hash.value))
 const accountKey = computed(() => `${authSession.role}:${authSession.account?.id}:${authSession.account?.logged_in_at}`)
 // Keep the 404 notice on arrival at No5, but never across routes or identities.
 watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
@@ -33,6 +37,10 @@ watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
 function editNotFound() {
   listNotice.value = 'Không tìm thấy loại thiết bị hoặc bản ghi đã bị xóa.'
   navigateTo('#/device-types')
+}
+function deviceEditNotFound(reason) {
+  listNotice.value = reason || 'Không tìm thấy thiết bị hoặc bản ghi đã bị xóa.'
+  navigateTo('#/devices')
 }
 const actionError = ref('')
 const loggingOut = ref(false)
@@ -208,6 +216,9 @@ onUnmounted(() => {
       <DeviceTypeListView v-else-if="hash === '#/device-types'" :notice="listNotice" />
       <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" :key="accountKey" />
       <DeviceTypeEditView v-else-if="editTypeId !== null" :id="editTypeId" :key="accountKey" @not-found="editNotFound" />
+      <DeviceListView v-else-if="hash === '#/devices'" />
+      <DeviceCreateView v-else-if="hash === '#/devices/create'" :key="accountKey" />
+      <DeviceEditView v-else-if="editDeviceId !== null && editDeviceId.matched" :id="editDeviceId.id" :key="accountKey" @not-found="deviceEditNotFound" />
       <AdminHomeView
         v-else
         :account="authSession.account"

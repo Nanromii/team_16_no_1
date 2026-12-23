@@ -6,6 +6,8 @@ const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/classrooms/create',
     '#/device-types',
     '#/device-types/create',
+    '#/devices',
+    '#/devices/create',
 ])
 const ADMIN_RESERVED_ROUTES = new Set()
 const ADMIN_ALLOWED_ROUTES = new Set([
@@ -127,6 +129,7 @@ export function getHeaderNavLinks(role) {
             { label: 'Trang chủ', hash: '#/admin' },
             { label: 'Phòng học', hash: '#/classrooms' },
             { label: 'Loại thiết bị', hash: '#/device-types' },
+            { label: 'Thiết bị', hash: '#/devices' },
         ]
     }
 
@@ -188,15 +191,15 @@ export function getAdminMenuGroups() {
             items: [
                 {
                     label: 'Tìm kiếm',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/devices',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4)',
                 },
                 {
                     label: 'Thêm mới',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/devices/create',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4)',
                 },
             ],
         },
@@ -268,8 +271,52 @@ export function parseDeviceTypeEditHash(hash) {
     return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
+export function parseDeviceEditHash(hash) {
+    if (typeof hash !== 'string') {
+        return { matched: false, id: null, invalidReason: '' }
+    }
+
+    const questionIndex = hash.indexOf('?')
+    const path = questionIndex === -1 ? hash : hash.slice(0, questionIndex)
+
+    if (path !== '#/devices/edit') {
+        return { matched: false, id: null, invalidReason: '' }
+    }
+
+    if (questionIndex === -1) {
+        return { matched: true, id: null, invalidReason: 'Thiếu ID thiết bị cần sửa.' }
+    }
+
+    const params = new URLSearchParams(hash.slice(questionIndex + 1))
+    const keys = [...params.keys()]
+
+    if (keys.length !== 1 || keys[0] !== 'id' || params.getAll('id').length !== 1) {
+        return { matched: true, id: null, invalidReason: 'ID thiết bị trên URL không hợp lệ.' }
+    }
+
+    const rawId = params.get('id') ?? ''
+
+    if (!/^[1-9][0-9]*$/.test(rawId)) {
+        return { matched: true, id: null, invalidReason: 'ID thiết bị không hợp lệ.' }
+    }
+
+    const parsedId = Number(rawId)
+
+    if (!Number.isSafeInteger(parsedId) || parsedId < 1) {
+        return { matched: true, id: null, invalidReason: 'ID thiết bị không hợp lệ.' }
+    }
+
+    return { matched: true, id: parsedId, invalidReason: '' }
+}
+
 export function isAdminRoute(hash) {
-    return ADMIN_ALLOWED_ROUTES.has(hash) || parseDeviceTypeEditHash(hash) !== null
+    const deviceEdit = parseDeviceEditHash(hash)
+    return (
+        ADMIN_ALLOWED_ROUTES.has(hash) ||
+        parseClassroomEditRoute(hash).matched ||
+        parseDeviceTypeEditHash(hash) !== null ||
+        deviceEdit.matched
+    )
 }
 
 /*
