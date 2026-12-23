@@ -32,8 +32,14 @@ watch(() => draft.image, (file) => {
   if (file) preview.value = URL.createObjectURL(file)
   else if (imageInput.value) imageInput.value.value = ''
 })
+watch(borrowImageUrl, () => { brokenBorrowImage.value = false })
 watch(identity, state.invalidate, { flush: 'sync' })
-function selectImage(event) { draft.image = event.target.files?.[0] || null; errors.value = { ...errors.value, image: '' } }
+function clearFieldError(field) {
+  const remaining = { ...errors.value }
+  delete remaining[field]
+  errors.value = remaining
+}
+function selectImage(event) { draft.image = event.target.files?.[0] || null; clearFieldError('image') }
 async function submit() {
   await state.submit()
   await nextTick()
@@ -77,23 +83,23 @@ onUnmounted(() => { state.dispose(); releasePreview() })
           <fieldset :disabled="busy || needsRead"><legend>{{ borrowing ? 'Thông tin mượn' : 'Thông tin khi trả' }}</legend>
             <template v-if="borrowing">
               <label for="loan-classroom">Phòng học <span aria-hidden="true">*</span></label>
-              <select id="loan-classroom" v-model="draft.classroom_id" required :aria-invalid="!!errors.classroom_id" aria-describedby="loan-room-error">
+              <select id="loan-classroom" v-model="draft.classroom_id" required :aria-invalid="!!errors.classroom_id" :aria-describedby="errors.classroom_id ? 'loan-room-error' : undefined" @change="clearFieldError('classroom_id')">
                 <option value="">Chọn phòng học</option><option v-for="room in detail.classrooms.items" :key="room.id" :value="String(room.id)">{{ room.name }} ({{ room.building }})</option>
               </select>
               <p v-if="!detail.classrooms.items.length">Chưa có phòng học. Không thể mượn lúc này.</p>
               <p v-if="errors.classroom_id" id="loan-room-error" class="field-error">{{ errors.classroom_id }}</p>
               <div class="date-grid"><div v-for="(label, field) in { start_transaction_plan: 'Thời gian bắt đầu', end_transaction_plan: 'Thời gian kết thúc' }" :key="field">
                 <label :for="`loan-${field}`">{{ label }} (UTC+7) *</label>
-                <input :id="`loan-${field}`" v-model="draft[field]" type="datetime-local" step="1" required :aria-invalid="!!errors[field]" :aria-describedby="`error-${field}`">
+                <input :id="`loan-${field}`" v-model="draft[field]" type="datetime-local" step="1" required :aria-invalid="!!errors[field]" :aria-describedby="errors[field] ? `error-${field}` : undefined" @input="clearFieldError(field)">
                 <p v-if="errors[field]" :id="`error-${field}`" class="field-error">{{ errors[field] }}</p>
               </div></div>
             </template>
             <label for="loan-note">{{ borrowing ? 'Ghi chú lúc mượn' : 'Ghi chú lúc trả' }}</label>
-            <textarea id="loan-note" v-model="draft.note" rows="4" :aria-invalid="!!errors[noteField]" aria-describedby="loan-note-error loan-note-count"></textarea>
+            <textarea id="loan-note" v-model="draft.note" rows="4" :aria-invalid="!!errors[noteField]" :aria-describedby="errors[noteField] ? 'loan-note-count loan-note-error' : 'loan-note-count'" @input="clearFieldError(noteField)"></textarea>
             <small id="loan-note-count" :class="{ 'field-error': [...draft.note.trim()].length > 1000 }">{{ [...draft.note.trim()].length }}/1000 ký tự</small>
             <p v-if="errors[noteField]" id="loan-note-error" class="field-error">{{ errors[noteField] }}</p>
             <label for="loan-image">Ảnh {{ borrowing ? 'lúc mượn' : 'khi trả' }} *</label>
-            <input id="loan-image" ref="imageInput" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" required :aria-invalid="!!errors.image" aria-describedby="loan-image-rule loan-image-error" @change="selectImage">
+            <input id="loan-image" ref="imageInput" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" required :aria-invalid="!!errors.image" :aria-describedby="errors.image ? 'loan-image-rule loan-image-error' : 'loan-image-rule'" @change="selectImage">
             <small id="loan-image-rule">Một ảnh jpg/jpeg/png, tối đa 5 MiB. Có thể chụp hoặc chọn ảnh trên điện thoại.</small>
             <p v-if="errors.image" id="loan-image-error" class="field-error">{{ errors.image }}</p>
             <img v-if="preview && !brokenPreview" class="preview" :src="preview" alt="Xem trước ảnh vừa chọn" @error="brokenPreview = true">
