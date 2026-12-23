@@ -167,6 +167,10 @@ async function submitLogin() {
                 <a href="#/forgot-password" class="auth-link" @click.prevent="emit('navigate', '#/forgot-password')">
                     Quên mật khẩu?
                 </a>
+                <span class="auth-separator" aria-hidden="true">·</span>
+                <a href="#/register" class="auth-link" @click.prevent="emit('navigate', '#/register')">
+                    Đăng ký tài khoản
+                </a>
             </p>
         </section>
     </main>
@@ -289,7 +293,16 @@ async function submitLogin() {
 
 .auth-footer {
     margin: 16px 0 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
     text-align: center;
+}
+
+.auth-separator {
+    color: #94a3b8;
 }
 
 .auth-link {
