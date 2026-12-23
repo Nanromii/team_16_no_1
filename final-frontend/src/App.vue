@@ -8,12 +8,17 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
-import { resolveGuardedHash, parseDeviceTypeEditHash } from './utils/navigation.js'
+import {
+  parseClassroomEditRoute,
+  parseDeviceTypeEditHash,
+  resolveGuardedHash,
+} from './utils/navigation.js'
 import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
 import ClassroomCreateView from './views/ClassroomCreateView.vue'
+import ClassroomEditView from './views/ClassroomEditView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
@@ -42,46 +47,37 @@ const checkingRoute = ref(true)
 let refreshId = 0
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
+const classroomEditRoute = computed(() => parseClassroomEditRoute(hash.value))
 
-/*
- * Navigate via URL hash without triggering duplicate hash assignments.
- */
+/* Navigate via URL hash without triggering duplicate hash assignments. */
 function navigateTo(targetHash) {
   if (window.location.hash !== targetHash) {
     window.location.hash = targetHash
   }
-
   hash.value = targetHash
 }
 
-/*
- * Enforce role-based routing using only the server-verified authentication state.
- */
+/* Enforce role-based routing using only the server-verified authentication state. */
 function enforceRouteGuard() {
   const decision = resolveGuardedHash({
     authenticated: authSession.authenticated,
     role: authSession.role,
     currentHash: window.location.hash,
   })
-
   if (decision.targetHash !== window.location.hash || hash.value !== decision.targetHash) {
     navigateTo(decision.targetHash)
   }
 }
 
-/*
- * Synchronize the session with the server and detect revoked or expired sessions.
- */
+/* Synchronize the session with the server and detect revoked or expired sessions. */
 async function refreshAndGuard(showRevokedNotice = false) {
   const id = ++refreshId
   const wasAuthenticated = authSession.authenticated
   checkingRoute.value = true
   actionError.value = ''
-
   try {
     const session = await syncSession()
     if (id !== refreshId) return
-
     if (showRevokedNotice && wasAuthenticated && !session.authenticated) {
       notice.value = 'Phiên đăng nhập đã hết hiệu lực hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.'
     }
@@ -95,13 +91,10 @@ async function refreshAndGuard(showRevokedNotice = false) {
   }
 }
 
-/*
- * Handle hash changes and re-verify server session state for authenticated navigation.
- */
+/* Handle hash changes and re-verify server session state for authenticated navigation. */
 async function handleHashChange() {
   // Never mount a newly requested feature using an unverified/stale role.
   enforceRouteGuard()
-
   if (authSession.authenticated) {
     await refreshAndGuard(true)
   } else {
@@ -109,9 +102,7 @@ async function handleHashChange() {
   }
 }
 
-/*
- * Navigate to an in-app route initiated by the header or home menu.
- */
+/* Navigate to an in-app route initiated by the header or home menu. */
 function handleNavigate(targetHash) {
   notice.value = ''
   actionError.value = ''
@@ -119,9 +110,7 @@ function handleNavigate(targetHash) {
   navigateTo(targetHash)
 }
 
-/*
- * Redirect to the role-appropriate home route after a successful login.
- */
+/* Redirect to the role-appropriate home route after a successful login. */
 function handleLoggedIn(session) {
   ++refreshId
   checkingRoute.value = false
@@ -130,18 +119,14 @@ function handleLoggedIn(session) {
   navigateTo(resolveHomeHash(session.role))
 }
 
-/*
- * Log out through POST /app/controller/logout.php, refresh the guest CSRF token, and return to login.
- */
+/* Log out through POST /app/controller/logout.php, refresh the guest CSRF token, and return to login. */
 async function handleLogout() {
   if (loggingOut.value) return
-
   ++refreshId
   checkingRoute.value = false
   loggingOut.value = true
   actionError.value = ''
   notice.value = ''
-
   try {
     await logoutCurrentSession()
     notice.value = 'Bạn đã đăng xuất thành công.'
@@ -216,9 +201,20 @@ onUnmounted(() => {
     <template v-else-if="isAdmin">
       <ClassroomListView v-if="hash === '#/classrooms'" />
       <ClassroomCreateView v-else-if="hash === '#/classrooms/create'" />
+      <ClassroomEditView
+        v-else-if="classroomEditRoute.matched"
+        :key="`${accountKey}:${classroomEditRoute.id}`"
+        :classroom-id="classroomEditRoute.id"
+        :invalid-route-message="classroomEditRoute.invalidReason"
+      />
       <DeviceTypeListView v-else-if="hash === '#/device-types'" :notice="listNotice" />
       <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" :key="accountKey" />
-      <DeviceTypeEditView v-else-if="editTypeId !== null" :id="editTypeId" :key="accountKey" @not-found="editNotFound" />
+      <DeviceTypeEditView
+        v-else-if="editTypeId !== null"
+        :id="editTypeId"
+        :key="accountKey"
+        @not-found="editNotFound"
+      />
       <UserListView v-else-if="hash === '#/users'" :key="accountKey" />
       <AdminHomeView
         v-else

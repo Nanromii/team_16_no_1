@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildClassroomEditHash,
   buildUserAvatarUrl,
   formatLoginTimestamp,
   getAccountDisplayName,
@@ -8,6 +9,7 @@ import {
   getAdminMenuGroups,
   getUserMenuGroups,
   isAdminRoute,
+  parseClassroomEditRoute,
   parseDeviceTypeEditHash,
   resolveGuardedHash,
 } from '../src/utils/navigation.js'
@@ -94,6 +96,51 @@ test('No16 is an exact User route; profile and unknown prefixes remain guarded',
   }
   for (const currentHash of ['#/user/devices/borrow', '#/user/devices?user_id=2', '#/user/devices-evil']) {
     assert.equal(resolveGuardedHash({ authenticated: true, role: 'user', currentHash }).targetHash, '#/user')
+  }
+})
+
+test('No4 classroom edit route parses positive ID and guards roles cleanly', () => {
+  assert.equal(buildClassroomEditHash(12), '#/classrooms/edit?id=12')
+  assert.deepEqual(parseClassroomEditRoute('#/classrooms/edit?id=12'), {
+    matched: true,
+    id: 12,
+    invalidReason: '',
+  })
+  for (const invalidHash of [
+    '#/classrooms/edit',
+    '#/classrooms/edit?id=',
+    '#/classrooms/edit?id=0',
+    '#/classrooms/edit?id=-3',
+    '#/classrooms/edit?id=01',
+    '#/classrooms/edit?id=abc',
+    '#/classrooms/edit?id=1&extra=2',
+    '#/classrooms/edit?id=1&id=2',
+  ]) {
+    const parsed = parseClassroomEditRoute(invalidHash)
+    assert.equal(parsed.matched, true, invalidHash)
+    assert.equal(parsed.id, null, invalidHash)
+    assert.ok(parsed.invalidReason !== '', invalidHash)
+    assert.equal(
+      resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: invalidHash }).targetHash,
+      invalidHash,
+    )
+    assert.deepEqual(
+      resolveGuardedHash({ authenticated: true, role: 'user', currentHash: invalidHash }),
+      { targetHash: '#/user', deniedAdmin: true },
+    )
+    assert.deepEqual(
+      resolveGuardedHash({ authenticated: false, role: null, currentHash: invalidHash }),
+      { targetHash: '#/login', deniedAdmin: false },
+    )
+  }
+
+  for (const nonMatching of ['#/classrooms/edit-evil', '#/classrooms/edit/12']) {
+    assert.equal(parseClassroomEditRoute(nonMatching).matched, false)
+    assert.equal(isAdminRoute(nonMatching), false)
+    assert.equal(
+      resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: nonMatching }).targetHash,
+      '#/admin',
+    )
   }
 })
 

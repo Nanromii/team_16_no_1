@@ -45,6 +45,75 @@ class ClassroomModel
         }
     }
 
+    public function update(int $id, array $data): ?array
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $lock = $this->db->prepare(
+                'SELECT id, avatar FROM classrooms WHERE id = :id LIMIT 1 FOR UPDATE'
+            );
+            $lock->bindValue(':id', $id, PDO::PARAM_INT);
+            $lock->execute();
+            $existing = $lock->fetch();
+
+            if ($existing === false) {
+                $this->db->rollBack();
+                return null;
+            }
+
+            $previousAvatar = (string) $existing['avatar'];
+            $hasNewAvatar = array_key_exists('avatar', $data) && $data['avatar'] !== null;
+
+            if ($hasNewAvatar) {
+                $statement = $this->db->prepare(
+                    'UPDATE classrooms '
+                    . 'SET name = :name, building = :building, description = :description, avatar = :avatar '
+                    . 'WHERE id = :id'
+                );
+                $statement->execute([
+                    'name' => $data['name'],
+                    'building' => $data['building'],
+                    'description' => $data['description'],
+                    'avatar' => (string) $data['avatar'],
+                    'id' => $id,
+                ]);
+            } else {
+                $statement = $this->db->prepare(
+                    'UPDATE classrooms '
+                    . 'SET name = :name, building = :building, description = :description '
+                    . 'WHERE id = :id'
+                );
+                $statement->execute([
+                    'name' => $data['name'],
+                    'building' => $data['building'],
+                    'description' => $data['description'],
+                    'id' => $id,
+                ]);
+            }
+
+            $classroom = $this->find($id);
+            if ($classroom === null) {
+                throw new RuntimeException('Không thể đọc phòng học vừa cập nhật.');
+            }
+
+            $this->db->commit();
+            return [
+                'classroom' => $classroom,
+                'previous_avatar' => $previousAvatar,
+            ];
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                try {
+                    $this->db->rollBack();
+                } catch (Throwable $rollbackException) {
+                    error_log('Classroom update rollback failed: ' . $rollbackException);
+                }
+            }
+            throw $exception;
+        }
+    }
+
     public function search(string $building, string $keyword, array $pagination): array
     {
         $conditions = [];
