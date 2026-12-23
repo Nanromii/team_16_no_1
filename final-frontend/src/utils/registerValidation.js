@@ -4,9 +4,29 @@ export const REGISTER_ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/
 
 /*
  * Normalize Unicode text fields (email, name, introduction) without touching passwords.
+ * Normalizes CRLF/CR line endings to LF so character counts match backend FormData handling.
  */
 export function normalizeUnicodeText(value) {
-  return typeof value === 'string' ? value.normalize('NFC').trim() : ''
+  return typeof value === 'string'
+    ? value.replace(/\r\n?/g, '\n').normalize('NFC').trim()
+    : ''
+}
+
+/*
+ * Check email format parity with PHP FILTER_VALIDATE_EMAIL (no consecutive/edge dots or invalid domain labels).
+ */
+function isValidEmailFormat(email) {
+  if (/[\r\n\0\s]/.test(email)) return false
+  const parts = email.split('@')
+  if (parts.length !== 2) return false
+  const [local, domain] = parts
+  if (!local || !domain || local.length > 64 || domain.length > 253) return false
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false
+  if (domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return false
+  const labels = domain.split('.')
+  if (labels.length < 2) return false
+  return labels.every((label) => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(label))
+    && /[a-zA-Z]{2,}$/.test(labels[labels.length - 1])
 }
 
 /*
@@ -40,7 +60,7 @@ export function validateRegistrationDraft(draft, avatarFile = null) {
     errors.email = 'Hãy nhập email.'
   } else if (unicodeLength(email) > 100) {
     errors.email = 'Không nhập quá 100 ký tự.'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  } else if (!isValidEmailFormat(email)) {
     errors.email = 'Email không đúng định dạng.'
   }
 
@@ -50,7 +70,7 @@ export function validateRegistrationDraft(draft, avatarFile = null) {
     const pwLen = unicodeLength(password)
     if (pwLen < 8 || pwLen > 32) {
       errors.password = 'Mật khẩu từ 8 đến 32 ký tự.'
-    } else if (!/\p{L}/u.test(password) || !/[0-9]/.test(password)) {
+    } else if (/[\r\n\0]/.test(password) || !/\p{L}/u.test(password) || !/[0-9]/.test(password)) {
       errors.password = 'Mật khẩu phải có cả chữ và số.'
     }
   }
@@ -65,6 +85,8 @@ export function validateRegistrationDraft(draft, avatarFile = null) {
     errors.name = 'Hãy nhập tên hiển thị.'
   } else if (unicodeLength(name) > 50) {
     errors.name = 'Không nhập quá 50 ký tự.'
+  } else if (/[\r\n\0]/.test(name)) {
+    errors.name = 'Tên hiển thị chứa ký tự không hợp lệ.'
   }
 
   if (unicodeLength(introduction) > 1000) {

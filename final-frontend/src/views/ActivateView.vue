@@ -1,7 +1,8 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
-import api, { ApiError } from '../services/api.js'
-import { formatApiErrorMessage, resolveHomeHash } from '../services/authSession.js'
+import { onBeforeUnmount, watch } from 'vue'
+import api from '../services/api.js'
+import { resolveHomeHash } from '../services/authSession.js'
+import { createActivateState } from '../composables/activateState.js'
 
 const props = defineProps({
   token: {
@@ -23,59 +24,20 @@ const props = defineProps({
 })
 const emit = defineEmits(['navigate'])
 
-const state = ref('loading')
-const message = ref('')
-let activationSeq = 0
+const { state, message, runActivation, dispose } = createActivateState({ api })
 
-/*
- * Call GET /app/controller/activate.php?token=... once for the current token without retrying automatically.
- */
-async function runActivation() {
-  const seq = ++activationSeq
-  const rawToken = props.token.trim()
-
-  if (props.hasExtraParams || rawToken === '') {
-    state.value = 'invalid'
-    message.value = 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.'
-    return
-  }
-
-  state.value = 'loading'
-  message.value = ''
-
-  try {
-    const response = await api.get('activate.php', { token: rawToken })
-    if (seq !== activationSeq) return
-    state.value = 'success'
-    message.value = response?.message || 'Kích hoạt tài khoản thành công. Bạn có thể đăng nhập.'
-  } catch (error) {
-    if (seq !== activationSeq) return
-
-    if (error instanceof ApiError && error.kind === 'http') {
-      if (error.status === 410) {
-        state.value = 'expired'
-        message.value = error.message || 'Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại.'
-        return
-      }
-      if (error.status === 400 || error.status === 422) {
-        state.value = 'invalid'
-        message.value = error.message || 'Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng.'
-        return
-      }
-    }
-
-    state.value = 'error'
-    message.value = formatApiErrorMessage(error)
-  }
+function triggerActivation() {
+  runActivation({
+    token: props.token,
+    hasExtraParams: props.hasExtraParams,
+  })
 }
 
 watch(() => [props.token, props.hasExtraParams], () => {
-  runActivation()
+  triggerActivation()
 }, { immediate: true })
 
-onBeforeUnmount(() => {
-  ++activationSeq
-})
+onBeforeUnmount(dispose)
 
 function goToLoginOrHome() {
   if (props.authenticated && props.role) {
@@ -132,7 +94,7 @@ function goToLoginOrHome() {
       <template v-else>
         <p class="banner banner-error" role="alert">{{ message }}</p>
         <div class="activate-actions">
-          <button type="button" class="ui-button primary" @click="runActivation">
+          <button type="button" class="ui-button primary" @click="triggerActivation">
             Thử lại
           </button>
           <button type="button" class="ui-button" @click="goToLoginOrHome">

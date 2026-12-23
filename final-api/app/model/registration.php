@@ -48,11 +48,14 @@ class RegistrationModel
     /*
      * Atomically create a pending user account (status = 0), safely replacing an expired (> 24h)
      * unactivated account if present, and commit only after the activation email succeeds.
+     * If DB commit fails after the activation email was sent, rolls back cleanly, logs a secret-free alert,
+     * and throws HTTP 500 so the caller deletes any newly uploaded avatar and notifies the user to re-register.
      */
     public function createAccountWithMailer(
         array $data,
         callable $sendActivationMail,
-        ?callable $tokenGenerator = null
+        ?callable $tokenGenerator = null,
+        ?callable $commitTransaction = null
     ): array {
         $this->db->beginTransaction();
 
@@ -122,7 +125,7 @@ class RegistrationModel
                 throw new ApiException(502, 'Không gửi được email kích hoạt, vui lòng thử lại sau.');
             }
 
-            $this->db->commit();
+            $this->commitAfterMailDelivery($commitTransaction);
 
             return [
                 'id' => $newUserId,
@@ -148,6 +151,30 @@ class RegistrationModel
         } catch (Throwable $exception) {
             $this->rollbackSafely();
             throw $exception;
+        }
+    }
+
+    /*
+     * Commit the registration transaction after activation email delivery succeeded,
+     * surfacing any commit failure cleanly without exposing secrets or leaving uncommitted state.
+     */
+    private function commitAfterMailDelivery(?callable $commitTransaction): void
+    {
+        try {
+            $committed = $commitTransaction !== null
+                ? (bool) $commitTransaction()
+                : $this->db->commit();
+
+            if (!$committed) {
+                throw new RuntimeException('Database commit returned false.');
+            }
+        } catch (Throwable $commitException) {
+            $this->rollbackSafely();
+            error_log('[no1-register] post_mail_commit_failed reason=' . $commitException->getMessage());
+            throw new ApiException(
+                500,
+                'Email kích hoạt đã được gửi nhưng không thể lưu tài khoản vào cơ sở dữ liệu. Liên kết trong email đó sẽ không dùng được; vui lòng đăng ký lại.'
+            );
         }
     }
 

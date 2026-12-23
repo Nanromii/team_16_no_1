@@ -1,10 +1,10 @@
 # Checkpoint T4-A03 — Đăng ký và kích hoạt tài khoản (#34)
 
 - **Issue:** [T4-A03 — #34](https://github.com/Nanromii/team_16_no_1/issues/34)
-- **Branch:** `feat/t4-a03-register-activate` *(tách sạch từ `main` `d4d8638`, không mang code chưa merge của T4-A02)*
+- **Branch:** `feat/t4-a03-register-activate` *(đã đồng bộ mới nhất với `main` `fdcdb67` sau khi T4-A02 `#49` và T4-B02 `#50` merge)*
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện tại:** `In Progress` *(đã hoàn tất kiểm thử CLI, unit test frontend, build Vite và demo trình duyệt thật Vue → PHP → DB kèm gửi email kích hoạt thật qua Gmail; chờ mở PR `Closes #34`, CI xanh, review của B và merge vào `main`)*
+- **Trạng thái hiện tại:** `In Progress` *(đã đồng bộ `main` `fdcdb67`, xử lý đầy đủ toàn bộ góp ý review PR `#53` từ B và chạy lại kiểm thử đạt `37/37` lint, `87/87` backend/concurrency/HTTP+CGI, `266/266` hồi quy, `93/93` unit test frontend, `vite build 75 modules`; chờ push cập nhật PR `#53`, CI xanh trên HEAD cuối, B xác nhận lại, merge vào `main` và smoke trên `main`)*
 
 ## 1. Phạm vi triển khai
 
@@ -13,9 +13,9 @@
   - [final-api/app/controller/register.php](<../../final-api/app/controller/register.php>): `POST` multipart `step=validate|create` (Public + CSRF + kiểm tra `413`/`415`/`422`), không trim mật khẩu, avatar tùy chọn qua B01 `upload.php`, gửi email kích hoạt thật qua T4-A01 `mail_send_activation_email()`, dọn tệp avatar mới nếu lỗi và dọn avatar cũ sau commit (bảo vệ ảnh seed/dùng chung).
   - [final-api/app/controller/activate.php](<../../final-api/app/controller/activate.php>): `GET ?token=...` (ngoại lệ GET đổi trạng thái theo `api-contract.md`), trả `200 { "activated": true }`, `400` khi thiếu/sai/đã dùng, `410` khi hết hạn 24h.
 - **Frontend Vue 3.5.47 (đồng bộ `ui.css` & `device-type-form.css`, không thêm dependency):**
-  - [final-frontend/src/views/RegisterView.vue](<../../final-frontend/src/views/RegisterView.vue>): biểu mẫu 3 bước `Nhập thông tin → Xác nhận thông tin → Hoàn tất`, che mật khẩu ở xác nhận, nút `Sửa lại` giữ nguyên input và `File` avatar, xóa mật khẩu khỏi bộ nhớ khi xong.
-  - [final-frontend/src/views/ActivateView.vue](<../../final-frontend/src/views/ActivateView.vue>): đọc token từ `#/activate?token=...`, gọi `GET activate.php`, hiển thị trạng thái thành công / hết hạn (`Đăng ký lại`) / không hợp lệ (`Đăng nhập` / `Đăng ký`).
-  - [final-frontend/src/utils/registerValidation.js](<../../final-frontend/src/utils/registerValidation.js>), cập nhật [navigation.js](<../../final-frontend/src/utils/navigation.js>) (User đã đăng nhập vào `#/register` chuyển về `#/user/profile`), [App.vue](<../../final-frontend/src/App.vue>) và [LoginView.vue](<../../final-frontend/src/views/LoginView.vue>).
+  - [final-frontend/src/views/RegisterView.vue](<../../final-frontend/src/views/RegisterView.vue>) & [registerState.js](<../../final-frontend/src/composables/registerState.js>): biểu mẫu 3 bước `Nhập thông tin → Xác nhận thông tin → Hoàn tất`, che mật khẩu ở xác nhận, nút `Sửa lại` giữ nguyên input và `File` avatar, chống submit lặp, không tự retry request ghi, xóa mật khẩu khỏi bộ nhớ khi xong/rời trang.
+  - [final-frontend/src/views/ActivateView.vue](<../../final-frontend/src/views/ActivateView.vue>) & [activateState.js](<../../final-frontend/src/composables/activateState.js>): đọc token từ `#/activate?token=...`, gọi `GET activate.php`, hủy phản hồi cũ khi đổi token hoặc rời trang, hiển thị trạng thái thành công / hết hạn (`Đăng ký lại`) / không hợp lệ (`Đăng nhập` / `Đăng ký`) / lỗi (`409` hoặc mạng).
+  - [final-frontend/src/utils/registerValidation.js](<../../final-frontend/src/utils/registerValidation.js>) (đồng nhất quy tắc email, khoảng trắng Unicode, chuẩn hóa `\r\n`→`\n` và ký tự điều khiển với backend), cập nhật [navigation.js](<../../final-frontend/src/utils/navigation.js>) (User đã đăng nhập vào `#/register` chuyển về `#/user/profile`), [App.vue](<../../final-frontend/src/App.vue>) và [LoginView.vue](<../../final-frontend/src/views/LoginView.vue>).
 - **Kiểm thử tự động:**
   - [tests/register_activate_check.php](<../../tests/register_activate_check.php>)
   - [final-frontend/tests/navigation.test.js](<../../final-frontend/tests/navigation.test.js>) & [final-frontend/tests/register-activate.test.js](<../../final-frontend/tests/register-activate.test.js>)
@@ -42,22 +42,36 @@ $env:NO1_TEST_USER = 'root'
 
 # 3. Unit test frontend và build với Node 26.14.0
 Set-Location final-frontend
-node --test tests/api.test.js tests/classroom-state.test.js tests/navigation.test.js tests/register-activate.test.js
+node --test tests/api.test.js tests/classroom-state.test.js tests/device-history-state.test.js tests/loan-state.test.js tests/navigation.test.js tests/user-management-state.test.js tests/register-activate.test.js
 npm run build
 ```
 
-## 3. Bảng kết quả kiểm chứng thực tế
+## 3. Ghi chú thiết kế & xử lý review PR #53 (23/12/2026)
+
+1. **Email kích hoạt gửi thành công nhưng DB `commit()` thất bại (`final-api/app/model/registration.php`, `register.php`):**
+   - Giữ đúng hợp đồng gửi email kích hoạt trước `commit()` để nhánh lỗi phổ biến nhất (SMTP/timeout) rollback sạch tài khoản và xóa tệp avatar mới (`502`, không thêm bảng outbox/queue ngoài schema).
+   - Bổ sung `commitAfterMailDelivery()`: nếu `commit()` thất bại sau khi email đã gửi thành công, hệ thống rollback an toàn (không giữ bản ghi hỏng, email vẫn đăng ký lại được), tự động xóa tệp avatar mới (không để file mồ côi), ghi log vận hành không lộ mật khẩu/token (`[no1-register] post_mail_commit_failed`) và trả HTTP `500` thông báo rõ liên kết vừa gửi sẽ không dùng được và hướng dẫn người dùng đăng ký lại.
+2. **Đồng nhất validation FE/BE & dữ liệu biên (`register.php`, `registerValidation.js`):**
+   - Chuẩn hóa xuống dòng `\r\n`/`\r` → `\n` ở cả frontend và backend cho trường `introduction` để giới hạn 1000 ký tự luôn khớp khi gửi `multipart/form-data`; bổ sung kiểm tra ký tự điều khiển `\r\n\0` cho `password`/`name` và kiểm tra dấu chấm liên tiếp/biên tên miền email trên frontend để khớp chặt `FILTER_VALIDATE_EMAIL`.
+3. **Tách composable kiểm thử cho luồng 3 bước & kích hoạt (`registerState.js`, `activateState.js`):**
+   - Tách logic state ra khỏi `RegisterView.vue` và `ActivateView.vue` theo đúng mẫu chung của repo, cho phép kiểm thử tự động trực tiếp submit lặp (double-click), quay lại `Sửa lại` giữ `File`, lỗi `422` quay về Bước 1, lỗi mạng không auto-retry, hủy phản hồi cũ khi đổi token hoặc rời trang.
+4. **Mở rộng bộ kiểm thử concurrency, rollback, boundary & HTTP thực tế (`tests/register_activate_check.php`):**
+   - Kiểm chứng 2 kết nối DB thật cho: (a) hai đăng ký đồng thời cùng email (`409`/`422`, 0 mail trùng, 1 bản ghi duy nhất), (b) đăng ký lại tài khoản quá hạn đồng thời kích hoạt token cũ, (c) hai kích hoạt đồng thời cùng token (`409` → `200` → `400`).
+   - Kiểm chứng rollback khi `INSERT` lỗi sau khi lưu avatar, lỗi mail khi thay thế bản ghi quá hạn (khôi phục bản ghi cũ + ảnh cũ), lỗi `commit()` sau gửi mail (`500` + xóa ảnh mới), bảo vệ ảnh seed/ảnh dùng chung và ngoại lệ cleanup ảnh cũ sau commit.
+   - Kiểm chứng đầy đủ biên dữ liệu (`status=0/1/2`, email 100/101, password 7/8/32/33 + khoảng trắng đầu/cuối, name 1/50/51, intro 1000/1001 + Unicode/CRLF, avatar đúng 2 MiB / vượt 2 MiB / MIME mismatch, token trước/đúng/sau 24h) và kiểm thử HTTP loopback thật (`405`/`403` CSRF/`415`/`413`/`422`/`200`/`400`/`410`, JSON envelope, không lộ mật khẩu/token) kèm đối chiếu số dòng `users` sạch sau khi chạy.
+
+## 4. Bảng kết quả kiểm chứng thực tế (kèm đối chiếu sau sửa review PR #53)
 
 | Hạng mục kiểm thử | Lệnh / Cách kiểm tra | Kết quả | Bằng chứng (đã che bí mật) |
 |---|---|---|---|
-| PHP 8.6.0 lint toàn bộ `final-api/**/*.php` + `tests/register_activate_check.php` | `php -n -l` | **ĐẠT (23/23 tệp)** | `No syntax errors detected` trên 22 tệp trong `final-api` và `tests/register_activate_check.php`. |
-| Kiểm thử tự động backend T4-A03 (`tests/register_activate_check.php`) | PHP 8.6.0 CLI trên DB local | **ĐẠT (36/36 ca)** | Đủ nhánh `register.php` (`validate` chỉ đọc / `422` / `415` / `413` / CSRF / giữ nguyên khoảng trắng mật khẩu / avatar tùy chọn / thay thế nguyên tử `status=0` quá 24h / rollback + dọn avatar khi mail lỗi `502`) và `activate.php` (`200` / `400` / `410` / token dùng 1 lần). Log lỗi chỉ ghi `[no1-register] mail delivery failed error_code=timeout`, không lộ bí mật. |
-| Hồi quy T2/T4-A01 (`auth_check.php`, `login_logout_check.php`, `mail_check.php`) | PHP 8.6.0 CLI trên DB local | **ĐẠT (167/167 ca)** | `auth_check.php`: `46/46`; `login_logout_check.php`: `54/54`; `mail_check.php`: `67/67`. |
-| Unit test frontend + `vite build` (`Node 26.14.0`) | `node --test` + `npm run build` | **ĐẠT (49/49 test + build xanh)** | `api.test.js`, `classroom-state.test.js`, `navigation.test.js`, `register-activate.test.js`: `49 pass, 0 fail`; `vite v8.4.1`: `57 modules transformed`, `built in 470ms`. |
-| Demo trình duyệt thật Vue → PHP → DB (No13 đăng ký 3 bước → email kích hoạt thật → No14 kích hoạt → đăng nhập thật + dọn dữ liệu thử) | `127.0.0.1:5173` → `127.0.0.1:8000` (23/12/2026, UTC+7) | **ĐẠT** | Đăng ký 3 bước kèm avatar `seed-user-03.png` (`register.php 200` → `Sửa lại` giữ input/File → `200` → `201`), thử đăng nhập trước kích hoạt bị chặn (`403`), nhận email Gmail thật lúc `15:34`, mở link kích hoạt (`activate.php 200`), tải lại link cũ bị từ chối (`400`), đăng nhập thành công (`login.php 200`) hiển thị avatar mới trên Header, User đã đăng nhập vào `#/register` tự chuyển `#/user/profile`, kiểm tra mobile `375×667`. Đã xóa user thử (`ID=44`) và tệp avatar tạm sau demo (`total_users = 21`). |
-| CI trên PR (`PHP lint`, `Frontend build`) | GitHub Actions trên PR | *Chờ mở PR* | *Sẽ cập nhật sau khi mở PR `Closes #34`* |
+| PHP 8.6.0 lint toàn bộ `final-api/**/*.php` + `tests/register_activate_check.php` | `php -n -l` | **ĐẠT (37/37 tệp)** | `No syntax errors detected` trên toàn bộ 36 tệp trong `final-api` (sau khi đồng bộ `main` `fdcdb67`) và `tests/register_activate_check.php`. |
+| Kiểm thử tự động backend T4-A03 (`tests/register_activate_check.php`) | PHP 8.6.0 CLI + `php-cgi.exe` trên DB local (kèm 2 kết nối concurrency & HTTP loopback thật) | **ĐẠT (87/87 ca)** | `Hoàn tất xác minh 87 kiểm tra tự động cho T4-A03 (Đăng ký, Kích hoạt, Concurrency & HTTP thực tế).` Bao phủ: concurrency 2 kết nối DB (register/register cùng email → 1 bản ghi + `409`/`422` + 0 mail trùng; thay thế quá hạn đồng thời kích hoạt token cũ; activate/activate cùng token → `409` → `200` → `400`), rollback đầy đủ (lỗi mail `502` xóa ảnh mới, lỗi `commit()` sau gửi mail `500` rollback DB + xóa ảnh mới không lộ bí mật, lỗi `INSERT` sau lưu ảnh xóa ảnh mới, lỗi mail khi thay thế quá hạn khôi phục bản ghi + ảnh cũ, bảo vệ ảnh seed/dùng chung, ngoại lệ cleanup sau commit), biên dữ liệu (`status=0/1/2`, email 100/101, password 7/8/32/33 + khoảng trắng không trim, name 1/50/51, intro 1000/1001 + Unicode/CRLF, avatar `.txt`/MIME mismatch/2 MiB/`2 MiB + 1`, token trước/đúng/sau 24h), kiểm thử HTTP loopback thật (`405`, `403` thiếu/sai CSRF, `415` JSON, `422` trường thừa, `413` trên built-in + **JSON envelope HTTP 413 thật qua `php-cgi.exe`**, `200` validate, `activate.php 405/400/422/200/400/410`, không lộ mật khẩu/token) và đối chiếu bảng `users` + tệp tạm sạch về trạng thái ban đầu. |
+| Hồi quy T2/T4-A01/T4-A02 (`auth_check.php`, `login_logout_check.php`, `mail_check.php`, `user_management_reset_check.php`) | PHP 8.6.0 CLI trên DB local | **ĐẠT (266/266 ca)** | `auth_check.php`: `46/46`; `login_logout_check.php`: `54/54`; `mail_check.php`: `67/67`; `user_management_reset_check.php`: `99/99`. |
+| Unit test frontend + `vite build` (`Node 26.14.0`) | `node --test` + `npm run build` | **ĐẠT (93/93 test + build xanh)** | Toàn bộ 7 bộ test (`api`, `classroom-state`, `device-history-state`, `loan-state`, `navigation`, `user-management-state`, `register-activate`): `93 pass, 0 fail` (gồm biên validation, 3 bước + `Sửa lại` giữ `File` + xóa mật khẩu khi xong, double-click, `422` về Bước 1, mất mạng không auto-retry, token trùng/tham số thừa, đổi token hủy phản hồi cũ, rời trang `dispose`); `vite v8.4.1`: `75 modules transformed`, `built in 490ms`. |
+| Demo trình duyệt thật Vue → PHP → DB (No13 đăng ký 3 bước → email kích hoạt thật → No14 kích hoạt → đăng nhập thật + dọn dữ liệu thử) | `127.0.0.1:5173` → `127.0.0.1:8000` (23/12/2026, UTC+7) | **ĐẠT** | Đăng ký 3 bước kèm avatar `seed-user-03.png` (`register.php 200` → `Sửa lại` giữ input/File → `200` → `201`), thử đăng nhập trước kích hoạt bị chặn (`403`), nhận email Gmail thật lúc `15:34` dựng đúng `NO1_FRONTEND_BASE_URL=http://127.0.0.1:5173`, mở link kích hoạt (`activate.php 200`), tải lại link cũ bị từ chối (`400`), đăng nhập thành công (`login.php 200`) hiển thị avatar mới trên Header, User đã đăng nhập vào `#/register` tự chuyển `#/user/profile`, kiểm tra mobile `375×667`. Đã xóa user thử (`ID=44`) và tệp avatar tạm sau demo (`total_users = 21`). |
+| CI trên PR `#53` (`PHP lint`, `Frontend build`) | GitHub Actions trên PR `#53` | *Chờ push commit sửa review* | Đã xanh ở commit `aa297f2`; sẽ xác minh 2 job xanh trên commit HEAD cuối cùng sau khi push. |
 
-## 4. Ảnh bằng chứng giao diện & email thật (đã che email cá nhân và token)
+## 5. Ảnh bằng chứng giao diện & email thật (đã che email cá nhân và token)
 
 | STT | Kịch bản kiểm chứng | Ảnh bằng chứng |
 |---|---|---|
@@ -71,9 +85,9 @@ npm run build
 | 8 | User đã đăng nhập truy cập `#/register` tự điều hướng về `#/user/profile` | ![Chuyển hướng về hồ sơ cá nhân](<t4-a03/08-logged-in-user-register-redirect-profile.png>) |
 | 9 | Giao diện mobile (`375×667`) màn hình đăng nhập có liên kết `Đăng ký tài khoản` | ![Giao diện mobile đăng nhập và đăng ký](<t4-a03/09-mobile-login-register-link.png>) |
 
-## 5. Checklist bàn giao dự kiến (đối chiếu Issue #34)
+## 6. Checklist bàn giao dự kiến (đối chiếu Issue #34)
 
-- [x] No13 đăng ký (`register.php` + `#/register`): 3 bước Nhập → Xác nhận (che mật khẩu, `Sửa lại` giữ input/File) → Hoàn tất; validate không side effect; thay thế nguyên tử `status=0` quá 24h; gửi email kích hoạt thật và rollback/dọn tệp khi gửi lỗi.
-- [x] No14 kích hoạt (`activate.php` + `#/activate?token=...`): token 64 hex một lần, thành công đổi `status=1` xóa token/hạn và đăng nhập được; thiếu/sai/đã dùng trả `400`, hết hạn trả `410` kèm link đăng ký lại.
-- [x] PHP 8.6.0 lint, test tự động backend/frontend, hồi quy T2/T4-A01, `vite build` và demo trình duyệt thật Vue → PHP → DB đạt (đã che bí mật và dọn sạch dữ liệu thử).
-- [ ] PR liên kết `Closes #34` có CI xanh, được B review và xử lý đầy đủ review, merge vào `main`, smoke `main` đạt và Issue `#34` chuyển `Closed`.
+- [x] No13 đăng ký (`register.php` + `#/register`): 3 bước Nhập → Xác nhận (che mật khẩu, `Sửa lại` giữ input/File) → Hoàn tất; validate không side effect; thay thế nguyên tử `status=0` quá 24h; gửi email kích hoạt thật, rollback/dọn tệp khi gửi lỗi hoặc lỗi commit.
+- [x] No14 kích hoạt (`activate.php` + `#/activate?token=...`): token 64 hex một lần, thành công đổi `status=1` xóa token/hạn và đăng nhập được; thiếu/sai/đã dùng trả `400`, hết hạn trả `410` kèm link đăng ký lại; chống race condition (`409`) và hủy phản hồi cũ trên frontend.
+- [x] Chạy lại đầy đủ PHP 8.6.0 lint (`37/37`), test tự động backend/concurrency/HTTP+CGI (`87/87`), hồi quy T2/T4-A01/T4-A02 (`266/266`), unit test frontend (`93/93`) và `vite build` (`75 modules`) sau bản sửa review PR `#53`.
+- [ ] PR `#53` liên kết `Closes #34` có CI xanh trên HEAD cuối, được B xác nhận lại sau sửa review, merge vào `main`, smoke `main` đạt và Issue `#34` chuyển `Closed`.

@@ -149,13 +149,13 @@ function register_validate_text_fields(array $input, RegistrationModel $model): 
         }
     }
 
-    // Introduction: optional, defaults to empty string, <= 1000 chars (preserves internal newlines).
+    // Introduction: optional, defaults to empty string, <= 1000 chars (normalizes CRLF/CR to LF for HTML FormData parity).
     $rawIntro = $input['introduction'] ?? '';
     $introduction = '';
     if (!is_string($rawIntro) || !mb_check_encoding($rawIntro, 'UTF-8')) {
         $errors['introduction'] = 'Tự giới thiệu không hợp lệ.';
     } else {
-        $introduction = register_trim_unicode($rawIntro);
+        $introduction = register_trim_unicode(str_replace(["\r\n", "\r"], "\n", $rawIntro));
         if (mb_strlen($introduction, 'UTF-8') > 1000) {
             $errors['introduction'] = 'Không nhập quá 1000 ký tự.';
         }
@@ -280,7 +280,8 @@ class RegisterController
         ?callable $sendActivationMail = null,
         ?callable $saveAvatar = null,
         ?callable $removeAvatar = null,
-        ?callable $tokenGenerator = null
+        ?callable $tokenGenerator = null,
+        ?callable $commitTransaction = null
     ): array {
         $validated = $this->validateAll($postInput, $avatarFile);
         $savedAvatar = '';
@@ -304,7 +305,7 @@ class RegisterController
                 'name' => $validated['name'],
                 'introduction' => $validated['introduction'],
                 'avatar' => $savedAvatar,
-            ], $mailer, $tokenGenerator);
+            ], $mailer, $tokenGenerator, $commitTransaction);
         } catch (Throwable $exception) {
             if ($savedAvatar !== '') {
                 try {

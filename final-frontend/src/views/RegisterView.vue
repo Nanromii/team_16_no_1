@@ -1,13 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
-import api, { ApiError } from '../services/api.js'
-import { formatApiErrorMessage } from '../services/authSession.js'
-import {
-  buildRegistrationFormData,
-  maskPasswordForConfirmation,
-  unicodeLength,
-  validateRegistrationDraft,
-} from '../utils/registerValidation.js'
+import { onBeforeUnmount, ref } from 'vue'
+import api from '../services/api.js'
+import { createRegisterState } from '../composables/registerState.js'
 
 const props = defineProps({
   errorMessage: {
@@ -21,194 +15,48 @@ const props = defineProps({
 })
 const emit = defineEmits(['navigate', 'retry-session'])
 
-const step = ref(1)
-const submitting = ref(false)
-const requestError = ref('')
-const completedEmail = ref('')
-const completedMessage = ref('')
-const errors = reactive({})
-
-const form = reactive({
-  email: '',
-  password: '',
-  password_confirmation: '',
-  name: '',
-  introduction: '',
-})
-const avatarFile = ref(null)
-const avatarPreviewUrl = ref('')
 const avatarInput = ref(null)
-let requestRevision = 0
 
-const introCharCount = computed(() => unicodeLength(form.introduction))
-const maskedPassword = computed(() => maskPasswordForConfirmation(form.password))
-
-/*
- * Clear previous field-level validation messages.
- */
-function clearFieldErrors() {
-  for (const key of Object.keys(errors)) {
-    delete errors[key]
-  }
-}
+const {
+  step,
+  submitting,
+  requestError,
+  completedMessage,
+  errors,
+  form,
+  avatarFile,
+  avatarPreviewUrl,
+  introCharCount,
+  maskedPassword,
+  selectAvatarFile,
+  clearAvatarSelection: resetAvatarState,
+  submitValidate,
+  backToEdit,
+  submitCreate,
+  dispose,
+} = createRegisterState({
+  api,
+  isSessionLoading: () => props.sessionLoading,
+})
 
 /*
  * Handle optional avatar selection and update local object URL preview safely.
  */
 function handleAvatarChange(event) {
-  if (submitting.value) return
-  const selected = event.target.files?.[0] ?? null
-  if (avatarPreviewUrl.value) {
-    URL.revokeObjectURL(avatarPreviewUrl.value)
-  }
-  avatarFile.value = selected
-  avatarPreviewUrl.value = selected ? URL.createObjectURL(selected) : ''
-  delete errors.avatar
+  selectAvatarFile(event.target.files?.[0] ?? null)
 }
 
 /*
  * Clear the optionally chosen avatar file and reset the native file input.
  */
 function clearAvatarSelection() {
-  if (submitting.value) return
-  if (avatarPreviewUrl.value) {
-    URL.revokeObjectURL(avatarPreviewUrl.value)
-  }
-  avatarFile.value = null
-  avatarPreviewUrl.value = ''
+  resetAvatarState()
   if (avatarInput.value) {
     avatarInput.value.value = ''
   }
-  delete errors.avatar
 }
 
-/*
- * Map server HTTP errors cleanly without retrying write requests.
- */
-function applyServerError(error) {
-  if (error instanceof ApiError && error.kind === 'http') {
-    requestError.value = error.message
-    if (error.status === 422) {
-      clearFieldErrors()
-      for (const [field, message] of Object.entries(error.errors || {})) {
-        if (typeof message === 'string') {
-          errors[field] = message
-        }
-      }
-      if (Object.keys(errors).length > 0) {
-        step.value = 1
-      }
-    }
-    return
-  }
-
-  requestError.value = formatApiErrorMessage(error)
-}
-
-/*
- * Step 1 -> Step 2: run local checks, then call read-only POST register.php (step=validate).
- */
-async function submitValidate() {
-  if (submitting.value || props.sessionLoading || step.value !== 1) return
-
-  requestError.value = ''
-  clearFieldErrors()
-
-  const localCheck = validateRegistrationDraft(form, avatarFile.value)
-  if (!localCheck.valid) {
-    Object.assign(errors, localCheck.errors)
-    return
-  }
-
-  const revision = ++requestRevision
-  submitting.value = true
-
-  try {
-    const body = buildRegistrationFormData('validate', localCheck.normalized, avatarFile.value)
-    await api.post('register.php', body)
-
-    if (revision !== requestRevision) return
-
-    form.email = localCheck.normalized.email
-    form.name = localCheck.normalized.name
-    form.introduction = localCheck.normalized.introduction
-    step.value = 2
-  } catch (error) {
-    if (revision === requestRevision) {
-      applyServerError(error)
-    }
-  } finally {
-    if (revision === requestRevision) {
-      submitting.value = false
-    }
-  }
-}
-
-/*
- * Step 2 -> Step 1: return to edit mode keeping all entered inputs and selected File object in memory.
- */
-function backToEdit() {
-  if (submitting.value) return
-  requestError.value = ''
-  step.value = 1
-}
-
-/*
- * Step 2 -> Step 3: submit final creation request (step=create), then clear passwords from memory on success.
- */
-async function submitCreate() {
-  if (submitting.value || props.sessionLoading || step.value !== 2) return
-
-  requestError.value = ''
-  const revision = ++requestRevision
-  submitting.value = true
-
-  try {
-    const body = buildRegistrationFormData('create', {
-      email: form.email,
-      password: form.password,
-      password_confirmation: form.password_confirmation,
-      name: form.name,
-      introduction: form.introduction,
-    }, avatarFile.value)
-
-    const response = await api.post('register.php', body)
-
-    if (revision !== requestRevision) return
-
-    completedEmail.value = response?.data?.email || form.email
-    completedMessage.value = response?.message
-      || `Đăng ký thành công. Email kích hoạt đã được gửi tới ${completedEmail.value}. Vui lòng bấm vào liên kết trong email trong vòng 24 giờ.`
-
-    // Clear sensitive password values from memory immediately after successful submission.
-    form.password = ''
-    form.password_confirmation = ''
-    step.value = 3
-  } catch (error) {
-    if (revision === requestRevision) {
-      applyServerError(error)
-    }
-  } finally {
-    if (revision === requestRevision) {
-      submitting.value = false
-    }
-  }
-}
-
-/*
- * Release memory and object URLs when leaving the registration view.
- */
-function cleanupDraft() {
-  ++requestRevision
-  form.password = ''
-  form.password_confirmation = ''
-  if (avatarPreviewUrl.value) {
-    URL.revokeObjectURL(avatarPreviewUrl.value)
-    avatarPreviewUrl.value = ''
-  }
-}
-
-onBeforeUnmount(cleanupDraft)
+onBeforeUnmount(dispose)
 </script>
 
 <template>

@@ -247,9 +247,18 @@ test('T4-A03 register and activate routes follow specification guard rules', () 
     token: sampleToken,
     hasExtraParams: true,
   })
+  assert.deepEqual(parseActivateRoute(`#/activate?token=${sampleToken}&token=${'b'.repeat(64)}`), {
+    matched: true,
+    token: sampleToken,
+    hasExtraParams: true,
+  })
   assert.equal(parseActivateRoute('#/activate-evil').matched, false)
   assert.deepEqual(
     resolveGuardedHash({ authenticated: false, role: null, currentHash: activateHash }),
+    { targetHash: activateHash, deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: activateHash }),
     { targetHash: activateHash, deniedAdmin: false },
   )
 })
