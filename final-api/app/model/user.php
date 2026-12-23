@@ -138,12 +138,14 @@ class UserModel
 
     /*
      * Check whether the user currently has any unreturned equipment loan.
+     * Supports locking reads inside transactions to prevent stale-snapshot races under REPEATABLE READ.
      */
-    public function hasOpenLoan(int $id): bool
+    public function hasOpenLoan(int $id, bool $lockRead = false): bool
     {
-        $statement = $this->db->prepare(
-            'SELECT EXISTS(SELECT 1 FROM transactions WHERE user_id = :id AND returned_date IS NULL)'
-        );
+        $sql = 'SELECT EXISTS(SELECT 1 FROM transactions WHERE user_id = :id AND returned_date IS NULL'
+            . ($lockRead ? ' LOCK IN SHARE MODE' : '')
+            . ')';
+        $statement = $this->db->prepare($sql);
         $statement->execute(['id' => $id]);
 
         return (int) $statement->fetchColumn() === 1;
@@ -151,12 +153,14 @@ class UserModel
 
     /*
      * Check whether the user has any historical loan transaction (open or returned).
+     * Supports locking reads inside transactions to prevent stale-snapshot races under REPEATABLE READ.
      */
-    public function hasAnyLoanHistory(int $id): bool
+    public function hasAnyLoanHistory(int $id, bool $lockRead = false): bool
     {
-        $statement = $this->db->prepare(
-            'SELECT EXISTS(SELECT 1 FROM transactions WHERE user_id = :id)'
-        );
+        $sql = 'SELECT EXISTS(SELECT 1 FROM transactions WHERE user_id = :id'
+            . ($lockRead ? ' LOCK IN SHARE MODE' : '')
+            . ')';
+        $statement = $this->db->prepare($sql);
         $statement->execute(['id' => $id]);
 
         return (int) $statement->fetchColumn() === 1;
@@ -171,6 +175,66 @@ class UserModel
         $statement->execute(['id' => $id]);
 
         return $statement->rowCount() === 1;
+    }
+
+    /*
+     * Atomically lock the user row, verify zero open or historical loans via locking reads,
+     * and delete the account while relying on InnoDB fk_transactions_user (ON DELETE RESTRICT) as a final guard.
+     */
+    public function deleteUnreferencedUserAtomically(int $id): array
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $lockStatement = $this->db->prepare(
+                'SELECT id, email, name, avatar, status, reset_requested, created '
+                . 'FROM users '
+                . 'WHERE id = :id '
+                . 'FOR UPDATE'
+            );
+            $lockStatement->execute(['id' => $id]);
+            $row = $lockStatement->fetch();
+
+            if ($row === false) {
+                $this->rollbackSafely();
+                throw new ApiException(404, 'Không tìm thấy tài khoản người dùng.');
+            }
+
+            if ($this->hasOpenLoan($id, true)) {
+                $this->rollbackSafely();
+                throw new ApiException(409, 'User đang mượn thiết bị, không thể xóa.');
+            }
+
+            if ($this->hasAnyLoanHistory($id, true)) {
+                $this->rollbackSafely();
+                throw new ApiException(409, 'User đã có lịch sử mượn thiết bị, chỉ được khóa và không thể xóa.');
+            }
+
+            if (!$this->deleteById($id)) {
+                $this->rollbackSafely();
+                throw new ApiException(404, 'Không tìm thấy tài khoản người dùng.');
+            }
+
+            $this->db->commit();
+
+            return $this->normalizeListItem($row);
+        } catch (PDOException $exception) {
+            $this->rollbackSafely();
+            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+
+            if ($driverCode === 1451) {
+                throw new ApiException(409, 'User đã có lịch sử mượn thiết bị, chỉ được khóa và không thể xóa.');
+            }
+
+            if (in_array($driverCode, [1205, 1213], true)) {
+                throw new ApiException(409, 'Tài khoản đang phát sinh giao dịch hoặc đang được xử lý. Vui lòng thử lại.');
+            }
+
+            throw $exception;
+        } catch (Throwable $exception) {
+            $this->rollbackSafely();
+            throw $exception;
+        }
     }
 
     /*
@@ -196,9 +260,15 @@ class UserModel
     /*
      * Reset a user's password inside a locked transaction and commit only after the email helper reports success.
      * Rolls back the password hash and reset flag immediately if mail delivery fails or a race conflict occurs.
+     * If DB commit fails after mail delivery already succeeded, rolls back safely, logs a secret-free alert,
+     * preserves reset_requested = 1 for safe retry, and throws HTTP 500 so the administrator is notified.
      */
-    public function resetPasswordWithMailer(int $id, string $newPassword, callable $sendMail): array
-    {
+    public function resetPasswordWithMailer(
+        int $id,
+        string $newPassword,
+        callable $sendMail,
+        ?callable $commitTransaction = null
+    ): array {
         $this->db->beginTransaction();
 
         try {
@@ -250,7 +320,7 @@ class UserModel
                 throw new ApiException(502, 'Không gửi được email, vui lòng thử lại.');
             }
 
-            $this->db->commit();
+            $this->commitAfterMailDelivery($id, $commitTransaction);
 
             return [
                 'id' => (int) $row['id'],
@@ -268,6 +338,33 @@ class UserModel
         } catch (Throwable $exception) {
             $this->rollbackSafely();
             throw $exception;
+        }
+    }
+
+    /*
+     * Commit the password-reset transaction after SMTP delivery succeeded, surfacing any commit failure explicitly.
+     */
+    private function commitAfterMailDelivery(int $userId, ?callable $commitTransaction): void
+    {
+        try {
+            $committed = $commitTransaction !== null
+                ? (bool) $commitTransaction()
+                : $this->db->commit();
+
+            if (!$committed) {
+                throw new RuntimeException('Database commit returned false.');
+            }
+        } catch (Throwable $commitException) {
+            $this->rollbackSafely();
+            error_log(sprintf(
+                '[no1-user-reset] post_mail_commit_failed user_id=%d reason=%s',
+                $userId,
+                $commitException->getMessage()
+            ));
+            throw new ApiException(
+                500,
+                'Email đã được gửi nhưng không thể lưu mật khẩu mới vào cơ sở dữ liệu. Vui lòng thực hiện cấp lại mật khẩu thêm một lần nữa.'
+            );
         }
     }
 

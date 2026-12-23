@@ -12,7 +12,6 @@ const props = defineProps({
     default: '',
   },
 })
-const emit = defineEmits(['preview'])
 
 const failed = ref(false)
 watch(() => props.filename, () => {
@@ -25,31 +24,19 @@ const imageUrl = computed(() => {
     ? `${resolveBackendOrigin()}/web/avatar/${encodeURIComponent(file)}`
     : ''
 })
-
-function openPreview() {
-  if (!imageUrl.value || failed.value) return
-  emit('preview', { url: imageUrl.value, name: props.name })
-}
 </script>
 
 <template>
-  <button
+  <img
     v-if="imageUrl && !failed"
-    type="button"
-    class="avatar-button"
-    :aria-label="`Xem ảnh đại diện của ${props.name}`"
-    @click="openPreview"
-  >
-    <img
-      class="user-avatar"
-      :src="imageUrl"
-      :alt="`Ảnh đại diện ${props.name}`"
-      width="44"
-      height="44"
-      loading="lazy"
-      @error="failed = true"
-    />
-  </button>
+    class="user-avatar"
+    :src="imageUrl"
+    :alt="`Ảnh đại diện ${props.name}`"
+    width="44"
+    height="44"
+    loading="lazy"
+    @error="failed = true"
+  />
   <span v-else class="user-avatar fallback" role="img" :aria-label="`Chưa có ảnh đại diện ${props.name}`">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <circle cx="12" cy="8" r="4" />
@@ -59,15 +46,6 @@ function openPreview() {
 </template>
 
 <style scoped>
-.avatar-button {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-
 .user-avatar {
   display: block;
   width: 44px;

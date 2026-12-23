@@ -12,7 +12,6 @@ import UserAvatar from '../components/UserAvatar.vue'
 
 const activeDialog = ref(null)
 let resolveDialog = null
-const previewImage = ref(null)
 
 /*
  * Open one structured confirmation dialog and resolve true on OK or false on Cancel/Escape.
@@ -29,14 +28,6 @@ function finishDialog(accepted) {
   resolveDialog = null
   activeDialog.value = null
   if (resolver) resolver(accepted)
-}
-
-function openImagePreview(imageInfo) {
-  previewImage.value = imageInfo
-}
-
-function closeImagePreview() {
-  previewImage.value = null
 }
 
 const {
@@ -156,7 +147,7 @@ onUnmounted(() => {
             <tr v-for="(user, index) in items" :key="user.id" :data-id="user.id">
               <td>{{ paginationOffset + index + 1 }}</td>
               <td>
-                <UserAvatar :filename="user.avatar" :name="user.name" @preview="openImagePreview" />
+                <UserAvatar :filename="user.avatar" :name="user.name" />
               </td>
               <td class="email-cell">
                 <span>{{ user.email }}</span>
@@ -236,20 +227,6 @@ onUnmounted(() => {
         </button>
       </template>
     </AppDialog>
-
-    <AppDialog
-      v-if="previewImage"
-      :title="`Ảnh đại diện — ${previewImage.name}`"
-      kind="info"
-      @close="closeImagePreview"
-    >
-      <div class="preview-frame">
-        <img :src="previewImage.url" :alt="`Ảnh đại diện gốc của ${previewImage.name}`" class="preview-image" />
-      </div>
-      <template #actions>
-        <button autofocus type="button" @click="closeImagePreview">Đóng</button>
-      </template>
-    </AppDialog>
   </main>
 </template>
 
@@ -320,19 +297,5 @@ onUnmounted(() => {
 .reset-badge {
   background: #eaf3fb;
   color: #1a609f;
-}
-
-.preview-frame {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.preview-image {
-  max-width: 100%;
-  max-height: 65dvh;
-  border-radius: 10px;
-  border: 1px solid #d8e3ef;
-  object-fit: contain;
 }
 </style>

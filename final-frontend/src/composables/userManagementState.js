@@ -82,10 +82,13 @@ export function createUserManagementState({ api, confirm }) {
 
   /*
    * Apply API errors consistently without replaying failed write requests.
+   * On HTTP 403, immediately invalidate in-flight GET revisions and clear protected admin data.
    */
   function applyError(requestError) {
     if (requestError instanceof ApiError && requestError.status === 403) {
       permissionDenied.value = true
+      ++requestRevision
+      loading.value = false
       clearAdminData()
       notice.value = ''
       cleanupPending.value = false
@@ -102,8 +105,11 @@ export function createUserManagementState({ api, confirm }) {
 
   /*
    * Fetch one page of users using the provided filter snapshot and page size.
+   * Never applies stale responses after authorization loss or newer request revisions.
    */
   async function fetchPage(targetPage, filters, size, preserveNotice = false) {
+    if (!active || permissionDenied.value) return
+
     const revision = ++requestRevision
     loading.value = true
     error.value = ''
@@ -119,7 +125,7 @@ export function createUserManagementState({ api, confirm }) {
         buildUserSearchQuery(filters, targetPage, size),
       )
 
-      if (!active || revision !== requestRevision) return
+      if (!active || permissionDenied.value || revision !== requestRevision) return
 
       const result = data.pagination
       if (result.page > result.total_pages && result.page > 1) {
@@ -133,7 +139,7 @@ export function createUserManagementState({ api, confirm }) {
       page.value = result.page
       perPage.value = result.per_page
     } catch (requestError) {
-      if (active && revision === requestRevision) {
+      if (active && !permissionDenied.value && revision === requestRevision) {
         applyError(requestError)
       }
     } finally {

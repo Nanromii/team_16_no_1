@@ -123,12 +123,12 @@ function user_avatar_filename_is_deletable(string $filename): bool
 }
 
 /*
- * Unlink one generated user avatar from final-api/web/avatar safely.
+ * Unlink one generated user avatar from final-api/web/avatar and distinguish protected, missing, and removed outcomes.
  */
-function user_remove_avatar_file(string $filename): bool
+function user_remove_avatar_file(string $filename): string
 {
     if (!user_avatar_filename_is_deletable($filename)) {
-        return false;
+        return 'protected';
     }
 
     $target = dirname(__DIR__, 2)
@@ -136,25 +136,35 @@ function user_remove_avatar_file(string $filename): bool
         . DIRECTORY_SEPARATOR . 'avatar'
         . DIRECTORY_SEPARATOR . $filename;
 
+    if (!file_exists($target)) {
+        return 'missing';
+    }
+
     if (!is_file($target)) {
-        return false;
+        throw new RuntimeException('Avatar target is not a regular file.');
     }
 
     if (!@unlink($target)) {
         throw new RuntimeException('Unable to unlink user avatar file.');
     }
 
-    return true;
+    return 'removed';
 }
 
 /*
  * Clean up a deleted user's uploaded avatar only when safe and no other record still references it.
+ * Distinguishes empty ('none'), protected ('protected'), shared ('kept'), absent ('missing'),
+ * deleted ('removed'), and cleanup failure ('pending').
  */
 function user_cleanup_avatar_after_delete(
     string $filename,
     UserModel $model,
     ?callable $removeAvatar = null
 ): array {
+    if ($filename === '') {
+        return ['status' => 'none'];
+    }
+
     if (!user_avatar_filename_is_deletable($filename)) {
         return ['status' => 'protected'];
     }
@@ -169,8 +179,22 @@ function user_cleanup_avatar_after_delete(
     }
 
     try {
-        ($removeAvatar ?? 'user_remove_avatar_file')($filename);
-        return ['status' => 'removed'];
+        $outcome = ($removeAvatar ?? 'user_remove_avatar_file')($filename);
+
+        if ($outcome === true || $outcome === 'removed') {
+            return ['status' => 'removed'];
+        }
+
+        if ($outcome === 'missing') {
+            return ['status' => 'missing'];
+        }
+
+        if ($outcome === 'protected') {
+            return ['status' => 'protected'];
+        }
+
+        error_log('[no1-user-delete] avatar cleanup returned unsuccessful outcome.');
+        return ['status' => 'pending'];
     } catch (Throwable $exception) {
         error_log('[no1-user-delete] avatar cleanup failed: ' . $exception->getMessage());
         return ['status' => 'pending'];
@@ -230,41 +254,16 @@ class UserController
     }
 
     /*
-     * Delete a user account only when there are no open loans and no historical transactions.
+     * Delete a user account atomically inside a transaction only when there are no open loans
+     * and no historical transactions, then perform post-commit avatar cleanup.
      */
     public function destroy(array $query, ?callable $removeAvatar = null): array
     {
         user_validate_query_keys($query, ['id']);
         $id = user_parse_query_id($query['id'] ?? null);
-        $user = $this->model->findListItemById($id);
+        $deletedUser = $this->model->deleteUnreferencedUserAtomically($id);
 
-        if ($user === null) {
-            throw new ApiException(404, 'Không tìm thấy tài khoản người dùng.');
-        }
-
-        if ($this->model->hasOpenLoan($id)) {
-            throw new ApiException(409, 'User đang mượn thiết bị, không thể xóa.');
-        }
-
-        if ($this->model->hasAnyLoanHistory($id)) {
-            throw new ApiException(409, 'User đã có lịch sử mượn thiết bị, chỉ được khóa và không thể xóa.');
-        }
-
-        try {
-            $deleted = $this->model->deleteById($id);
-        } catch (PDOException $exception) {
-            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-            if ($driverCode === 1451) {
-                throw new ApiException(409, 'User đã có lịch sử mượn thiết bị, chỉ được khóa và không thể xóa.');
-            }
-            throw $exception;
-        }
-
-        if (!$deleted) {
-            throw new ApiException(404, 'Không tìm thấy tài khoản người dùng.');
-        }
-
-        $cleanup = user_cleanup_avatar_after_delete($user['avatar'], $this->model, $removeAvatar);
+        $cleanup = user_cleanup_avatar_after_delete($deletedUser['avatar'], $this->model, $removeAvatar);
 
         if ($cleanup['status'] === 'pending') {
             return [

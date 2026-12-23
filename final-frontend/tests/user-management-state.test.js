@@ -133,3 +133,186 @@ test('HTTP 403 clears protected admin data immediately and marks permissionDenie
   assert.equal(state.items.value.length, 0)
   assert.equal(state.pagination.total, 0)
 })
+
+function createDeferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+test('out-of-order stale GET resolving after a 403 does not repopulate admin data', async () => {
+  const slowFirstGet = createDeferred()
+  const fastSecondGet = createDeferred()
+  let callIndex = 0
+
+  const api = {
+    get() {
+      callIndex += 1
+      return callIndex === 1 ? slowFirstGet.promise : fastSecondGet.promise
+    },
+  }
+
+  const state = createUserManagementState({ api, confirm: async () => true })
+  const firstPromise = state.load(1)
+  const secondPromise = state.search()
+
+  fastSecondGet.reject(new ApiError('Không có quyền quản trị.', { status: 403, code: 403, kind: 'http' }))
+  await secondPromise
+
+  assert.equal(state.permissionDenied.value, true)
+  assert.equal(state.items.value.length, 0)
+  assert.equal(state.loading.value, false)
+
+  slowFirstGet.resolve(createMockUserList([
+    { id: 10, email: 'stale@example.com', name: 'Stale', avatar: '', status: 1, reset_requested: 0, created: '2026-12-20 09:00:00' },
+  ]))
+  await firstPromise
+
+  assert.equal(state.permissionDenied.value, true)
+  assert.equal(state.items.value.length, 0)
+  assert.equal(state.pagination.total, 0)
+  assert.equal(state.loading.value, false)
+})
+
+test('stale GET resolving after a write action returns 403 keeps admin list cleared', async () => {
+  const initialUser = {
+    id: 11,
+    email: 'user11@example.com',
+    name: 'User 11',
+    avatar: '',
+    status: 1,
+    reset_requested: 1,
+    created: '2026-12-20 09:00:00',
+  }
+  const slowStaleGet = createDeferred()
+  let getCount = 0
+
+  const api = {
+    get() {
+      getCount += 1
+      if (getCount === 1) {
+        return slowStaleGet.promise
+      }
+      return Promise.resolve(createMockUserList([initialUser]))
+    },
+    async post() {
+      throw new ApiError('Phiên quản trị không còn hợp lệ.', { status: 403, code: 403, kind: 'http' })
+    },
+  }
+
+  const state = createUserManagementState({ api, confirm: async () => true })
+
+  // GET #1 starts slowly; GET #2 finishes first and clears loading while GET #1 is still in flight.
+  const staleGetPromise = state.load(1)
+  await state.search()
+  assert.equal(state.items.value.length, 1)
+  assert.equal(state.loading.value, false)
+
+  // Write action fails with 403, revoking permission and clearing protected data.
+  await state.resetPassword(initialUser)
+  assert.equal(state.permissionDenied.value, true)
+  assert.equal(state.items.value.length, 0)
+  assert.equal(state.loading.value, false)
+
+  // Late GET #1 resolves after 403 and must never repopulate admin rows.
+  slowStaleGet.resolve(createMockUserList([initialUser]))
+  await staleGetPromise
+
+  assert.equal(state.permissionDenied.value, true)
+  assert.equal(state.items.value.length, 0)
+  assert.equal(state.pagination.total, 0)
+  assert.equal(state.loading.value, false)
+})
+
+test('out-of-order GET requests keep the newest search result only', async () => {
+  const firstGet = createDeferred()
+  const secondGet = createDeferred()
+  let callIndex = 0
+
+  const api = {
+    get() {
+      callIndex += 1
+      return callIndex === 1 ? firstGet.promise : secondGet.promise
+    },
+  }
+
+  const state = createUserManagementState({ api, confirm: async () => true })
+  const firstLoad = state.load(1)
+  const secondLoad = state.search()
+
+  secondGet.resolve(createMockUserList([
+    { id: 2, email: 'newer@example.com', name: 'Newer', avatar: '', status: 1, reset_requested: 0, created: '2026-12-22 10:00:00' },
+  ]))
+  await secondLoad
+
+  firstGet.resolve(createMockUserList([
+    { id: 1, email: 'older@example.com', name: 'Older', avatar: '', status: 1, reset_requested: 0, created: '2026-12-21 10:00:00' },
+  ]))
+  await firstLoad
+
+  assert.equal(state.items.value.length, 1)
+  assert.equal(state.items.value[0].id, 2)
+})
+
+test('failed write requests (502, 409, network) never auto-retry', async () => {
+  let postCalls = 0
+  let deleteCalls = 0
+  const targetUser = { id: 8, email: 'user08@example.com', name: 'User 8', avatar: '', status: 1, reset_requested: 1, created: '2026-12-20 08:00:00' }
+
+  const api = {
+    async get() {
+      return createMockUserList([targetUser])
+    },
+    async post() {
+      postCalls += 1
+      throw new ApiError('Không gửi được email, vui lòng thử lại.', { status: 502, code: 502, kind: 'http' })
+    },
+    async delete() {
+      deleteCalls += 1
+      throw new ApiError('User đang mượn thiết bị, không thể xóa.', { status: 409, code: 409, kind: 'http' })
+    },
+  }
+
+  const state = createUserManagementState({ api, confirm: async () => true })
+  await state.resetPassword(targetUser)
+  assert.equal(postCalls, 1)
+  assert.equal(state.error.value, 'Không gửi được email, vui lòng thử lại.')
+
+  await state.removeUser(targetUser)
+  assert.equal(deleteCalls, 1)
+  assert.equal(state.error.value, 'User đang mượn thiết bị, không thể xóa.')
+})
+
+test('clamps back to previous page when deleting the last item on the last page', async () => {
+  const requestedPages = []
+  const pageOneUser = { id: 1, email: 'u1@example.com', name: 'U1', avatar: '', status: 1, reset_requested: 0, created: '2026-12-20 08:00:00' }
+  const pageTwoUser = { id: 2, email: 'u2@example.com', name: 'U2', avatar: '', status: 1, reset_requested: 0, created: '2026-12-19 08:00:00' }
+  let deleted = false
+
+  const api = {
+    async get(_endpoint, query) {
+      requestedPages.push(query.page)
+      if (!deleted) {
+        return createMockUserList([pageTwoUser], { page: query.page, perPage: 10, total: 11 })
+      }
+      return createMockUserList(query.page === 1 ? [pageOneUser] : [], { page: query.page, perPage: 10, total: 10 })
+    },
+    async delete() {
+      deleted = true
+      return { success: true, code: 200, message: 'Tài khoản người dùng đã được xóa.', data: null, errors: {} }
+    },
+  }
+
+  const state = createUserManagementState({ api, confirm: async () => true })
+  await state.load(2)
+  assert.equal(state.page.value, 2)
+
+  await state.removeUser(pageTwoUser)
+  assert.deepEqual(requestedPages, [2, 2, 1])
+  assert.equal(state.page.value, 1)
+  assert.equal(state.items.value[0].id, 1)
+})
