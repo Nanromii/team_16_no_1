@@ -15,22 +15,6 @@ function check(bool $ok, string $label): void
     echo 'ĐẠT: ' . $label . PHP_EOL;
 }
 
-function open_test_pdo(): PDO
-{
-    $dsn = getenv('NO1_TEST_DSN');
-    $baseUrl = getenv('NO1_TEST_BASE_URL');
-    if ($dsn === false || $dsn === '' || $baseUrl === false || $baseUrl === '') {
-        throw new RuntimeException('Cần NO1_TEST_DSN và NO1_TEST_BASE_URL tường minh.');
-    }
-
-    return new PDO($dsn, getenv('NO1_TEST_USER') ?: 'root', getenv('NO1_TEST_PASS') ?: '', [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-        PDO::ATTR_STRINGIFY_FETCHES => false,
-    ]);
-}
-
 function curl_request(
     array $session,
     array $query,
@@ -202,7 +186,8 @@ $apiRoot = isset($argv[1]) ? realpath($argv[1]) : realpath(__DIR__ . '/../final-
 if ($apiRoot === false) {
     throw new RuntimeException('API root không tồn tại.');
 }
-$pdo = open_test_pdo();
+require_once __DIR__ . '/b02_test_common.php';
+$pdo = b02_database($apiRoot);
 
 $adminLogin = getenv('NO1_TEST_ADMIN_LOGIN') ?: 'admin001';
 $adminPass = getenv('NO1_TEST_ADMIN_PASS') ?: 'AdminDemo123';
@@ -212,6 +197,7 @@ $userPass = getenv('NO1_TEST_USER_PASS') ?: 'UserDemo123';
 $admin = login_session($adminLogin, $adminPass);
 $user = login_session($userLogin, $userPass);
 $guest = [];
+b02_probe_api($pdo, $admin);
 
 // ---- 1. Auth & CSRF checks (GET list) ----
 expect_json(curl_request($guest, [], []), 403);
@@ -319,12 +305,21 @@ expect_json(raw_request($admin, [], '{}', 'application/json', 'PUT'), 405);
 expect_json(raw_request($admin, [], '{}', 'application/json', 'PATCH'), 405);
 expect_json(raw_request($admin, [], '{}', 'application/json', 'POST'), 405);
 
-// ---- 11. DELETE ----
-// Devices 21-24 have no transaction history → can be deleted
-$del21 = expect_json(curl_request($admin, ['id' => '21'], [], null, 'DELETE'), 200);
-check($del21 === null, 'DELETE id=21: data null');
-$del22 = expect_json(curl_request($admin, ['id' => '22'], [], null, 'DELETE'), 200);
-check($del22 === null, 'DELETE id=22: data null');
+// ---- 11. DELETE disposable fixtures only; seed rows/files remain untouched. ----
+$fixtureIds = [];
+$fixtureFiles = [];
+try {
+    foreach (['MCZ991', 'MCZ992'] as $code) {
+        $s = $pdo->prepare('INSERT INTO devices(code,device_type_id,name,description) VALUES(?,1,?,?)');
+        $s->execute([$code, 'B02 delete fixture', 'B02 delete fixture']);
+        $id = (int)$pdo->lastInsertId(); $fixtureIds[] = $id;
+        $filename = 'b02-fixture-'.$id.'.png';
+        $path = $apiRoot.'/web/device/'.$filename; $fixtureFiles[] = $path;
+        check(copy(__DIR__.'/../database/fixtures/device/seed-device-21.png', $path) && is_file($path), 'Real fixture image created before DELETE');
+        $pdo->prepare('INSERT INTO device_images(device_id,file_name) VALUES(?,?)')->execute([$id,$filename]);
+        $result = expect_json(curl_request($admin, ['id'=>(string)$id], [], null, 'DELETE'), 200);
+        check($result === null && !file_exists($path), 'DELETE own fixture commits DB and removes safe seed-style image');
+    }
 
 // Device 1 has transaction history → 409
 expect_json(curl_request($admin, ['id' => '1'], [], null, 'DELETE'), 409);
@@ -348,13 +343,17 @@ foreach (['0', '-1', 'abc', '01', '1.5'] as $badId) {
 // Extra query param on DELETE
 expect_json(curl_request($admin, ['id' => '22', 'extra' => '1'], [], null, 'DELETE'), 422);
 
-// ---- 12. Verify DB state after deletes ----
+// ---- 12. Verify seed preserved and only fixture rows/images removed ----
 $remaining = $pdo->query('SELECT id FROM devices WHERE id IN (21, 22, 23, 24) ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
-check($remaining === [23, 24], 'DB: only devices 23, 24 remain after deleting 21, 22');
-
-// Device images cascade-deleted by DB for 21, 22
-$imgCount = $pdo->query('SELECT COUNT(*) FROM device_images WHERE device_id IN (21, 22)')->fetchColumn();
-check((int) $imgCount === 0, 'DB: device_images for deleted devices 21, 22 removed by cascade');
+check($remaining === [21, 22, 23, 24], 'DB: all seed devices remain untouched');
+foreach ($fixtureIds as $id) {
+    check((int)$pdo->query('SELECT COUNT(*) FROM devices WHERE id='.$id)->fetchColumn() === 0, 'Fixture device removed');
+    check((int)$pdo->query('SELECT COUNT(*) FROM device_images WHERE device_id='.$id)->fetchColumn() === 0, 'Fixture image cascade removed');
+}
+} finally {
+    foreach ($fixtureIds as $id) $pdo->prepare('DELETE FROM devices WHERE id=?')->execute([$id]);
+    foreach ($fixtureFiles as $path) { clearstatcache(true, $path); if (is_file($path)) unlink($path); }
+}
 
 // ---- Summary ----
 echo 'TOTAL: ' . $checks . ' checks passed' . PHP_EOL;

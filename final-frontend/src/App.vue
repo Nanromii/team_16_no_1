@@ -240,8 +240,8 @@ onUnmounted(() => {
         :key="accountKey"
         @not-found="editNotFound"
       />
-      <DeviceListView v-else-if="hash === '#/devices'" />
-      <HistoryListView v-else-if="hash === '#/history'" />
+      <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
       <PlaceholderFeatureView
         v-else-if="hash === '#/devices/create'"
         :key="accountKey"

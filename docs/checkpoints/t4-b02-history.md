@@ -1,89 +1,40 @@
 # T4-B02 — No11: Lịch sử mượn
 
-## 1. Định danh, gate và trạng thái
+## 1. Định danh và trạng thái
 
-- Chức năng: **No11 — `[Admin] Lịch sử mượn > Tra cứu` (BB T4)**.
-- Owner: **B — Vũ Thu Hằng (`Snowyn-856`)**; reviewer theo phân công: **C — Vũ Quang Nam (`Nanromii`)** (C → B).
-- Branch: **`feat/t4-b02-device-list-history`**.
-- Ngày kiểm thử: **22/12/2026 (UTC+7)**.
-- **Trạng thái: In Progress — chưa đạt `Completed`**. Code và test đã viết, cần chạy lại trên máy có PHP 8.6.0 + Node 26.14.0.
+- Owner **B — Snowyn-856**, review **C — Nanromii**, [issue #36](https://github.com/Nanromii/team_16_no_1/issues/36), [PR #50](https://github.com/Nanromii/team_16_no_1/pull/50), branch `feat/t4-b02-device-list-history`.
+- **23/12/2026 UTC+7: In Progress — kỹ thuật đã chạy, chưa nhận Completed trước CI/merge/smoke main/Closed.** Review cũ COMMENTED ở `a69dfad`, không tự nhận APPROVED.
+- Phạm vi No11 read-only, một ảnh đại diện mỗi phase; không CSV/nhiều ảnh/popup/dashboard NC. No8 cùng issue có [checklist riêng](<t4-b02-device-list.md>), phải hoàn tất cả hai mới đóng #36.
 
-## 2. Phạm vi thay đổi
+## 2. Contract và thực hiện
 
-### File tạo mới
+- [Controller](<../../final-api/app/controller/history.php>) chỉ GET Admin; list allowlist device_q,borrower_q,overdue,page,per_page; detail chỉ id; trộn mode/array/saiUTF8/quá100/ID lỗi422, missing404, guest/User403, method ngoài GET405. Không CSRF cho GET, không UPDATE lịch sử.
+- [Model](<../../final-api/app/model/history.php>) JOIN transaction/device/user/classroom một hàng, bind đủ value/type, count chung điều kiện; mỗi phase chọn ảnh đầu sort_order/id bằng subquery không nhân bản. Projection không password/token/path máy.
+- overdue thiếu/**rỗng/0 = không lọc**, chỉ1 → `returned_date IS NULL AND end_transaction_plan<NOW()` UTC+7. Checkbox dùng chuỗi `'1'`/`''` đúng state; bỏ tick trở về all, không biến thành lọc ngược.
+- [View](<../../final-frontend/src/views/HistoryListView.vue>) hiển thị người/email/phòng, kế hoạch/thời điểm trả, hai ảnh **`web/borrow/`**; chưa trả ghi **Đang mượn**, ảnh trả **—**. Basename an toàn, ảnh404 fallback, mobile có nhãn thực.
+- [State](<../../final-frontend/src/composables/historyState.js>) revision/latest wins, disposed/identity/session403 không tái hiện protected rows. Tải lại phiên qua App chung, chỉ GET lại, không ghi/retry writer. Applied search/size phục hồi F5 từ preferences theo identity, không storage rows/token/account/File; GET vượt cuối sửa một lần.
 
-- [`final-api/app/controller/history.php`](<../../final-api/app/controller/history.php>): `GET history.php` (list/detail). Chỉ admin. GET nhận `device_q`, `borrower_q`, `overdue`, `page`, `per_page`; trả `{items, pagination}` với `is_overdue` tính toán, `borrow_image`/`return_image` qua subquery LIMIT 1.
-- [`final-api/app/model/history.php`](<../../final-api/app/model/history.php>): `HistoryModel::search()`, `::find()`. JOIN transaction → device/user/classroom một lần mỗi hàng, không nhân bản.
-- [`tests/history_check.php`](<../../tests/history_check.php>): harness HTTP/DB kiểm tra No11 (auth, lọc, phân trang, chi tiết, validation, method).
-- [`final-frontend/src/views/HistoryListView.vue`](<../../final-frontend/src/views/HistoryListView.vue>): Vue view lịch sử mượn, bộ lọc, phân trang.
-- [`final-frontend/src/composables/historyState.js`](<../../final-frontend/src/composables/historyState.js>): state lịch sử mượn (filter áp/chưa áp, phân trang).
+## 3. Expected / Actual — 23/12/2026
 
-### File đã sửa (dùng chung)
-
-- [`final-frontend/src/utils/navigation.js`](<../../final-frontend/src/utils/navigation.js>): thêm `#/history` vào `ADMIN_IMPLEMENTED_ROUTES`; header nav và admin menu hiển thị Lịch sử mượn.
-- [`final-frontend/src/App.vue`](<../../final-frontend/src/App.vue>): import và render `HistoryListView`.
-
-Không thay đổi database schema/seed, starter, lockfile, runtime hay CI.
-
-## 3. Môi trường thực chạy và hướng dẫn chạy lại
-
-| Thành phần | Mốc dự án / CI | Máy kiểm thử ngày 22/12/2026 |
+| Ca | Expected | Actual |
 |---|---|---|
-| PHP | **8.6.0** | **8.0.30** (XAMPP local); chưa chạy `php -n -l` |
-| Node / npm | **26.14.0** | **Chưa có trên máy** |
-| Database | MySQL-compatible / PDO | MariaDB 10.4.32; DB test riêng, import `schema.sql` → `seed.sql` → `verify.sql` |
-| API test server | PHP built-in / Apache + PHP 8.6 CGI | PHP 8.0.30 built-in; chưa chạy |
-| Browser | Chrome + Playwright | **Chưa chạy** do thiếu Node/Playwright |
+| Seed/list/detail |21 lượt, DESC ID,10 mặc định,20/trang, page2 còn1, detail shape | PASS — [history suite](<../../tests/history_check.php>) **134 assertions** |
+| Filters | device mã/tên, borrower tên/email, kết hợp AND, Unicode/literal LIKE | PASS — history + [edge suite](<../../tests/b02_edge_check.php>), mỗi row đúng lọc |
+| Overdue |1 chỉ open/end<NOW,0/rỗng/thiếu all | PASS — direct HTTP và Chrome all→overdue→all |
+| Phases/null | phase1/2 đại diện, NULL return_date/image đúng | PASS — seed và C03 borrow/return thật→History đọc dữ liệu commit; không coi fixture UI là DB proof |
+| Count | thêm ảnh phase khác không nhân total21 | PASS — fixture nhiều ảnh, finally dọn |
+| Errors/quyền |403/404/405/422, không leak nhạy cảm, không ghi lịch sử | PASS — malformed UTF8/type/mode/array/key/perpage |
+| Browser |ảnh hai phase tải file thật, UTC+7 text, fallback/null, mobile | PASS — bộ Chrome **28 checks** dùng chung No8+No11; network injections được ghi riêng |
+| Async/F5 |applied không draft, stale không thắng, quyền mất clear, unmount clear | PASS — [unit mới](<../../final-frontend/tests/device-history-state.test.js>), bộ tổng113 |
+| Regression | No4/T2/No7/No16, production build và lint | PASS — [checkpoint No8](<t4-b02-device-list.md>) |
 
-Lệnh chạy lại (môi trường đủ runtime):
+Runtime thực **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32 / Chrome**, API/DB/session/tệp biệt lập. Cách dựng sandbox, hash/HTTP identity proof, lệnh PHP/browser, cleanup/giới hạn tại [No8 mục3](<t4-b02-device-list.md#3-môi-trường-và-tái-lập-an-toàn>). Không sửa DB phát triển/schema/seed/CI/lockfile/runtime hệ thống.
 
-```powershell
-# Terminal 1 — PHP API copy
-& $php -c $phpIni -S 127.0.0.1:18340 -t $apiCopy
+## 4. Checklist No11 và bàn giao
 
-# Terminal 2 — HTTP/DB suites
-$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=43340;dbname=t4b02_test;charset=utf8mb4'
-$env:NO1_TEST_BASE_URL = 'http://127.0.0.1:18340/app/controller/history.php'
-& $php -c $phpIni tests/history_check.php $apiCopy
-```
-
-## 4. Ma trận kiểm thử — Expected / Actual
-
-| ID | Hạng mục | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| HS-01 | GET danh sách mặc định | 21 lượt, ID DESC, 10/trang, 3 trang | Chưa chạy | NOT TESTED |
-| HS-02 | Phân trang trang 2, 20 dòng | 1 lượt, trang 2/2 | Chưa chạy | NOT TESTED |
-| HS-03 | Lọc device_q (mã/tên) | Khớp thiết bị, literal `%_!` | Chưa chạy | NOT TESTED |
-| HS-04 | Lọc borrower_q (tên/email) | Khớp người mượn | Chưa chạy | NOT TESTED |
-| HS-05 | Lọc overdue=1/0 | Quá hạn / không quá hạn | Chưa chạy | NOT TESTED |
-| HS-06 | Chi tiết ?id= | 200, shape đầy đủ bao gồm borrow_image/return_image | Chưa chạy | NOT TESTED |
-| HS-07 | ID không tồn tại | 404 | Chưa chạy | NOT TESTED |
-| HS-08 | Validation 422 (sai id, overdue, phân trang, query dư) | 422 đúng error field | Chưa chạy | NOT TESTED |
-| HS-09 | Guest/user gọi GET | 403 | Chưa chạy | NOT TESTED |
-| HS-10 | Method POST/PUT/DELETE/PATCH | 405 + Allow | Chưa chạy | NOT TESTED |
-| HS-11 | returned_date NULL = Đang mượn; có giá trị = Đã trả | Hiển thị đúng | Chưa chạy | NOT TESTED |
-| HS-12 | is_overdue tính đúng UTC+7 | 1 khi chưa trả và end < NOW | Chưa chạy | NOT TESTED |
-
-## 5. Checklist theo Issue (đã đối chiếu chi tiết, chưa ghi PASS thực tế vì chưa chạy PHP 8.6.0/Node)
-
-### 11. Checklist triển khai
-
-- [x] **Code đã viết**: `GET history.php` list/detail; `device_q` theo mã/tên (device.code/name, literal `%_!`); `borrower_q` theo tên/email (user.name/email); `overdue` theo contract (0/1); `ORDER BY t.id DESC`; `per_page` 10/20; `count`/`total` + `STT` (`paginationOffset`).
-- [x] **Code đã viết**: JOIN `transactions` → `devices`/`users`/`classrooms` một lần mỗi hàng, không nhân bản; `borrow_image`/`return_image` qua subquery `LIMIT 1` (dominant phase 1/2); `is_overdue` tính toán (`returned_date IS NULL AND end_transaction_plan < NOW()` theo múi giờ server UTC+7); `returned_date` NULL = Đang mượn; có giá trị = Đã trả; ảnh trả chưa có = null.
-- [x] **Code đã viết**: Vue `HistoryListView` với bộ lọc `device_q`/`borrower_q`/`overdue`, phân trang, giữ `applied` filters sau tải lại (`applied`/`draftFilters`), ảnh lỗi fallback, mobile responsive (`@media max-width 760px`); không sửa lịch sử qua API đọc (chỉ `GET`).
-- [x] **Code đã viết**: không thêm dependency UI mới; không tin client (server `require_admin`); JSON envelope chuẩn + HTTP status đúng contract; không tạo dashboard, không giả dữ liệu.
-- [ ] **Chưa chạy thực tế**: CSS/lint, build frontend, test browser, chạy `tests/history_check.php` trên PHP 8.6.0 + MariaDB, hồi quy T2.
-
-### 12. Checklist kiểm thử (mã đã viết, chưa chạy)
-
-- [ ] Lọc thiết bị/người/kết hợp/overdue; ảnh phase 1 (mượn) và phase 2 (trả); chưa trả/đã trả/quá hạn; timezone UTC+7 và phân trang đúng.
-- [ ] Không sửa lịch sử qua API đọc (chỉ GET có sẵn); không leak dữ liệu nhạy cảm.
-- [ ] PHP 8.6.0, Node 26.14.0, Vue 3.5.47 theo lockfile; PHP lint + frontend build; không thay runtime hệ thống hoặc lockfile tùy tiện.
-- [ ] Test ghi trên DB/API riêng; không import đè DB cần giữ; che secret/email/password/token/đường dẫn máy; dọn record/tệp thử.
-
-### 13. Acceptance Criteria (chưa đạtCompleted)
-
-- [ ] No11 đủ nhóm checklist riêng: lịch sử read-only, DB thật/không dữ liệu hardcode.
-- [ ] Mọi nhóm chức năng có test expected/actual, dữ liệu/API/browser thật phù hợp; phản hồi reviewer đúng người (C), không tự nhận approval.
-- [ ] PR có liên kết đóng issue, CI HEAD cuối xáng, mọi trao đổi đã giải quyết.
-- [ ] PR merge `main` theo bảo vệ, smoke bản ghép đạt, Issue Closed rồi mới ghi `Completed`.
+- [x] GET list/detail read-only, filter AND/overdue đúng, DESC/10/20/count/STT và projection.
+- [x] Ảnh phase1/2 đúng thư mục, null/fallback/ngày trả UTC+7/người/phòng, không dashboard giả.
+- [x] Header/menu/guard/key identity, loading/error/retry/mobile; preferences đã áp không dữ liệu bảo vệ.
+- [x] HTTP/DB/browser thật, stale/injection ghi rõ, hồi quy/lint/build đúng runtime, dữ liệu thử finally dọn.
+- [x] C03 dùng schema/phase commit sẵn; B03 giữ cùng model/controller, ALL01 kiểm lại full create/edit→borrow→return→history khi B03 có endpoint.
+- [ ] CI HEAD cuối + PR merged main + smoke exact-main + #36 Closed trước Completed; không gỡ blocked #37/#41 chỉ vì code/test local xong.

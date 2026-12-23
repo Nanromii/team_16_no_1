@@ -95,12 +95,8 @@ class HistoryModel
             $params['borrower_email'] = $pattern;
         }
 
-        if ($overdue !== null) {
-            if ($overdue) {
-                $where .= ' AND t.returned_date IS NULL AND t.end_transaction_plan < NOW()';
-            } else {
-                $where .= ' AND (t.returned_date IS NOT NULL OR t.end_transaction_plan >= NOW())';
-            }
+        if ($overdue === true) {
+            $where .= ' AND t.returned_date IS NULL AND t.end_transaction_plan < NOW()';
         }
 
         return [$where, $params];

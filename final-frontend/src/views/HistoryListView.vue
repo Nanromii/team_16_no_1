@@ -5,11 +5,15 @@ import { createHistoryState } from '../composables/historyState.js'
 import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
 
+const props = defineProps({ storageKey: String })
+const emit = defineEmits(['retry-session'])
+let storage
+try { storage = window.sessionStorage } catch { /* Optional preferences. */ }
 const {
   draftFilters: filters, items, loading, error, permissionDenied,
   page, perPageDraft, pagination, paginationOffset,
   load, search, changePerPage, goToPage, dispose,
-} = createHistoryState({ api })
+} = createHistoryState({ api, storage, storageKey: props.storageKey })
 const busy = computed(() => loading.value)
 onMounted(() => load())
 onUnmounted(dispose)
@@ -41,12 +45,14 @@ function overdueClass(item) {
             placeholder="Tên hoặc email người mượn" :disabled="permissionDenied">
         </label>
         <label class="check" for="history-overdue">
-          <input id="history-overdue" v-model="filters.overdue" type="checkbox" :true-value="1" :false-value="0" :disabled="permissionDenied">
+          <input id="history-overdue" v-model="filters.overdue" type="checkbox" true-value="1" false-value="" :disabled="permissionDenied">
           Chỉ quá hạn
         </label>
         <button class="ui-button primary" type="submit" :disabled="busy || permissionDenied">Tìm kiếm</button>
       </form>
       <p v-if="error" role="alert" class="ui-alert">{{ error }}</p>
+      <button v-if="permissionDenied" type="button" @click="emit('retry-session')">Kiểm tra lại phiên đăng nhập</button>
+      <button v-else-if="error" type="button" :disabled="busy" @click="load()">Tải lại danh sách</button>
       <div class="catalog-summary">
         <p role="status">{{ loading ? 'Đang tải...' : `Số lượt mượn tìm thấy: ${pagination.total}` }}</p>
         <label for="per-page">Số dòng mỗi trang
@@ -62,8 +68,8 @@ function overdueClass(item) {
             <tr v-for="(item, index) in items" :key="item.id" :data-id="item.id">
               <td data-label="STT">{{ paginationOffset + index + 1 }}</td>
               <td data-label="Thiết bị"><strong>{{ item.device.code }}</strong><p>{{ item.device.name }}</p></td>
-              <td data-label="Ảnh mượn"><DeviceImage v-if="item.borrow_image" :filename="item.borrow_image.file_name" :name="`${item.device.name} mượn`" /></td>
-              <td data-label="Ảnh trả"><DeviceImage v-if="item.return_image" :filename="item.return_image.file_name" :name="`${item.device.name} trả`" /></td>
+              <td data-label="Ảnh mượn"><DeviceImage directory="borrow" :filename="item.borrow_image?.file_name" :name="`${item.device.name} lúc mượn`" /></td>
+              <td data-label="Ảnh trả"><DeviceImage v-if="item.returned_date && item.return_image" directory="borrow" :filename="item.return_image.file_name" :name="`${item.device.name} lúc trả`" /><span v-else>—</span></td>
               <td data-label="Người mượn">{{ item.user.name }}<p>{{ item.user.email }}</p></td>
               <td data-label="Phòng học">{{ item.classroom.name }}<p>{{ item.classroom.building }}</p></td>
               <td data-label="Thời gian dự kiến">{{ item.start_transaction_plan }} – {{ item.end_transaction_plan }}</td>

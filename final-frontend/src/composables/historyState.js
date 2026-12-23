@@ -1,16 +1,22 @@
 import { computed, reactive, ref } from 'vue'
 import { ApiError } from '../services/api.js'
 
-export function createHistoryState({ api }) {
-  const draftFilters = reactive({ device_q: '', borrower_q: '', overdue: '' })
-  let applied = { device_q: '', borrower_q: '', overdue: '' }
+export function createHistoryState({ api, storage, storageKey = 'no11.search.v1' }) {
+  let saved
+  try { saved = JSON.parse(storage?.getItem(storageKey) || 'null') } catch { /* Optional preferences. */ }
+  const valid = saved && typeof saved.device_q === 'string' && saved.device_q.length <= 200
+    && typeof saved.borrower_q === 'string' && saved.borrower_q.length <= 200
+    && ['', '1'].includes(saved.overdue)
+  let applied = valid ? { device_q: saved.device_q, borrower_q: saved.borrower_q, overdue: saved.overdue }
+    : { device_q: '', borrower_q: '', overdue: '' }
+  const draftFilters = reactive({ ...applied })
   const items = ref([])
   const loading = ref(false)
   const error = ref('')
   const permissionDenied = ref(false)
   const page = ref(1)
-  const perPage = ref(10)
-  const perPageDraft = ref(10)
+  const perPage = ref(valid && [10, 20].includes(saved.per_page) ? saved.per_page : 10)
+  const perPageDraft = ref(perPage.value)
   const pagination = reactive({ total: 0, total_pages: 1 })
   const paginationOffset = computed(() => (page.value - 1) * perPage.value)
 
@@ -27,6 +33,8 @@ export function createHistoryState({ api }) {
   function applyError(requestError) {
     if (requestError instanceof ApiError && requestError.status === 403) {
       permissionDenied.value = true
+      ++requestRevision
+      loading.value = false
       clearAdminData()
       error.value = requestError.errors.csrf
         ? 'Phiên CSRF đã hết hạn. Hãy kiểm tra lại phiên đăng nhập admin.'
@@ -37,7 +45,7 @@ export function createHistoryState({ api }) {
       ? requestError.message : 'Không thể kết nối tới API.'
   }
 
-  async function fetchPage(targetPage, filters, size) {
+  async function fetchPage(targetPage, filters, size, corrected = false) {
     const revision = ++requestRevision
     loading.value = true
     error.value = ''
@@ -45,11 +53,12 @@ export function createHistoryState({ api }) {
       const query = { ...filters, page: targetPage, per_page: size }
       if (query.overdue === '') delete query.overdue
       const { data } = await api.get('history.php', query)
-      if (!active || revision !== requestRevision) return
+      if (!active || permissionDenied.value || revision !== requestRevision) return
 
       const result = data.pagination
       if (result.page > result.total_pages && result.page > 1) {
-        return await fetchPage(Math.max(1, result.total_pages), filters, size)
+        if (corrected) throw new Error('Danh sách tiếp tục thay đổi; hãy tải lại.')
+        return await fetchPage(Math.max(1, result.total_pages), filters, size, true)
       }
 
       applied = filters
@@ -58,6 +67,7 @@ export function createHistoryState({ api }) {
       pagination.total_pages = result.total_pages
       page.value = result.page
       perPage.value = result.per_page
+      try { storage?.setItem(storageKey, JSON.stringify({ ...applied, overdue: applied.overdue || '', per_page: perPage.value })) } catch { /* Optional preferences. */ }
     } catch (requestError) {
       if (active && revision === requestRevision) applyError(requestError)
     } finally {
@@ -97,6 +107,7 @@ export function createHistoryState({ api }) {
   function dispose() {
     active = false
     ++requestRevision
+    clearAdminData()
   }
 
   return {

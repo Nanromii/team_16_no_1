@@ -15,22 +15,6 @@ function check(bool $ok, string $label): void
     echo 'ĐẠT: ' . $label . PHP_EOL;
 }
 
-function open_test_pdo(): PDO
-{
-    $dsn = getenv('NO1_TEST_DSN');
-    $baseUrl = getenv('NO1_TEST_BASE_URL');
-    if ($dsn === false || $dsn === '' || $baseUrl === false || $baseUrl === '') {
-        throw new RuntimeException('Cần NO1_TEST_DSN và NO1_TEST_BASE_URL tường minh.');
-    }
-
-    return new PDO($dsn, getenv('NO1_TEST_USER') ?: 'root', getenv('NO1_TEST_PASS') ?: '', [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-        PDO::ATTR_STRINGIFY_FETCHES => false,
-    ]);
-}
-
 function curl_request(
     array $session,
     array $query,
@@ -202,7 +186,8 @@ $apiRoot = isset($argv[1]) ? realpath($argv[1]) : realpath(__DIR__ . '/../final-
 if ($apiRoot === false) {
     throw new RuntimeException('API root không tồn tại.');
 }
-$pdo = open_test_pdo();
+require_once __DIR__ . '/b02_test_common.php';
+$pdo = b02_database($apiRoot);
 
 $adminLogin = getenv('NO1_TEST_ADMIN_LOGIN') ?: 'admin001';
 $adminPass = getenv('NO1_TEST_ADMIN_PASS') ?: 'AdminDemo123';
@@ -212,6 +197,7 @@ $userPass = getenv('NO1_TEST_USER_PASS') ?: 'UserDemo123';
 $admin = login_session($adminLogin, $adminPass);
 $user = login_session($userLogin, $userPass);
 $guest = [];
+b02_probe_api($pdo, $admin);
 
 // ---- 1. Auth checks ----
 expect_json(curl_request($guest, [], []), 403);

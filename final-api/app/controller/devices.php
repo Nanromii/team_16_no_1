@@ -18,7 +18,7 @@ class DeviceController
     {
         $this->allowOnly($query, ['q', 'device_type_id', 'available_flags', 'loan_statuses', 'page', 'per_page']);
 
-        if (isset($query['q']) && !is_string($query['q'])) {
+        if (array_key_exists('q', $query) && (!is_string($query['q']) || !mb_check_encoding($query['q'], 'UTF-8'))) {
             throw new ApiException(422, 'Từ khóa không hợp lệ.', ['q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
         }
         $keyword = trim((string) ($query['q'] ?? ''));
@@ -27,7 +27,7 @@ class DeviceController
         }
 
         $deviceTypeId = null;
-        if (array_key_exists('device_type_id', $query) && (string) $query['device_type_id'] !== '') {
+        if (array_key_exists('device_type_id', $query) && $query['device_type_id'] !== '') {
             $deviceTypeId = $this->queryInteger($query['device_type_id'], 'device_type_id');
         }
 

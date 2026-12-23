@@ -66,7 +66,7 @@ class DeviceModel
         return $row === false ? null : $this->normalize($row);
     }
 
-    /** Returns 'not_found'|'in_use'|'conflict'|['status'=>'deleted','cleanup'=>'removed'|'pending'|'protected']. */
+    /** Returns 'not_found'|'in_use'|'conflict'|['status'=>'deleted','cleanup'=>'removed'|'pending']. */
     public function delete(int $id): string|array
     {
         $this->db->beginTransaction();
@@ -99,23 +99,14 @@ class DeviceModel
             }
             $this->db->commit();
 
+            // Cleanup is post-commit: even a failed reference lookup must never
+            // turn an already committed deletion into a misleading HTTP 500.
             $cleanup = 'removed';
-            foreach ($imageRows as $image) {
-                $fileName = $image['file_name'] ?? '';
-                if ($fileName === '' || !preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g|gif)\z/i', $fileName)) {
-                    $cleanup = 'protected';
-                    continue;
-                }
-                // Không xóa tệp nếu thiết bị khác vẫn tham chiếu cùng tên tệp.
-                $ref = $this->db->prepare('SELECT id FROM device_images WHERE device_id <> :id AND file_name = :fn LIMIT 1');
-                $ref->execute(['id' => $id, 'fn' => $fileName]);
-                if ($ref->fetchColumn() !== false) {
-                    continue;
-                }
+            foreach (array_unique(array_column($imageRows, 'file_name')) as $fileName) {
                 try {
-                    upload_remove_image($fileName, 'device');
+                    $this->removeUnreferencedImage((string) $fileName);
                 } catch (Throwable $error) {
-                    error_log('Device image cleanup failed: ' . $error->getMessage());
+                    error_log('Device image cleanup pending.');
                     $cleanup = 'pending';
                 }
             }
@@ -134,6 +125,26 @@ class DeviceModel
                 }
             }
             throw $error;
+        }
+    }
+
+    private function removeUnreferencedImage(string $fileName): void
+    {
+        // Keep the generated-name-only shared helper strict. B02 additionally
+        // owns the existing safe seed basenames, confined to web/device.
+        if (!preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g|gif)\z/i', $fileName)) {
+            throw new RuntimeException('Unsafe device image basename.');
+        }
+        $ref = $this->db->prepare('SELECT id FROM device_images WHERE file_name = :filename LIMIT 1');
+        $ref->execute(['filename' => $fileName]);
+        if ($ref->fetchColumn() !== false) return;
+
+        $target = upload_destination_path('device') . DIRECTORY_SEPARATOR . $fileName;
+        if (is_link($target) || (file_exists($target) && !is_file($target))) {
+            throw new RuntimeException('Device image requires manual cleanup.');
+        }
+        if (is_file($target) && !@unlink($target)) {
+            throw new RuntimeException('Device image cleanup failed.');
         }
     }
 
@@ -175,8 +186,7 @@ class DeviceModel
             $statuses = array_values(array_unique(array_filter($loanStatuses, fn ($v) => is_string($v) && in_array($v, ['free', 'borrowed'], true))));
             if ($statuses !== []) {
                 $conditions = [];
-                foreach ($statuses as $index => $status) {
-                    $key = 'loan' . $index;
+                foreach ($statuses as $status) {
                     if ($status === 'free') {
                         $conditions[] = 'loan.id IS NULL';
                     } else {

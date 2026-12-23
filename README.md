@@ -86,6 +86,8 @@ Truy cập **http://127.0.0.1:5173/#/login** bằng tài khoản demo trong hư�
 
 Thiết lập runtime, build, cấu hình Windows/XAMPP và giới hạn upload: xem [hướng dẫn môi trường phát triển](<docs/development-setup.md>).
 
+Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11. Bộ lọc và số dòng đã áp dụng được giữ khi tải lại; Thêm/Sửa thiết bị là vị trí dành cho B03, chưa có form ghi. Trạng thái PR/kiểm thử/merge được ghi trong [tiến độ](<PROGRESS.md>), không suy hoàn tất từ việc menu đã hiện.
+
 ## 6. Quy trình phát triển và CI
 
 - Mỗi công việc dùng nhánh riêng từ `main`, commit theo **Conventional Commits** và tích hợp qua **Pull Request**; không push trực tiếp hoặc force-push `main`.

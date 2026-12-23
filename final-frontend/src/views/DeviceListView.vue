@@ -7,13 +7,17 @@ import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
 import AppDialog from '../components/AppDialog.vue'
 
+const props = defineProps({ storageKey: String })
+const emit = defineEmits(['retry-session'])
+let storage
+try { storage = window.sessionStorage } catch { /* Optional preferences. */ }
 const { message: dialogMessage, confirm: dialogConfirm, finish: dialogFinish } = useConfirmDialog()
 const {
   draftFilters: filters, deviceTypes, items, loading, error, permissionDenied,
-  deletingId, page, perPageDraft, pagination, paginationOffset,
+  deletingId, confirming, typesLoading, optionsError, notice, page, perPageDraft, pagination, paginationOffset,
   loadTypes, load, search, changePerPage, goToPage, remove, dispose,
-} = createDeviceState({ api, confirm: dialogConfirm })
-const busy = computed(() => loading.value || deletingId.value !== null)
+} = createDeviceState({ api, confirm: dialogConfirm, storage, storageKey: props.storageKey })
+const busy = computed(() => loading.value || confirming.value || deletingId.value !== null)
 onMounted(() => { loadTypes(); load() })
 onUnmounted(dispose)
 
@@ -49,7 +53,7 @@ function statusClass(item) {
             placeholder="Mã, tên hoặc mô tả thiết bị" :disabled="permissionDenied">
         </label>
         <label for="device-type">Loại thiết bị
-          <select id="device-type" v-model="filters.device_type_id" :disabled="permissionDenied">
+          <select id="device-type" v-model="filters.device_type_id" :disabled="permissionDenied || typesLoading">
             <option value="">Tất cả loại</option>
             <option v-for="type in deviceTypes" :key="type.id" :value="type.id">{{ type.code }} — {{ type.name }}</option>
           </select>
@@ -67,6 +71,10 @@ function statusClass(item) {
         <button class="ui-button primary" type="submit" :disabled="busy || permissionDenied">Tìm kiếm</button>
       </form>
       <p v-if="error" role="alert" class="ui-alert">{{ error }}</p>
+      <p v-if="optionsError" role="alert" class="ui-alert">Không tải được loại thiết bị: {{ optionsError }} <button type="button" :disabled="typesLoading" @click="loadTypes">Tải lại loại</button></p>
+      <p v-if="notice" role="status">{{ notice }}</p>
+      <button v-if="permissionDenied" type="button" @click="emit('retry-session')">Kiểm tra lại phiên đăng nhập</button>
+      <button v-else-if="error" type="button" :disabled="busy" @click="load()">Tải lại danh sách</button>
       <div class="catalog-summary">
         <p role="status">{{ loading ? 'Đang tải...' : `Số thiết bị tìm thấy: ${pagination.total}` }}</p>
         <label for="per-page">Số dòng mỗi trang

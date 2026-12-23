@@ -18,7 +18,7 @@ class HistoryController
         $this->allowOnly($query, ['device_q', 'borrower_q', 'overdue', 'page', 'per_page']);
 
         $deviceQ = $query['device_q'] ?? '';
-        if (!is_string($deviceQ)) {
+        if (!is_string($deviceQ) || !mb_check_encoding($deviceQ, 'UTF-8')) {
             throw new ApiException(422, 'Mã/tên thiết bị không hợp lệ.', ['device_q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
         }
         $deviceQ = trim($deviceQ);
@@ -27,7 +27,7 @@ class HistoryController
         }
 
         $borrowerQ = $query['borrower_q'] ?? '';
-        if (!is_string($borrowerQ)) {
+        if (!is_string($borrowerQ) || !mb_check_encoding($borrowerQ, 'UTF-8')) {
             throw new ApiException(422, 'Tên/email người mượn không hợp lệ.', ['borrower_q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
         }
         $borrowerQ = trim($borrowerQ);
@@ -38,7 +38,7 @@ class HistoryController
         $overdue = null;
         if (array_key_exists('overdue', $query)) {
             $value = $query['overdue'];
-            if (!is_string($value) || !in_array($value, ['0', '1'], true)) {
+            if (!is_string($value) || !in_array($value, ['', '0', '1'], true)) {
                 throw new ApiException(422, 'Bộ lọc quá hạn không hợp lệ.', ['overdue' => 'Chỉ nhận 0 hoặc 1.']);
             }
             $overdue = $value === '1' ? true : null;

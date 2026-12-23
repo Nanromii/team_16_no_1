@@ -1,100 +1,66 @@
 # T4-B02 — No8: Danh sách thiết bị
 
-## 1. Định danh, gate và trạng thái
+## 1. Định danh và trạng thái
 
-- Chức năng: **No8 — `[Admin] Thiết bị > Tìm kiếm` (BB T4)**.
-- Owner: **B — Vũ Thu Hằng (`Snowyn-856`)**; reviewer theo phân công: **C — Vũ Quang Nam (`Nanromii`)** (C → B).
-- Branch: **`feat/t4-b02-device-list-history`**.
-- Ngày kiểm thử: **22/12/2026 (UTC+7)**.
-- **Trạng thái: In Progress — chưa đạt `Completed`**. Code và test đã viết, cần chạy lại trên máy có PHP 8.6.0 + Node 26.14.0.
+- Owner **B — Snowyn-856**, reviewer **C — Nanromii**; [issue #36](https://github.com/Nanromii/team_16_no_1/issues/36), [PR #50](https://github.com/Nanromii/team_16_no_1/pull/50), branch `feat/t4-b02-device-list-history`.
+- **23/12/2026 (UTC+7): In Progress, kỹ thuật đã kiểm chứng; chờ required CI HEAD cuối/merge/smoke main/Closed**. Không tự nhận APPROVED. Review C COMMENTED tại `a69dfad` là nguồn phát hiện ban đầu, không phải kết quả của HEAD mới.
+- Rà lại HEAD `2024931`: SQL separator/bind/import dialog/route/nhãn mobile đã sửa; vẫn còn options revision dùng chung làm mất dropdown, checkbox number/string, ảnh history sai directory, cleanup seed gọi helper generated-only, thiếu test/lifecycle/docs. Đợt hoàn thiện này xử lý các điểm còn lại. PR có `Closes #36` khi cập nhật hồ sơ.
+- Giữ nguyên No4 đã Completed qua PR46/main `d5e0894`; không lùi checklist việc khác. No9/No10 vẫn là B03, không triển khai trong B02.
 
-## 2. Phạm vi thay đổi
+## 2. Phạm vi và bàn giao
 
-### File tạo mới
+- [Controller](<../../final-api/app/controller/devices.php>) GET list/detail, DELETE; Admin đọc lại server, CSRF ghi; query allowlist, UTF-8/ID/type/array strict, lỗi JSON chuẩn.
+- [Model](<../../final-api/app/model/devices.php>) cùng điều kiện count/items, bind đủ value/type, ID DESC, 10/20, ảnh đầu sort_order/id; unique open-device của schema bảo đảm JOIN lượt mở tối đa một hàng. Không JOIN toàn ảnh/lịch sử nhân total.
+- DELETE khóa device rồi current-read lịch sử trong transaction, 409 cả lịch sử đã trả/lượt mở; FK giữ lớp chặn cuối. Không cần khóa type vì DELETE không lấy/đổi type sau đó; borrow/transfer giữ type(s) → device, không đảo khóa. B03 ghép POST vào **cùng** controller/model, giữ GET/DELETE. C03 thật đã có trên main; ALL01 tiếp tục kiểm chuỗi đầy đủ với B03.
+- Sau commit dọn basename an toàn trong `web/device`, giữ ảnh còn tham chiếu. Không nới helper upload chung; lỗi basename/symlink/unlink/reference query → **202 `{cleanup:"pending"}`**, DB đã xóa, log an toàn, UI báo chờ dọn/không gửi lại DELETE. Không giả rollback sau commit.
+- [View](<../../final-frontend/src/views/DeviceListView.vue>) dùng Header/client/pagination/dialog chung; Sửa/Xóa chỉ `loan_status==='free'` kể cả hỏng; loại có tên, khả dụng và trạng thái mượn độc lập. B03 Thêm/Sửa là placeholder rõ ràng.
+- [State](<../../final-frontend/src/composables/deviceState.js>): revision riêng options/list, 403 vô hiệu cả hai và xóa protected data, dispose/đổi identity ngăn response muộn; recovery xác minh session qua App, không retry DELETE. Reload sau xóa giữ options, applied filters và size; trang co lại sửa tối đa một lần. Chỉ preferences đã GET thành công lưu sessionStorage theo identity; không rows/token/ảnh/account/File.
 
-- [`final-api/app/controller/devices.php`](<../../final-api/app/controller/devices.php>): `GET devices.php` (list/detail) và `DELETE devices.php?id=…`. Chỉ admin + CSRF. GET nhận `q`, `device_type_id`, `available_flags[]`, `loan_statuses[]`, `page`, `per_page`; trả `{items, pagination}` với `loan_status` suy từ lượt chưa trả, `image` qua subquery LIMIT 1 (không nhân bản hàng). DELETE chỉ nhận `id`; chặn nếu thiết bị đã có lịch sử (FK RESTRICT) hoặc đang mượn; sau xóa DB, dọn tệp ảnh thiết bị trên đĩa.
-- [`final-api/app/model/devices.php`](<../../final-api/app/model/devices.php>): `DeviceModel::search()`, `::find()`, `::delete()`. Transaction + `FOR UPDATE` khi xóa; rollback an toàn. Dùng `device_type_options.php` cho dropdown (không tự tạo API loại trùng).
-- [`tests/device_check.php`](<../../tests/device_check.php>): harness HTTP/DB kiểm tra No8 (auth, lọc, phân trang, chi tiết, validation, method, xóa).
-- [`final-frontend/src/views/DeviceListView.vue`](<../../final-frontend/src/views/DeviceListView.vue>): Vue view danh sách thiết bị, bộ lọc, phân trang, nút Sửa (nối B03), nút Xóa (confirm dialog).
-- [`final-frontend/src/composables/deviceState.js`](<../../final-frontend/src/composables/deviceState.js>): state danh sách thiết bị (filter áp/chưa áp, phân trang, xóa, load types).
+## 3. Môi trường và tái lập an toàn
 
-### File đã sửa (dùng chung)
+Thực chạy **PHP8.6.0 NTS VS18 / Node26.14.0 / Vue3.5.47 / Vite8.4.1 / MariaDB10.4.32 / Chrome headless Playwright**. Runtime portable riêng, không thay XAMPP/PATH toàn máy/lockfile/CI/schema/seed. DB riêng loopback **43352**, tên **`final_course_t4_b02`**, PHP hai worker **8000/18000**, Vue5173; API/session/upload tách khỏi source và DB phát triển. Built-in dùng được cho GET/DELETE; không claim kiểm JSON413 mới.
 
-- [`final-frontend/src/utils/navigation.js`](<../../final-frontend/src/utils/navigation.js>): thêm `#/devices`, `#/history` vào `ADMIN_IMPLEMENTED_ROUTES`; `#/devices/create` vào `ADMIN_RESERVED_ROUTES`; bổ sung `parseDeviceEditHash()` (trả shape nhất quán với `parseClassroomEditRoute`); `isAdminRoute()` nhận route sửa thiết bị; header nav và admin menu hiển thị Thiết bị / Lịch sử mượn.
-- [`final-frontend/src/App.vue`](<../../final-frontend/src/App.vue>): import và render `DeviceListView`, `HistoryListView`; placeholder `PlaceholderFeatureView` cho `#/devices/edit` (B03).
-- [`final-frontend/src/composables/historyState.js`](<../../final-frontend/src/composables/historyState.js>): state lịch sử mượn (filter, phân trang).
-- [`final-frontend/src/views/HistoryListView.vue`](<../../final-frontend/src/views/HistoryListView.vue>): Vue view lịch sử mượn.
-
-Không thay đổi database schema/seed, starter, lockfile, runtime hay CI.
-
-## 3. Môi trường thực chạy và hướng dẫn chạy lại
-
-| Thành phần | Mốc dự án / CI | Máy kiểm thử ngày 22/12/2026 |
-|---|---|---|
-| PHP | **8.6.0** | **8.0.30** (XAMPP local); chưa chạy `php -n -l` |
-| Node / npm | **26.14.0** | **Chưa có trên máy** — chưa chạy `node --test`, `npm run build` |
-| Database | MySQL-compatible / PDO | MariaDB 10.4.32; DB test riêng, import `schema.sql` → `seed.sql` → `verify.sql` |
-| API test server | PHP built-in / Apache + PHP 8.6 CGI | PHP 8.0.30 built-in; chưa chạy |
-| Browser | Chrome + Playwright | **Chưa chạy** do thiếu Node/Playwright |
-
-Lệnh chạy lại (môi trường đủ runtime):
+1. Tạo MariaDB datadir mới/DB rỗng, import [schema](<../../database/schema.sql>) → [seed](<../../database/seed.sql>), không import đè DB cần giữ.
+2. Copy API sang thư mục disposable, **tạo đủ thư mục** `web/device`, `web/borrow`, `web/avatar`, copy [fixtures](<../../database/fixtures/README.md>). Chỉ đổi DB config trong API copy sang DB trên; PHP ini riêng bật pdo_mysql/mbstring/fileinfo/curl/intl, timezone UTC+7, session và upload tmp riêng.
+3. Chạy API copy worker1: `php -c <ini> -S 127.0.0.1:8000 -t <apiCopy>`; worker2 cùng cấu hình port18000. Vue theo hướng dẫn [môi trường](<../development-setup.md>).
+4. Chạy lệnh dưới bằng runtime đúng phiên bản:
 
 ```powershell
-# Terminal 1 — PHP API copy
-& $php -c $phpIni -S 127.0.0.1:18340 -t $apiCopy
-
-# Terminal 2 — HTTP/DB suites
-$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=43340;dbname=t4b02_test;charset=utf8mb4'
-$env:NO1_TEST_BASE_URL = 'http://127.0.0.1:18340/app/controller/devices.php'
-& $php -c $phpIni tests/device_check.php $apiCopy
-$env:NO1_TEST_BASE_URL = 'http://127.0.0.1:18340/app/controller/history.php'
-& $php -c $phpIni tests/history_check.php $apiCopy
+$env:NO1_TEST_DSN='mysql:host=127.0.0.1;port=43352;dbname=final_course_t4_b02;charset=utf8mb4'
+$env:NO1_TEST_BASE_URL='http://127.0.0.1:8000/app/controller/devices.php'
+php -c <ini> tests/device_check.php <apiCopy>
+php -c <ini> tests/history_check.php <apiCopy>
+php -c <ini> tests/b02_edge_check.php <apiCopy>
+node --test final-frontend/tests/*.test.js
+npm --prefix final-frontend run build
 ```
 
-## 4. Ma trận kiểm thử — Expected / Actual
+[Harness chung](<../../tests/b02_test_common.php>) từ chối repo API/DB khác, so identity DSN với config copy, so hash source và marker HTTP trước DELETE. [Device suite](<../../tests/device_check.php>) chỉ xóa fixture tự tạo, finally dọn, giữ seed. [Edge suite](<../../tests/b02_edge_check.php>) finally dọn rows/files/trigger, hai kết nối và quan sát PROCESSLIST làm barrier, không chỉ sleep/đếm request.
 
-| ID | Hạng mục | Expected | Actual | Trạng thái |
-|---|---|---|---|---|
-| DV-01 | GET danh sách mặc định | 24 thiết bị, ID DESC, 10/trang, 3 trang | Chưa chạy | NOT TESTED |
-| DV-02 | Phân trang trang 2, 20 dòng | 4 thiết bị, trang 2/2 | Chưa chạy | NOT TESTED |
-| DV-03 | Lọc q theo mã/tên/mô tả | Khớp mã/tên, literal `%_!` | Chưa chạy | NOT TESTED |
-| DV-04 | Lọc device_type_id | Chỉ thiết bị của loại đó | Chưa chạy | NOT TESTED |
-| DV-05 | Lọc available_flags[] (0/1) | Khả dụng / hỏng | Chưa chạy | NOT TESTED |
-| DV-06 | Lọc loan_statuses[] (free/borrowed) | Đang rảnh / đang mượn | Chưa chạy | NOT TESTED |
-| DV-07 | Chi tiết ?id= | 200, shape đầy đủ bao gồm image | Chưa chạy | NOT TESTED |
-| DV-08 | ID không tồn tại | 404 | Chưa chạy | NOT TESTED |
-| DV-09 | Validation 422 (sai id, type, flags, statuses, phân trang, query dư) | 422 đúng error field | Chưa chạy | NOT TESTED |
-| DV-10 | Xóa thiết bị không có lịch sử | 200, DB xóa, ảnh dọn, device_images cascade | Chưa chạy | NOT TESTED |
-| DV-11 | Xóa thiết bị đã có lịch sử | 409, giữ DB và ảnh | Chưa chạy | NOT TESTED |
-| DV-12 | Xóa ID không tồn tại | 404 | Chưa chạy | NOT TESTED |
-| DV-13 | Guest/user gọi GET/DELETE | 403 | Chưa chạy | NOT TESTED |
-| DV-14 | CSRF thiếu/sai trên DELETE | 403 | Chưa chạy | NOT TESTED |
-| DV-15 | Method PUT/POST/PATCH | 405 + Allow | Chưa chạy | NOT TESTED |
-| DV-16 | Hồi quy: không phá No2/No3/No4 | Các suite cũ vẫn đạt | Chưa chạy | NOT TESTED |
+Browser: đặt `NO1_PLAYWRIGHT_MODULE` tới Playwright cài **ngoài repo**, `NO1_BROWSER_URL` nếu không5173. Tạo fixture bằng `php tests/b02_browser_fixture.php <apiCopy> create`, lấy ID vào `NO1_B02_DEVICE_ID`; chạy `node final-frontend/tests/device-history.browser.mjs`, finally gọi helper `cleanup`. Optional `NO1_SCREENSHOTS` là thư mục ngoài Git. Browser login mật khẩu seed thật; phần mock status/ảnh lỗi được ghi rõ trong test, không thay bằng chứng HTTP/DB.
 
-## 5. Checklist theo Issue (đã đối chiếu chi tiết, chưa ghi PASS thực tế vì chưa chạy PHP 8.6.0/Node)
+## 4. Expected / actual — chạy mới 23/12
 
-### 11. Checklist triển khai
+| Nhóm | Expected | Actual |
+|---|---|---|
+| Default/list/detail | seed24, DESC,10/20, total không nhân ảnh/lịch sử | PASS; device suite217 assertions |
+| Filters | type/q Unicode, literal `%_!`, available/loan từng/cả hai/none/kết hợp | PASS; kiểm từng row type, empty type/all, missing type/empty result |
+| Query/quyền | malformed/nested/invalid UTF8/ID/page/key, guest/User403, CSRF403, method405 | PASS; safe envelope, không lộ secrets |
+| DELETE | fixture200, history409, missing404, cascade + file thật | PASS; seed24 nguyên vẹn, chạy lại được |
+| Cleanup | seed/generated/shared + DB fault + filesystem fault | PASS; rollback giữ row/file; shared giữ đến tham chiếu cuối; real Windows no-delete-sharing handle →202, row đã xóa/file còn |
+| Concurrency | chờ khóa rồi recheck current history; borrow sau committed delete không orphan | PASS; DELETE HTTP vs protocol commit; C03 borrow HTTP thật vs DELETE commit, observed FOR UPDATE wait |
+| UI | real login/Home/options/filter/ảnh/Cancel/Esc/double confirm/refresh | PASS; Chrome28 checks, đúng1 DELETE fixture, recovery403 không phát lại ghi |
+| UI edge/mobile | bốn flag×loan, broken image, protected clear,390px | PASS; injection ghi rõ, không overflow, data-label thực render |
+| Regression | No4/T2/No7/No16 còn hoạt động | PASS; No4 browser28 + HTTP209, No2 PHP52, upload48/auth46/login54; No7/No16 shell10 |
+| Unit/build/lint | runtime đề, không sửa dependency/CI | PASS; unit113 (14 ca mới state), build67 modules; PHP backend+tests lint |
 
-- [x] **Code đã viết**: `GET devices.php` list/detail; `q` tìm mã/tên/mô tả (code/name/description, literal `%_!`); `device_type_id` từ `device_type_options.php`; `available_flags[]` (0/1) và `loan_statuses[]` (free/borrowed) đúng contract; `ORDER BY d.id DESC`; `per_page` 10/20; `count`/`total` + `STT` (`paginationOffset`); ảnh đại diện qua subquery `LIMIT 1` (không nhân bản hàng); `loan_status` suy từ `transactions.returned_date IS NULL`.
-- [x] **Code đã viết**: `DELETE devices.php?id=…` chỉ nhận `id`; chặn nếu thiết bị đã có lịch sử (`transactions` có `device_id`) hoặc đang mượn → 409; giữ FK RESTRICT; `FOR UPDATE` + transaction; rollback an toàn; sau commit DB dọn `device_images` (cascade DB) và tệp ảnh trên đĩa (`upload_remove_image`).
-- [x] **Code đã viết**: Vue `DeviceListView` chỉ hiện nút **Sửa/Xóa** khi `loan_status === 'free'` (đang rảnh); confirm dialog Hủy không ghi; xác nhận xóa gửi DELETE rồi kiểm tra lại server; ảnh lỗi fallback (`DeviceImage`); mobile responsive (`@media max-width 760px` với `data-label`); link **Sửa** `#/devices/edit?id=` và **Thêm** `#/devices/create` nối sang B03; giữ `applied` filters sau tải lại (`applied`/`draftFilters` tách biệt).
-- [x] **Code đã viết**: không thêm dependency UI mới (tái sử dụng `AppDialog`, `AppPagination`, `DeviceImage`, `useConfirmDialog`); không tin quyền/ID/trạng thái client (server `require_admin` + `require_csrf_for_write_methods`); JSON envelope chuẩn + HTTP status đúng contract.
-- [ ] **Chưa chạy thực tế**: CSS/lint, build frontend, test browser desktop/mobile, chạy `tests/device_check.php` trên PHP 8.6.0 + MariaDB, hồi quy No2/No3/No4.
+Chi tiết No11/phase/overdue tại [checkpoint lịch sử](<t4-b02-history.md>). Edge suite **377 assertions**, bao gồm device217, không cộng hai lần. Số kiểm thử không phải số checkbox.
 
-### 12. Checklist kiểm thử (mã đã viết, chưa chạy)
+## 5. Checklist nghiệm thu B02
 
-- [ ] Danh sách: từng lọc/kết hợp/chọn cả hai/không chọn/loại không tồn tại, `q` Unicode/LIKE, page 10/20/trang cuối/vượt cuối/empty, `count` không nhân vì nhiều ảnh/lịch sử.
-- [ ] Xóa: Cancel/đúng/quyền/CSRF/404; thiết bị có lịch sử hoặc lượt mở 409; chỉ xóa bản ghi/ảnh tương ứng; lỗi DB/cleanup không thành công giả (log, không rollback DB).
-- [ ] Cạnh tranh xóa với mượn trên hai kết nối: dùng fixture giao dịch trong DB riêng khi C03 chưa sẵn; sau ghép chạy lại endpoint thật, không bỏ server checks vì nút bị ẩn.
-- [ ] Guest/User/API trực tiếp 403; query/type/method lỗi; không leak tài khoản nhạy cảm; hồi quy T2; kiểm responsive/async stale response.
-- [ ] PHP 8.6.0, Node 26.14.0, Vue 3.5.47 theo lockfile; PHP lint + frontend build; không thay runtime hệ thống hoặc lockfile tùy tiện.
-- [ ] Test ghi trên DB/API riêng; không import đè DB cần giữ; che secret/email/password/token/đường dẫn máy; dọn record/tệp thử; mock không thay kiểm chứng nghiệp vụ thật.
-
-### 13. Acceptance Criteria (chưa đạtCompleted)
-
-- [ ] No8 đủ nhóm checklist riêng: danh sách/xóa thiết bị, DB thật/không dữ liệu hardcode.
-- [ ] Giữ ràng buộc lịch sử/đang mượn, khóa server, bộ lọc/phân trang đúng; không kéo CSV/popup xem ảnh lớn NC vào nghiệm thu.
-- [ ] Mọi nhóm chức năng có test expected/actual, dữ liệu/API/browser thật phù hợp; phản hồi reviewer đúng người (C), không tự nhận approval.
-- [ ] PR có liên kết đóng issue, CI HEAD cuối xáng, mọi trao đổi đã giải quyết.
-- [ ] PR merge `main` theo bảo vệ, smoke bản ghép đạt, Issue Closed rồi mới ghi `Completed`.
+- [x] GET list/detail/lọc/count/ảnh/status/size/ID và JSON/auth server.
+- [x] DELETE free/history/FK/transaction/current read/cleanup rõ kết quả; dialog Cancel/Esc/double click/unmount.
+- [x] Options lifecycle/permission/error/retry; applied filters/F5, protected data disposal, mobile/fallback.
+- [x] Kiểm PHP/DB/browser thật trên môi trường riêng; fault/race và hồi quy có expected/actual.
+- [x] Giữ No4; bàn giao cùng file B03/C03, contract/Header/README/PROGRESS đồng bộ theo phạm vi.
+- [ ] Required CI **HEAD cuối** thành công, PR merge main, smoke exact merged main và issue Closed. Chỉ sau đó đánh dấu Completed/gỡ blocked B03; ALL01 còn phụ thuộc khác.
