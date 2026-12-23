@@ -98,7 +98,7 @@ Bàn giao đã merge main qua PR44: [controller](<../final-api/app/controller/us
 
 ALL01 #41 **vẫn Blocked** theo mọi tiên quyết A/B/C; không tick/gỡ block toàn ALL01 hay checklist gộp T4/T5. #39 gate đã đủ theo nguồn, #40 đã In Progress sau dependency trực tiếp #13/#39. Không thêm C01/B02/B03 thành dependency C03.
 
-C01/C02 đã merge cả hai trên main `19a954f`; các worktree/nhánh khác được bảo toàn, C03 không lấy mã chưa merge. Trước PR fetch/main/review diff/test lại các hunk shell/docs; A review C03 chưa xảy ra, không nhận approval/CI/merge mới.
+C01/C02 đã merge cả hai trên main `19a954f`; các worktree/nhánh khác được bảo toàn, C03 không lấy mã chưa merge. Ngày23/12 C03 đã nhận review A COMMENTED, sửa ba nhóm góp ý và merge origin/main `d4d8638` vào branch; giữ cả route No4/No7/No16/No17/No18. Kết quả mới tại checkpoint C03, không nhận APPROVED hoặc PR đã merge vào main.
 
 ## 7. C03 #40 — bàn giao khóa, dữ liệu và gate còn lại
 

@@ -140,7 +140,7 @@ C01 main smoke: `git archive --format=tar main` (verify SHA19a954f) ra thư mụ
 - [x] C01/C02 docs/checklist đối chiếu merge/Closed/review COMMENTED/CI và smoke exact-main mới, giữ test lịch sử. Đã cập nhật **issue body GitHub cả #38/#39/#40** ngày21/12 theo bằng chứng: #38 mục11–13 **19/19**, #39 **20/20**; #40 mục11 **9/9**, mục12 **8/8 trong phạm vi C và ngoại lệ B chưa sẵn đã ghi rõ**, mục13 **2/5**. Tổng C03 **19/22**; ba AC cuối giữ chưa tick: [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) đã có nhưng review A/CI HEAD cuối/merge/smokeC03main/Closed chưa đủ. Không chỉnh #41.
 - [x] Review diff backend/frontend/tests/docs; PHP8.6 lint **34/34**, frontend unit **83/83**, production build **52 modules**, docs UTF8 **12 tài liệu /294 local links** (anchors đã sửa), git diff --check PASS. Backend commit **`f6d63ad`**, frontend **`d3c52e0`**, tests **`1e1f171`**; docs commit theo sau (xem git log). Đây là bằng chứng local tại187cdc1 trước mở PR, không thay required CI HEAD mới.
 - [x] Push/tạo [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) về main theo ủy quyền20:43 UTC+7, có `Closes #40`, link #38/#39; reviewer đúng A — tuan-hoang-le qua workflow sẵn có sau CI xanh. Không suy từ request thành review/approval.
-- [ ] Required GitHub PHP lint/Frontend build **HEAD PR cuối**, review A và xử lý phản hồi: [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) Open, CI HEAD cuối sẽ xác minh trực tiếp; chưa review A. Kết quả CI sau sự kiện ghi bằng comment PR/issue để không tạo commit tự tham chiếu SHA/CI chưa tồn tại.
+- [ ] Required GitHub PHP lint/Frontend build **HEAD PR cuối**, review A và xử lý phản hồi: [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) Open; A đã review COMMENTED ngày22/12, ba nhóm góp ý được xử lý ngày23/12 tại mục10. CI HEAD sau push phải xác minh trực tiếp. Kết quả CI sau sự kiện ghi bằng comment PR để không tạo commit tự tham chiếu SHA/CI chưa tồn tại.
 - [ ] Merge main, smoke bản ghép, Issue Closed, Completed: **chưa**, không được tự thực hiện.
 
 Không tick hoặc gỡ blocked các gate toàn T4/T5/ALL01#41; chỉ ghi đóng góp C01/C02/C03. C03 chưa Completed dù local tests xanh.
@@ -148,3 +148,27 @@ Không tick hoặc gỡ blocked các gate toàn T4/T5/ALL01#41; chỉ ghi đóng
 ## 9. Push và PR — 21/12/2026
 
 Chủ repo trực tiếp cho phép push/tạo PR lúc20:43 UTC+7. Trước push: working tree sạch, fetch origin/main vẫn19a954f (không có main commit mới), không lấy branch B chưa merge, kiểm required protection chỉ PHP lint/Frontend build, giữ nguyên mọi cấu hình. Đã push4commit ban đầu tới187cdc1 và tạo [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47), base main/head feat/t4-c03-borrow-return, Closes #40 và links #38/#39, không auto-merge. Commit docs theo sau chỉ cập nhật trạng thái PR; feature/test không đổi. Required checks sẽ được đối chiếu **SHA cuối** trực tiếp trên GitHub, không dùng CI của187cdc1 thay SHA docs mới. Bằng chứng final/comment ở PR và #40; review A/merge/smoke main/Closed/Completed còn chờ đúng gate.
+
+## 10. Xử lý review và đồng bộ main — 23/12/2026 (UTC+7)
+
+A — `tuan-hoang-le` đã review **COMMENTED** trên `72cb2b7` ngày22/12, không phải APPROVED. Đã đối chiếu cả ba nhóm góp ý với #40/No17/No18 và chấp nhận vì không mở rộng BB/NC:
+
+| Review | Sửa / commit | Bằng chứng mới |
+|---|---|---|
+| Không hardcode DB cho lock-timeout test | `ec74058`: lấy `NO1_TEST_DSN/USER/PASS`, mở kết nối thứ hai và xác minh cùng database/server/port với API copy **trước mọi ghi fixture**; cập nhật lệnh tái lập | Toàn suite **427 assertions PASS** với port **43347**, tài khoản thử riêng có mật khẩu; thiếu DSN hoặc trỏ nhầm DB đều fail sớm đúng message |
+| Code success và miền năm | `8af0478`: borrow chỉ201/return chỉ200; mã thiếu/sai kiểu/sai endpoint thành kết quả chưa xác định, giữ draft và buộc đọc lại; năm1000–9999 | Thêm5 unit cases, cả biên1000/9999 và0000/0001/0999/10000; sai code không onSuccess/không POST replay |
+| Ảnh lỗi, field error và a11y | `5514778`: reset ảnh lúc mượn theo URL; xóa đúng key lỗi khi sửa phòng/ngày/note/File; `aria-describedby` chỉ tham chiếu lỗi đang có, giữ hint/counter | Browser C03 **28 checks PASS**, gồm ảnh lỗi→409 injection→đọc lại cùng filename, clear field errors và không dangling ID |
+
+Đã fetch và merge **origin/main `d4d8638f63ce2322e60141be58ab576627615824`** vào C03 bằng merge commit **`6e809e0`**. Xử lý5 conflict: App/navigation giữ route Admin No4/No7 và User No16/No17/No18; PROGRESS/README/team-handoff giữ bằng chứng A01/B01 mới và C01/C02/C03, không lấy nhánh A/B chưa merge. Không merge PR47 vào main, không đổi schema/runtime/dependency/CI/protection.
+
+### Kiểm tra lại trên bản ghép `6e809e0`
+
+- PHP **8.6.0**, Node **26.14.0**, MariaDB **10.4.32**, DB mới/datadir/API/session/files riêng; không chạm DB3306 hoặc dữ liệu cũ. Cấu hình tài khoản thử nằm ngoàiGit.
+- **89/89 frontend unit PASS**, gồm test route No4 từ main và No7/No16/No17/No18; production build **54 modules PASS**.
+- PHP lint **38/38 tracked PHP PASS** (backend25 + tests/database13), gồm mã main mới và suite C03.
+- C03 HTTP/DB/upload/two-worker **427 assertions PASS** lần nữa sau merge; auth46/upload48/login54/mail helper67 PASS. Mail dùng test-double/socket loopback, **không gửi email thật**.
+- Browser C03 **28/28 PASS** lần nữa; No4 **28/28 PASS** real API/DB sau ghép để kiểm route/chức năng main không mất. Những injection error/network/delay được ghi rõ trong suite, không thay kiểm chứng DB thật.
+- Lần browser sau merge đầu tiên bị Vite overlay do watcher EBUSY ở tệp tạm khi sửa conflict; không coi là PASS. Đã dừng/chạy lại **server test do phiên tạo** rồi chạy lại cả hai suite đạt; không sửa app/runtime để né lỗi.
+- Diff-check dùng `core.whitespace=cr-at-eol` riêng lệnh vì `/final-api/** -text` và các tệp PHP từ main giữ CRLF; không normalize lại mã người khác. Nội dung feature và conflict được review theo cả hai parent.
+- Browser cleanup chỉ xóa các lượt có marker riêng của C03 và ảnh của chúng; No4 tự DELETE phòng fixture. Không commit cookie/config/log/runtime/screenshot mới. CI của HEAD cuối phải xác minh **sau push**, không dùng CI cũ thay thế.
+- #40 vẫn **In Progress**, PR47 **Open**; không nhận APPROVED/Completed/Closed và không tick ALL01/T4/T5. Chủ repo chỉ yêu cầu merge **main vào nhánh**, không yêu cầu merge PR vào main.

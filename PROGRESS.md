@@ -128,7 +128,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 - [ ] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: 4 thẻ thiết bị/đang mượn/quá hạn/lượt hôm nay và bảng tối đa 5 lượt quá hạn; ghép vào trang chủ do A phụ trách — **Chưa bắt đầu**.
 - [x] **C-CH-01 — T2**: C01 đã merge sau review của A; [26/26 test client và smoke GET announcement](<docs/checkpoints/t2-c01-api-client.md>); B đã nhận hướng dẫn theo xác nhận của chủ repo — **Hoàn thành**.
 - [x] **C-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
-- [ ] **C-RV-T4/T5**: **Đang thực hiện phần C** — C01/C02 đã review A COMMENTED, merge/Closed/smoke; C03 chưa review A, giữ A→C. Có bàn giao khóa/data History và test B protocol fixture, không nhận ALL01/T4/T5 nghiệm thu chung hoặc APPROVED.
+- [ ] **C-RV-T4/T5**: **Đang thực hiện phần C** — C01/C02 đã review A COMMENTED, merge/Closed/smoke; C03 đã có review A COMMENTED ngày22/12, ba nhóm góp ý được sửa ngày23/12 (xem checkpoint), giữ A→C; không giả APPROVED. Có bàn giao khóa/data History và test B protocol fixture, không nhận ALL01/T4/T5 nghiệm thu chung hoặc APPROVED.
 
 ### Nâng cao (4 điểm, T5 tùy chọn)
 
@@ -311,6 +311,10 @@ Khi phát sinh lỗi, thêm dòng có mã việc liên quan, bước tái hiện
 C03 #40 chuyển native **In progress** khi bắt đầu trên branch đúng từ main trên. DB/PHP/Vue No17/18 có thật, không chỉ kế hoạch; mã/doc/test đã push và mở [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) theo ủy quyền20:43 UTC+7; CI HEAD cuối/review A/merge/smoke main/Closed chưa đủ nên **không Completed**. C-BB05/06 và toàn bộ checklist gộp CH-06-T4/T5, C-RV-T4/T5, T4-01/03/04/05, KT liên quan giữ chưa tick, chỉ ghi đóng góp C đã đạt. Không thay trạng thái A/B, không gỡ blocked ALL01#41.
 
 [Checkpoint C03](<docs/checkpoints/t4-c03-borrow-return.md>): ma trận expected/actual, môi trường đúng runtime, DB/API/upload/session biệt lập; real two-worker borrow/return và C01 endpoint, B protocol fixture không phải endpoint thật; browser/No7/No16/Header/client/upload regression, lệnh chạy lại/cleanup/gate còn lại. No16 action bật trên **C03 branch**, không suy ra đã có trên main.
+
+### Follow-up C03 — 23/12/2026
+
+A đã review COMMENTED ngày22/12; ba nhóm góp ý hợp lý đã sửa bằng các commit `ec74058`/`8af0478`/`5514778`. Đã merge main `d4d8638` vào nhánh qua `6e809e0`, xử lý5 conflict giữ cả No4/No7/No16/No17/No18 và hồ sơ A/B. Test mới trên bản ghép: unit89/89, build54modules, lint38PHP, C03 HTTP/DB427, browserC03 28 + No4 28, auth46/upload48/login54/mail67 PASS. [Checkpoint C03 mục10](<docs/checkpoints/t4-c03-borrow-return.md#10-xử-lý-review-và-đồng-bộ-main--23122026-utc7>) phân loại test thật/injection và giới hạn. PR47 vẫn Open/#40 InProgress; CI HEAD sau push phải kiểm mới, không nhận APPROVED hoặc merge PR vào main/Closed/Completed. Các số/ngữ cảnh ngày21/12 bên trên là lịch sử; không tick ALL01/T4/T5.
 
 ### Đóng góp riêng T4-A01 #32 (không tích các mục gộp)
 
