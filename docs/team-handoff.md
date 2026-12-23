@@ -1,6 +1,6 @@
 # Bàn giao nhóm và điểm tích hợp A/B/C
 
-## 1. Trạng thái hiện tại — 20/12/2026 (UTC+7)
+## 1. Trạng thái hiện tại — 21/12/2026 (UTC+7)
 
 Đối chiếu `main` tại `c7f3d7f` sau [PR #29](https://github.com/Nanromii/team_16_no_1/pull/29): **9/9 Issue cá nhân T2 đã tested/merged/Closed**. [Ma trận gate và kiểm thử chạy lại](<checkpoints/t2-readiness-audit.md>) là hồ sơ chi tiết; [PROGRESS](<../PROGRESS.md>) là checklist chính.
 
@@ -18,11 +18,13 @@
 
 **ALL01 #13 — Hoàn thành nghiệm thu T2**, chốt tại [PR #31](https://github.com/Nanromii/team_16_no_1/pull/31). Chủ repo thực hiện 64 bước demo pass và xác nhận A/B/C đều đã nghiệm thu, kể cả chạy máy; không yêu cầu thêm ảnh/log riêng hoặc approval GitHub mới. Mười ba góp ý UI/UX được xử lý trong cùng PR, hồi quy trên DB/API riêng. Giảng viên chấm repo public/`main`, không có bước gửi riêng. Kết quả đầy đủ ở [biên bản ALL01](<checkpoints/t2-integration.md>).
 
-**T4-C01 #38 / No7 — In Progress trên `feat/t4-c01-device-type-edit`**: PUT validate/update và route `#/device-types/{id}/edit` đã có trên branch; đã push và mở [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43), chưa merge main; đã yêu cầu reviewer đúng A — `tuan-hoang-le`, không tự nhận approval. [Checkpoint No7](<checkpoints/t4-c01-device-type-edit.md>) có test mới, gate #13 và checklist bàn giao. **Follow-up 21/12:** đã có review A COMMENTED, xử lý reset thông báo404 theo route/danh tính, lỗi required code/hours, loading link và counter mô tả; browser review31 + UI14 + unit55/build44 modules PASS. Hai suite browser follow-up mock API, không thay kết quả DB/HTTP thật ngày20/12. Sau đồng bộ main PR #44: unit71/build49 modules + shell No7/No16 10/10, browser review31/UI14 đều PASS. Chờ CI HEAD cuối trên PR, merge/smoke main/Closed; không coi COMMENTED là APPROVED. Không nhầm với client T2-C01 #10.
+**Trạng thái hiện hành — đối chiếu GitHub 21/12/2026 (UTC+7):** C01 [#38](https://github.com/Nanromii/team_16_no_1/issues/38) và C02 [#39](https://github.com/Nanromii/team_16_no_1/issues/39) đã **Completed / Closed**, lần lượt [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) → main `19a954f`, [PR #44](https://github.com/Nanromii/team_16_no_1/pull/44) → `92efc8f`. Chủ repo xác nhận C01/C02 hoàn tất trong yêu cầu C03; review A thực tế là **COMMENTED** (kể cả PR44 có lời đồng ý trong body), không giả GitHub APPROVED. Required CI feature/main đã kiểm trực tiếp; smoke mới trên **bản main chính xác `19a954f`**: No7 browser34 (real login/API + injection ghi riêng), No16 smoke6 thật, build49 modules. Chi tiết nguồn và checklist ở checkpoint C01/C02. C03 [#40](https://github.com/Nanromii/team_16_no_1/issues/40) **In Progress**, branch `feat/t4-c03-borrow-return` từ main trên; dependency trực tiếp **#13 + #39**, không C01/B02/B03. [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) Open theo ủy quyền20:43 UTC+7; CI HEAD cuối/review A/merge/smoke main/Closed C03 chưa đủ; ALL01 #41 vẫn blocked theo toàn bộ tiên quyết.
 
-**Đồng bộ main 21/12:** No16/C02 đã merge qua [PR #44](https://github.com/Nanromii/team_16_no_1/pull/44) (`92efc8f`) và được giữ nguyên khi tích hợp vào nhánh No7 để giải quyết conflict/khởi chạy CI. Nội dung “branch chưa merge” ở mục6 là snapshot bàn giao C02 trước merge; không suy ra No7 đã vào main hoặc C02 đã Completed nếu chưa kiểm đủ checklist/smoke/Closed.
+**Hồ sơ lịch sử:** các đoạn C01/C02 ghi In Progress/chưa merge tại ngày20/12 hoặc trước12:11Z21/12 là trạng thái thời điểm đó, không phải hiện tại. Giữ test cũ không đổi số/ý nghĩa; checkpoint đã bổ sung nguồn merge/review/CI và smoke mới riêng.
 
 **T4-B01 #35 / No4 — Completed22/12:** [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main `d5e0894`, #35 Closed; C review B **COMMENTED**, đủ7 góp ý, required CI HEAD `ebe7ac0`/main2/2 xanh, smoke exact-main mới No4 HTTP/DB212 + Chrome28 + unit72/build PASS. [Checkpoint No4](<checkpoints/t4-b01-classroom-edit.md>) có expected/actual/khóa/cleanup/File/lifecycle/mobile/lệnh chạy và checklist19/19. Khi ghép App/navigation/controller/model phải giữ cả route No4/No7/No16 và GET/DELETE/create T2, không đè file branch cũ. #41 chỉ cập nhật dependency #35 đủ4 điều kiện, còn #33/#34/#36/#37/#40 Open nên giữ blocked. Các nghiệp vụ khác theo issue riêng, không suy toàn T4/T5/NC đã hoàn tất.
+
+**Ngoài phần C đã triển khai:** Admin thiết bị/user/lịch sử, đăng ký/kích hoạt/reset/profile/dashboard còn theo A/B/T5; helper email T4-A01 đã có trên main, không đồng nghĩa các luồng email nghiệp vụ đã xong. Không tuyên bố toàn T4 hoàn tất. C03 trên branch này có No17/18 BB, không NC.
 
 ## 2. Mỗi thành viên làm một lần
 
@@ -68,7 +70,7 @@ Các dòng A/B/C là phân công trách nhiệm đã hoàn tất cho T2 theo xá
 - Giữ mã loại khi có device vẫn sửa field khác. Không bulk-update prefix thiết bị. `max_hours` mới chỉ áp dụng lần mượn sau; không sửa hoặc tái phán xét lịch sử.
 - UNIQUE race → 422 đúng code/name, rollback; timeout/deadlock → rollback/409, client đọc lại và xác nhận mới. Kết quả ghi mất response không được retry mù.
 - Đã kiểm bằng fixture DB hai process/kết nối với barrier IPC + quan sát INNODB_LOCK_WAITS: cả writer insert/transfer khóa trước và C01 khóa trước; không prefix sai/cập nhật dở. Fixture gọi model C01 thật, writer mô phỏng hợp đồng B03 trên DB riêng, **không phải endpoint-to-endpoint**. UNIQUE có barrier sau precheck và hai HTTP PUT thật đồng thời.
-- ALL01 #41 phải chạy lại với endpoint B03 thật, gồm tạo/chuyển loại ở hai thứ tự, source thay đổi, DELETE loại, lock failure/rollback, login/CSRF; không được tick phụ thuộc #38 cho đến checklist + test + merge main + Closed. ALL01 vẫn blocked nếu còn bất kỳ prerequisite chưa đủ.
+- ALL01 #41 phải chạy lại với endpoint B03 thật, gồm tạo/chuyển loại ở hai thứ tự, source thay đổi, DELETE loại, lock failure/rollback, login/CSRF; phần #38 đã đủ gate như mục1; không suy ra ALL01 đủ mọi tiên quyết. ALL01 vẫn blocked nếu còn bất kỳ prerequisite chưa đủ.
 
 ## 5. PR, checklist và tài liệu
 
@@ -78,22 +80,30 @@ Các dòng A/B/C là phân công trách nhiệm đã hoàn tất cho T2 theo xá
 - **README mục Tài liệu dự án chỉ chứa tài liệu chính lâu dài** (thiết lập, database, contract, bàn giao, yêu cầu, phân công, tham khảo, tiến độ). Audit/test/checkpoint/ảnh/ghi nhận PR đặt trong [hồ sơ checkpoint](<checkpoints/t2-readiness-audit.md>) và liên kết qua PROGRESS/tài liệu mảng, không thêm vào bảng chính ở các giai đoạn sau.
 - Không commit output build/dependency/upload thật/secret/dump thật. Không thêm framework/ORM/router/CI/deploy/SMTP/NC để hoàn tất T2.
 
-## 6. T4-C02 #39 — No16, riêng branch chưa merge
+## 6. T4-C02 #39 — No16 đã merge; C03 nhận bàn giao
 
-**In Progress — đã triển khai và kiểm thử local, chưa Completed.** Owner **C — Nanromii**, reviewer đúng phân công **A — tuan-hoang-le**. Branch `feat/t4-c02-user-device-search` tạo từ main `e059219` sau xác minh #13 checklist/test/PR31 merged/Closed. Đã được chủ repo ủy quyền chia commit/push/tạo PR ngày 20/12/2026; [PR/CI của branch](https://github.com/Nanromii/team_16_no_1/pulls?q=is%3Apr+head%3Afeat%2Ft4-c02-user-device-search). Chưa review/merge/Closed/smoke main, không nhận CI đã xanh trước khi thực chạy. [Checkpoint/bằng chứng/checklist và PR body](<checkpoints/t4-c02-user-device-search.md>).
+**Completed / Closed** qua [PR44](https://github.com/Nanromii/team_16_no_1/pull/44) main `92efc8f`; C — Nanromii, reviewer A — tuan-hoang-le COMMENTED có lời đồng ý, không trạng thái APPROVED. Checklist và nguồn test/review/CI/smoke mới tại [checkpoint C02](<checkpoints/t4-c02-user-device-search.md>).
 
-Bàn giao mới trên branch: [controller](<../final-api/app/controller/user_devices.php>), [UserDeviceSearchModel](<../final-api/app/model/user_device_search.php>) chỉ đọc riêng User; `#/user/devices` → [view](<../final-frontend/src/views/UserDeviceListView.vue>), Header/Home/guard chung. Không chiếm file devices của B, không mở API Admin cho User. Public item/422/403/404/filter/order/ảnh tại [contract mục 10](<api-contract.md#10-t4-c02-39--get-user-devices-branch-chưa-merge>); không migration/schema/seed mới.
+Bàn giao đã merge main qua PR44: [controller](<../final-api/app/controller/user_devices.php>), [UserDeviceSearchModel](<../final-api/app/model/user_device_search.php>) chỉ đọc riêng User; `#/user/devices` → [view](<../final-frontend/src/views/UserDeviceListView.vue>), Header/Home/guard chung. Không chiếm file devices của B, không mở API Admin cho User. Public item/422/403/404/filter/order/ảnh tại [contract mục 10](<api-contract.md#10-t4-c02-39--get-user-devices-đã-merge>); không migration/schema/seed mới.
 
 ### C03 #40 nhận gì
 
 - Public item có id của **device**, device_type.max_hours, một ảnh hoặc null, loan_status, is_mine boolean, current_transaction_id chỉ cho chính chủ lượt mở; không tên/email/user ID/ID lượt người khác.
-- [userDeviceAction](<../final-frontend/src/composables/userDeviceState.js>): borrow dùng `device_id=item.id`; return dùng `transaction_id=item.current_transaction_id`, tuyệt đối không đổi chỗ hai ID. Descriptor để gắn event `open-loan-action` sau này; **C02 chưa emit event/chưa route hành động**, nút đúng điều kiện hiện disabled + ghi chú C03 chưa triển khai.
+- [userDeviceAction](<../final-frontend/src/composables/userDeviceState.js>) giữ device_id vs own transaction_id. C03 đã gắn emit/handler và hai route thật trên branch, nút Mượn/Trả bật đúng điều kiện; server luôn recheck quyền/trạng thái. Nút disabled là snapshot lịch sử C02, không phải code hiện hành branch.
 - Return state: `{q,loan_statuses,mine,page,per_page}` trong sessionStorage `no16.search.v1`, chỉ applied đã tải thành công, không rows/account/transaction ID. Khi C03 có trang thật, giữ key này, thành công hoặc Hủy quay `#/user/devices` để mount/reverify/reload; draft riêng C03 không thuộc C02. Thiết bị có thể biến mất khỏi mine/free, trang vượt cuối được sửa một lần; tải vẫn lỗi thì báo/Tải lại, không vòng lặp.
 - Snapshot No16 không giữ chỗ, không chứng minh quyền trả hiện tại; C03 bắt buộc xác minh server/khóa/transaction/CSRF riêng theo contract. Không triển khai borrow.php/return.php/borrow_options.php/upload hoặc transaction mượn–trả trong C02.
-- Tiêu chí bật: #39 đủ bốn gate, #40 đủ điều kiện bắt đầu và thực sự có API/route, cập nhật handler/allowlist/App/tests/docs, kiểm chứng endpoint thật No16 → Mượn → danh sách → Trả → danh sách. Test descriptor/nút disabled hiện tại **không phải** test thành công No17/No18.
+- Tiêu chí bật: #39 đủ bốn gate, #40 đủ điều kiện bắt đầu và thực sự có API/route, cập nhật handler/allowlist/App/tests/docs, kiểm chứng endpoint thật No16 → Mượn → danh sách → Trả → danh sách. Test descriptor/nút disabled của C02 lịch sử **không phải** test No17/No18; C03 branch đã có browser/API thật riêng tại checkpoint C03.
 
 ### ALL01 #41 và phối hợp song song
 
-ALL01 còn Blocked khi bất kỳ issue cá nhân nào chưa đủ gate. Giữ prerequisite #39 của #40/#41 chưa tích cho tới checklist + test + PR merged main + Issue Closed, kiểm **toàn bộ** tiên quyết trước Ready. C02 không phụ thuộc C01, B02/B03 hay C03; seed T2 đủ phát triển.
+ALL01 #41 **vẫn Blocked** theo mọi tiên quyết A/B/C; không tick/gỡ block toàn ALL01 hay checklist gộp T4/T5. #39 gate đã đủ theo nguồn, #40 đã In Progress sau dependency trực tiếp #13/#39. Không thêm C01/B02/B03 thành dependency C03.
 
-C01/C02 dùng worktree riêng. C02 chỉ sửa hunk App/navigation/tests/docs của No16; không nhận No7 đã có main, không cập nhật C-BB-03 hoặc bằng chứng C01 hộ. Trước merge fetch main, giữ thay đổi PR vào trước, review diff và chạy lại navigation/session/Header/No16 cùng No7 **nếu đã merge**. Review A → C chưa xảy ra ở local; không tự nhận approval. ALL01 chốt toàn luồng endpoint thật và lịch sử B, không suy từ fixture SQL của C02.
+C01/C02 đã merge cả hai trên main `19a954f`; các worktree/nhánh khác được bảo toàn, C03 không lấy mã chưa merge. Ngày23/12 C03 đã nhận review A COMMENTED, sửa ba nhóm góp ý và merge origin/main `d4d8638` vào branch; giữ cả route No4/No7/No16/No17/No18. Kết quả mới tại checkpoint C03, không nhận APPROVED hoặc PR đã merge vào main.
+
+## 7. C03 #40 — bàn giao khóa, dữ liệu và gate còn lại
+
+[Checkpoint C03](<checkpoints/t4-c03-borrow-return.md>) và [contract khóa](<api-contract.md#11-t4-c03-40--mượn-và-trả>) là nguồn. Borrow parent type → device → open loan → phòng/User shared; recheck type hint, duration/max_hours current. Return device → User shared → conditional transaction UPDATE, không type/history-duration lock. B create/transfer/edit/delete giữ type IDs tăng dần trước device, không đảo thứ tự; rollback409/read lại với source đổi/lock conflict. Không sửa lịch sử khi max_hours đổi.
+
+B history đọc transactions/transaction_images type1/type2 đã commit theo shape/schema cũ; returned_date server UTC+7, loan gốc giữ nguyên. Chưa có history/devices B endpoint trên main, race sửa/xóa/chuyển dùng DB protocol fixture độc lập; ALL01 phải chạy endpoint-to-endpoint và chuỗi history, không nhận fixture là B thật.
+
+C03 local test không thay review A/CI HEAD PR/merge/smoke bản ghép/Closed. Chủ repo đã ủy quyền push/tạo PR20:43 UTC+7 ngày21/12; đã mở [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) về main, có Closes #40 và links #38/#39. Giữ workflow thông báo/yêu cầu review A sau CI xanh; không tự nhận review/approval. Không auto-merge/push main/đổi protection. Mục checklist C03 chỉ tick đúng kết quả kỹ thuật; gate cuối giữ mở.
