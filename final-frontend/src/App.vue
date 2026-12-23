@@ -11,8 +11,10 @@ import {
 import {
   parseClassroomEditRoute,
   parseDeviceTypeEditHash,
+  parseLoanHash,
   resolveGuardedHash,
 } from './utils/navigation.js'
+import LoanActionView from './views/LoanActionView.vue'
 import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
@@ -32,11 +34,30 @@ const hash = ref(window.location.hash)
 const notice = ref('')
 const listNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
+const loanRoute = computed(() => parseLoanHash(hash.value))
+const loanNotice = ref('')
+function openLoanAction(descriptor) {
+  loanNotice.value = ''
+  handleNavigate(descriptor.action === 'borrow'
+    ? `#/user/devices/${descriptor.device_id}/borrow` : `#/user/loans/${descriptor.transaction_id}/return`)
+}
+function finishLoan(message = '') {
+  loanNotice.value = message
+  handleNavigate('#/user/devices')
+}
 const accountKey = computed(() => `${authSession.role}:${authSession.account?.id}:${authSession.account?.logged_in_at}`)
 // Keep the 404 notice on arrival at No5, but never across routes or identities.
 watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
   if (targetHash !== '#/device-types' || identity !== previousIdentity) listNotice.value = ''
+  if (targetHash !== '#/user/devices' || identity !== previousIdentity) loanNotice.value = ''
 }, { flush: 'sync' })
+// Batch authSession's separate reactive assignments: an initial/F5 guest->User
+// hydration must not look like switching away from a transient User with no account.
+watch(accountKey, (identity, previousIdentity) => {
+  if (identity !== previousIdentity && /^user:[1-9][0-9]*:/.test(previousIdentity)) {
+    try { window.sessionStorage.removeItem('no16.search.v1') } catch { /* Optional preferences. */ }
+  }
+}, { flush: 'post' })
 function editNotFound() {
   listNotice.value = 'Không tìm thấy loại thiết bị hoặc bản ghi đã bị xóa.'
   navigateTo('#/device-types')
@@ -225,7 +246,9 @@ onUnmounted(() => {
     </template>
 
     <template v-else-if="isUser">
-      <UserDeviceListView v-if="hash === '#/user/devices'" />
+      <UserDeviceListView v-if="hash === '#/user/devices'" :key="accountKey" :notice="loanNotice" @open-loan-action="openLoanAction" />
+      <LoanActionView v-else-if="loanRoute" :key="`${accountKey}:${hash}`" :action="loanRoute.action" :id="loanRoute.id"
+        @complete="finishLoan" @cancel="finishLoan()" />
       <PlaceholderFeatureView
         v-else-if="hash === '#/user/profile'"
         title="Hồ sơ cá nhân"
