@@ -96,7 +96,11 @@ Chuẩn bị đúng runtime ngoài hệ thống theo [development setup](<../dev
 & $php -c $ini -S 127.0.0.1:8000 -t $apiCopy
 # Terminal khác:
 & $php -c $ini -S 127.0.0.1:18000 -t $apiCopy
-# Terminal test tại gốc repo:
+# Terminal test tại gốc repo: dùng cùng DB/credentials với cấu hình API copy.
+# Thay port bằng port của instance thử; không dùng DB cần giữ.
+$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=43340;dbname=final_course_t4_c03;charset=utf8mb4'
+$env:NO1_TEST_USER = 'root' # Hoặc tài khoản riêng trên DB thử.
+$env:NO1_TEST_PASS = '' # Điền local qua môi trường, không commit mật khẩu.
 & $php -c $ini tests/loan_check.php $apiCopy
 $env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=43340;dbname=final_course_t4_c02;charset=utf8mb4'
 $env:NO1_TEST_API_URL = 'http://127.0.0.1:18002/app/controller'

@@ -9,6 +9,13 @@ require_once "$root/app/controller/loan_common.php";
 $db = db();
 if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'final_course_t4_c03') throw new RuntimeException('Wrong DB.');
 $db->exec("SET time_zone='+07:00'");
+$dsn = getenv('NO1_TEST_DSN');
+if (!$dsn) throw new RuntimeException('Set NO1_TEST_DSN to the disposable API database before running this suite.');
+$other = new PDO($dsn, getenv('NO1_TEST_USER') ?: 'root', getenv('NO1_TEST_PASS') ?: '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$databaseIdentity = 'SELECT DATABASE(), @@hostname, @@port';
+if ($other->query($databaseIdentity)->fetch(PDO::FETCH_NUM) !== $db->query($databaseIdentity)->fetch(PDO::FETCH_NUM)) {
+    throw new RuntimeException('NO1_TEST_DSN must point to the same disposable database as the API copy.');
+}
 $checks=0; $jars=[]; $created=[]; $temps=[];
 function check(bool $ok, string $label): void { global $checks; if (!$ok) throw new RuntimeException($label); ++$checks; }
 function request(array $session, string $path, ?array $body=null, int $status=200, ?string $field=null, int $port=8000): mixed {
@@ -214,8 +221,7 @@ try {
             $originalDevice23['code'],$originalDevice23['device_type_id'],$originalDevice23['available_flag'],$originalDevice23['updated']]);
     }
     // Lock failure is expected concurrency, not SQL500; map real timeout and injected driver deadlock independently.
-    $dsn='mysql:host=127.0.0.1;port=43340;dbname=final_course_t4_c03;charset=utf8mb4';
-    $other=new PDO($dsn,'root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$other->exec('SET innodb_lock_wait_timeout=1');
+    $other->exec('SET innodb_lock_wait_timeout=1');
     $db->beginTransaction();$db->query("SELECT id FROM device_types WHERE id=$typeId FOR UPDATE")->fetchAll();
     try{(new LoanModel($other,3))->borrow(LoanInput::borrow(array_diff_key(borrowFields(),['image'=>1])),[]);throw new LogicException('Expected lock conflict');}
     catch(ApiException $e){check($e->status===409&&!$other->inTransaction(),'real lock timeout rolls back to business409');}
