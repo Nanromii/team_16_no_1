@@ -23,10 +23,12 @@ import ClassroomCreateView from './views/ClassroomCreateView.vue'
 import ClassroomEditView from './views/ClassroomEditView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
+import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
 import UserHomeView from './views/UserHomeView.vue'
 import UserDeviceListView from './views/UserDeviceListView.vue'
+import UserListView from './views/UserListView.vue'
 
 const hash = ref(window.location.hash)
 const notice = ref('')
@@ -186,6 +188,14 @@ onUnmounted(() => {
     </section>
   </main>
 
+  <ForgotPasswordView
+    v-else-if="!authSession.authenticated && hash === '#/forgot-password'"
+    :error-message="actionError || authSession.syncError"
+    :session-loading="authSession.loading || loggingOut"
+    @retry-session="refreshAndGuard(false)"
+    @navigate="handleNavigate"
+  />
+
   <LoginView
     v-else-if="!authSession.authenticated || hash === '#/login'"
     :notice="notice"
@@ -193,6 +203,7 @@ onUnmounted(() => {
     :session-loading="authSession.loading || loggingOut"
     @retry-session="refreshAndGuard(false)"
     @logged-in="handleLoggedIn"
+    @navigate="handleNavigate"
   />
 
   <div v-else-if="authSession.role && authSession.account" class="app-shell">
@@ -225,6 +236,7 @@ onUnmounted(() => {
         :key="accountKey"
         @not-found="editNotFound"
       />
+      <UserListView v-else-if="hash === '#/users'" :key="accountKey" />
       <AdminHomeView
         v-else
         :account="authSession.account"

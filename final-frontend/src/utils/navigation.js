@@ -1,11 +1,16 @@
 import { API_BASE_URL } from '../services/api.js'
 
+const PUBLIC_GUEST_ROUTES = new Set([
+    '#/login',
+    '#/forgot-password',
+])
 const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/admin',
     '#/classrooms',
     '#/classrooms/create',
     '#/device-types',
     '#/device-types/create',
+    '#/users',
 ])
 const ADMIN_RESERVED_ROUTES = new Set()
 const ADMIN_ALLOWED_ROUTES = new Set([
@@ -127,6 +132,7 @@ export function getHeaderNavLinks(role) {
             { label: 'Trang chủ', hash: '#/admin' },
             { label: 'Phòng học', hash: '#/classrooms' },
             { label: 'Loại thiết bị', hash: '#/device-types' },
+            { label: 'Quản lý user', hash: '#/users' },
         ]
     }
 
@@ -218,9 +224,9 @@ export function getAdminMenuGroups() {
             items: [
                 {
                     label: 'Tìm kiếm',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/users',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4)',
                 },
             ],
         },
@@ -349,6 +355,13 @@ export function resolveGuardedHash({
     currentHash,
 }) {
     if (!authenticated) {
+        if (PUBLIC_GUEST_ROUTES.has(currentHash)) {
+            return {
+                targetHash: currentHash,
+                deniedAdmin: false,
+            }
+        }
+
         return {
             targetHash: '#/login',
             deniedAdmin: false,

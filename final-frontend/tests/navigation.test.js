@@ -179,3 +179,37 @@ test('route guard protects admin and user routes based on server session role', 
     { targetHash: '#/admin', deniedAdmin: false },
   )
 })
+
+// Verify T4-A02 routes: guest #/forgot-password and admin #/users are properly guarded.
+test('T4-A02 forgot-password and admin user management routes follow role guard rules', () => {
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: '#/forgot-password' }),
+    { targetHash: '#/forgot-password', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/forgot-password' }),
+    { targetHash: '#/admin', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/forgot-password' }),
+    { targetHash: '#/user', deniedAdmin: false },
+  )
+
+  assert.equal(isAdminRoute('#/users'), true)
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/users' }),
+    { targetHash: '#/users', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/users' }),
+    { targetHash: '#/user', deniedAdmin: true },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: '#/users' }),
+    { targetHash: '#/login', deniedAdmin: false },
+  )
+
+  const usersGroup = getAdminMenuGroups().find((group) => group.key === 'users')
+  assert.equal(usersGroup.items[0].hash, '#/users')
+  assert.equal(usersGroup.items[0].implemented, true)
+})
