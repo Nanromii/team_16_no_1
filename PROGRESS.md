@@ -43,7 +43,7 @@ Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được g
 | Thành viên | Họ tên / MSSV / Email / GitHub | Mảng phụ trách trọn luồng | Điểm BB | Điểm NC | Review chéo | Trạng thái nghiệp vụ (không tính helper/client) |
 |---|---|---|---:|---:|---|---|
 | **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | Hoàn thành A01/A02/A03 T2; T4/T5 chưa bắt đầu |
-| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Hoàn thành No2/No3 T2; T4/T5 chưa bắt đầu |
+| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | Hoàn thành No2/No3 T2; No4/T4-B01 #35 Completed/Closed, [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main d5e0894, CI/smoke/checklist đủ. Phần T4/T5 khác không suy từ No4 |
 | **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 Completed; C01 #38/PR43 và C02 #39/PR44 Completed/Closed; C03 #40 In Progress, [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) Open, chưa merge. T5 chưa bắt đầu |
 | **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | Đang thực hiện |
 
@@ -100,14 +100,14 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 - [x] **B-BB-01 — No2, T2 (1 điểm)**: tìm kiếm/phân trang phòng học theo tòa nhà/từ khóa; xóa có xác nhận, không xóa phòng có lịch sử mượn — **Hoàn thành** ([kiểm thử No2](<docs/checkpoints/t2-b02-classroom-search.md>)).
 - [x] **B-BB-02 — No3, T2 (1 điểm)**: [PR #28](https://github.com/Nanromii/team_16_no_1/pull/28) merged `615ccc3`, #9 Closed; 414 HTTP/DB (gồm JSON 413 trên Apache/PHP 8.6 CGI), 52 No2, 48 B01 và Chrome 18 mock + 18 login thật chạy lại đạt trên bản merged; A03 ghép dưới Header chung — **Hoàn thành** ([checkpoint No3](<docs/checkpoints/t2-b03-classroom-create.md>)).
-- [ ] **B-BB-03 — No4, T4 (1 điểm)**: sửa phòng học theo ba bước, giữ ảnh cũ khi không chọn ảnh mới, xử lý ID không tồn tại — **Chưa bắt đầu**.
+- [x] **B-BB-03 — No4, T4 (1 điểm)**: **Completed 22/12** — [#35 Closed](https://github.com/Nanromii/team_16_no_1/issues/35), [PR #46 merged main `d5e0894`](https://github.com/Nanromii/team_16_no_1/pull/46), [checkpoint No4](<docs/checkpoints/t4-b01-classroom-edit.md>). C review COMMENTED xử lý đủ7 ý, required CI HEAD `ebe7ac0`/main2/2 xanh; smoke exact-main mới No4 HTTP/DB **212**, Chrome **28**, unit **72**, build51 modules PASS. Hồi quy No3 **414**, No2 **52**, upload/auth/login **48/46/54**, Header **39**, UI/shell **16/10**, lint31 PASS. Mục11–13 **19/19** (dependency20/20); có File/lifecycle/ID/403/double-submit/thumbnail/mobile/khóa/rollback/unlink failure. Không tick toàn T4; #41 còn blocked.
 - [ ] **B-BB-04 — No8, T4 (2 điểm)**: tìm kiếm/phân trang thiết bị, lọc loại/khả dụng/tình trạng mượn; chỉ sửa/xóa khi rảnh, không xóa thiết bị có lịch sử — **Chưa bắt đầu**.
 - [ ] **B-BB-05 — No9, T4 (1 điểm)**: đăng ký thiết bị, mã 6 ký tự đúng tiền tố loại và không trùng, 1 ảnh, validate và luồng xác nhận — **Chưa bắt đầu**.
 - [ ] **B-BB-06 — No10, T4 (1 điểm)**: sửa thiết bị và đổi/giữ 1 ảnh đúng điều kiện; kiểm tra lại trạng thái phía server — **Chưa bắt đầu**.
 - [ ] **B-BB-07 — No11, T4 (1 điểm)**: lịch sử mượn, lọc theo thiết bị/người mượn, phân trang; hiển thị đúng ảnh/thời điểm mượn-trả — **Chưa bắt đầu**.
 - [x] **B-CH-01 — T2**: B01 đã tích hợp multipart/validate/save/rollback/cleanup trong B03, 48 helper + 414 HTTP/DB đạt — **Hoàn thành**. Việc dùng ảnh cho No4/No8–No10/T4 vẫn thuộc các mục T4 chưa chọn, không suy từ No3.
 - [x] **B-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
-- [ ] **B-RV-T4/T5**: review/tích hợp và nghiệm thu phần T4/T5 theo phân công — **Chưa bắt đầu**.
+- [ ] **B-RV-T4/T5**: **No4 đã đủ review/tích hợp, chưa toàn B/T4/T5** — C review COMMENTED [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46), đủ7 ý/test/CI/merge/smoke/Closed tại [checkpoint](<docs/checkpoints/t4-b01-classroom-edit.md>); giữ ô gộp chưa tích, không giả approval.
 
 ### Nâng cao (3 điểm, T5 tùy chọn)
 
@@ -311,3 +311,8 @@ Khi phát sinh lỗi, thêm dòng có mã việc liên quan, bước tái hiện
 C03 #40 chuyển native **In progress** khi bắt đầu trên branch đúng từ main trên. DB/PHP/Vue No17/18 có thật, không chỉ kế hoạch; mã/doc/test đã push và mở [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) theo ủy quyền20:43 UTC+7; CI HEAD cuối/review A/merge/smoke main/Closed chưa đủ nên **không Completed**. C-BB05/06 và toàn bộ checklist gộp CH-06-T4/T5, C-RV-T4/T5, T4-01/03/04/05, KT liên quan giữ chưa tick, chỉ ghi đóng góp C đã đạt. Không thay trạng thái A/B, không gỡ blocked ALL01#41.
 
 [Checkpoint C03](<docs/checkpoints/t4-c03-borrow-return.md>): ma trận expected/actual, môi trường đúng runtime, DB/API/upload/session biệt lập; real two-worker borrow/return và C01 endpoint, B protocol fixture không phải endpoint thật; browser/No7/No16/Header/client/upload regression, lệnh chạy lại/cleanup/gate còn lại. No16 action bật trên **C03 branch**, không suy ra đã có trên main.
+
+### Đóng góp riêng T4-A01 #32 (không tích các mục gộp)
+
+- **Completed** — [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45) từ `feat/t4-a01-shared-mail` (owner A — `tuan-hoang-le`, reviewer B — `Snowyn-856`) đã sửa theo review, CI xanh và merge vào `main` (`54008be`, [CI main xanh](https://github.com/Nanromii/team_16_no_1/actions/runs/50974797943)), smoke bản ghép `main` đạt (`19/19` PHP lint `final-api`, `67/67` `tests/mail_check.php`, `vite build` `49 modules` trong `569ms`) và Issue `#32` đã `Closed`. Tài liệu tích hợp tại [docs/mail-integration.md](<docs/mail-integration.md>), hồ sơ kiểm chứng tại [docs/checkpoints/t4-a01-shared-mail.md](<docs/checkpoints/t4-a01-shared-mail.md>).
+- T4-02, T4-04, T4-05, KT-06: T4-A01 bàn giao helper gửi email SMTP dùng chung (`final-api/app/common/mail.php`), mẫu cấu hình không chứa bí mật (`.env.mail.example`) và bộ kiểm thử CLI (`tests/mail_check.php`, `tests/mail_live_smoke.php`) làm nền cho T4-A02 (#33) và T4-A03 (#34); giữ nguyên các ô gộp `T4-01…05` và `KT-06` chưa tích vì hoàn thành helper không đồng nghĩa A02/A03 hay toàn T4 đã hoàn tất.

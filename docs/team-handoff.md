@@ -22,7 +22,9 @@
 
 **Hồ sơ lịch sử:** các đoạn C01/C02 ghi In Progress/chưa merge tại ngày20/12 hoặc trước12:11Z21/12 là trạng thái thời điểm đó, không phải hiện tại. Giữ test cũ không đổi số/ý nghĩa; checkpoint đã bổ sung nguồn merge/review/CI và smoke mới riêng.
 
-**Ngoài phần C đã triển khai:** sửa phòng, Admin thiết bị/user/lịch sử, email/đăng ký/kích hoạt/reset/profile/dashboard còn theo A/B/T5; không tuyên bố toàn T4 hoàn tất. C03 trên branch này có No17/18 BB, không NC.
+**T4-B01 #35 / No4 — Completed22/12:** [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main `d5e0894`, #35 Closed; C review B **COMMENTED**, đủ7 góp ý, required CI HEAD `ebe7ac0`/main2/2 xanh, smoke exact-main mới No4 HTTP/DB212 + Chrome28 + unit72/build PASS. [Checkpoint No4](<checkpoints/t4-b01-classroom-edit.md>) có expected/actual/khóa/cleanup/File/lifecycle/mobile/lệnh chạy và checklist19/19. Khi ghép App/navigation/controller/model phải giữ cả route No4/No7/No16 và GET/DELETE/create T2, không đè file branch cũ. #41 chỉ cập nhật dependency #35 đủ4 điều kiện, còn #33/#34/#36/#37/#40 Open nên giữ blocked. Các nghiệp vụ khác theo issue riêng, không suy toàn T4/T5/NC đã hoàn tất.
+
+**Ngoài phần C đã triển khai:** Admin thiết bị/user/lịch sử, đăng ký/kích hoạt/reset/profile/dashboard còn theo A/B/T5; helper email T4-A01 đã có trên main, không đồng nghĩa các luồng email nghiệp vụ đã xong. Không tuyên bố toàn T4 hoàn tất. C03 trên branch này có No17/18 BB, không NC.
 
 ## 2. Mỗi thành viên làm một lần
 
