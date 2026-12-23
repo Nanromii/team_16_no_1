@@ -9,12 +9,14 @@ import {
   syncSession,
 } from './services/authSession.js'
 import {
+  parseActivateRoute,
   parseClassroomEditRoute,
   parseDeviceEditHash,
   parseDeviceTypeEditHash,
   parseLoanHash,
   resolveGuardedHash,
 } from './utils/navigation.js'
+import ActivateView from './views/ActivateView.vue'
 import LoanActionView from './views/LoanActionView.vue'
 import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
@@ -29,6 +31,7 @@ import HistoryListView from './views/HistoryListView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
+import RegisterView from './views/RegisterView.vue'
 import UserHomeView from './views/UserHomeView.vue'
 import UserDeviceListView from './views/UserDeviceListView.vue'
 import UserListView from './views/UserListView.vue'
@@ -73,6 +76,7 @@ let refreshId = 0
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
 const classroomEditRoute = computed(() => parseClassroomEditRoute(hash.value))
+const activateRoute = computed(() => parseActivateRoute(hash.value))
 
 /* Navigate via URL hash without triggering duplicate hash assignments. */
 function navigateTo(targetHash) {
@@ -191,6 +195,23 @@ onUnmounted(() => {
       </button>
     </section>
   </main>
+
+  <ActivateView
+    v-else-if="activateRoute.matched"
+    :token="activateRoute.token"
+    :has-extra-params="activateRoute.hasExtraParams"
+    :authenticated="authSession.authenticated"
+    :role="authSession.role"
+    @navigate="handleNavigate"
+  />
+
+  <RegisterView
+    v-else-if="!authSession.authenticated && hash === '#/register'"
+    :error-message="actionError || authSession.syncError"
+    :session-loading="authSession.loading || loggingOut"
+    @retry-session="refreshAndGuard(false)"
+    @navigate="handleNavigate"
+  />
 
   <ForgotPasswordView
     v-else-if="!authSession.authenticated && hash === '#/forgot-password'"

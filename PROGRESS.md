@@ -327,3 +327,8 @@ A đã review COMMENTED ngày22/12; ba nhóm góp ý hợp lý đã sửa bằng
 
 - **In Progress** trên `feat/t4-a02-user-management-reset`, owner A — `tuan-hoang-le`, reviewer B — `Snowyn-856`; hồ sơ kiểm chứng tại [docs/checkpoints/t4-a02-user-management-reset.md](<docs/checkpoints/t4-a02-user-management-reset.md>).
 - T4-01, T4-02, T4-04, T4-05, KT-01-T4/T5, KT-06: triển khai No1 quên mật khẩu (`forgot_password.php`, `#/forgot-password`) và No12 quản lý user (`users.php`, `user_status.php`, `user_reset_password.php`, `#/users`, khóa/mở khóa thu hồi phiên, chặn xóa có ràng buộc, reset mật khẩu gửi email thật qua A01 và rollback khi lỗi); giữ nguyên các ô gộp chưa tích cho tới khi hoàn tất kiểm thử, review, merge và nghiệm thu T4.
+
+### Đóng góp riêng T4-A03 #34 (không tích các mục gộp)
+
+- **In Progress** trên `feat/t4-a03-register-activate` (đã đồng bộ `main` `ad3e305` sau khi PR `#49` T4-A02 được merge), owner A — `tuan-hoang-le`, reviewer B — `Snowyn-856`; hồ sơ kiểm chứng tại [docs/checkpoints/t4-a03-register-activate.md](<docs/checkpoints/t4-a03-register-activate.md>).
+- T4-01, T4-02, T4-04, T4-05, KT-06, KT-07-T4/T5: triển khai No13 đăng ký 3 bước (`register.php`, `#/register`, validate chỉ đọc, avatar tùy chọn, thay thế nguyên tử tài khoản `status=0` quá 24h, gửi email kích hoạt thật qua A01 và rollback/dọn tệp khi lỗi) và No14 kích hoạt (`activate.php`, `#/activate?token=...`, token một lần `200`/`400`/`410`); giữ nguyên các ô gộp chưa tích cho tới khi hoàn tất kiểm thử, review, merge và nghiệm thu T4.
