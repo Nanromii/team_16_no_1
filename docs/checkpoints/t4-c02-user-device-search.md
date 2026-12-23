@@ -1,14 +1,16 @@
 # T4-C02 — No16: Tìm kiếm thiết bị phía User
 
+> **HIỆN HÀNH 21/12/2026: Completed / Closed.** PR #44 merged main `92efc8f`, đã có trong main19a954f cùng C01. Các mục1–8 là snapshot triển khai/test trước merge, bao gồm nút disabled; C03 hiện có route thật **trên branch chưa merge**. Mục9 chốt gate theo nguồn, không thay số/ý nghĩa test cũ.
+
 ## 1. Định danh, gate và trạng thái
 
 - Issue [#39](https://github.com/Nanromii/team_16_no_1/issues/39), **không phải T2-C02 #11 / No5 Admin loại thiết bị**.
 - Owner **C — Nanromii**; reviewer **A — tuan-hoang-le** (A → C). Chưa có review/approval, không tự nhận thay A.
 - Branch `feat/t4-c02-user-device-search`, base `e059219fb770861e40177c2e85af5362d93d70c6` (main sau PR #42). Chủ repo ủy quyền **chia commit, push và tạo PR** lúc 19:12 UTC+7 ngày 20/12/2026; không ủy quyền merge. Lịch sử local trước push được chia lại thành backend `8ebc4b7`, frontend `6da4455`, test `d5c6c7d` và docs (xem `git log origin/main..HEAD`). Nội dung code/test giữ nguyên so với bản đã kiểm chứng; SHA cũ ở mục 7 là lịch sử trước chia, không còn là HEAD PR.
 - Ngày chạy: **20/12/2026, UTC+7**, bắt đầu 17:30. Môi trường và kết quả là lần chạy mới, không sao số liệu T2 thành T4.
-- **In Progress — triển khai/kiểm thử trên branch, chưa Completed**. Theo dõi PR/CI hiện hành tại [PR của branch C02](https://github.com/Nanromii/team_16_no_1/pulls?q=is%3Apr+head%3Afeat%2Ft4-c02-user-device-search). PR có `Closes #39`, yêu cầu reviewer A; chưa có review/merge/smoke main/Issue Closed tại lúc chuẩn bị push. CI chỉ được ghi nhận sau khi GitHub thực chạy.
+- **Lịch sử trước merge — In Progress — triển khai/kiểm thử trên branch, chưa Completed tại ngày20/12**. Theo dõi PR/CI hiện hành tại [PR của branch C02](https://github.com/Nanromii/team_16_no_1/pulls?q=is%3Apr+head%3Afeat%2Ft4-c02-user-device-search). PR có `Closes #39`, yêu cầu reviewer A; chưa có review/merge/smoke main/Issue Closed tại lúc chuẩn bị push. CI chỉ được ghi nhận sau khi GitHub thực chạy.
 - Đã đọc GitHub #39/#40/#41 và xác minh #13: checklist mục 11–13 hoàn tất, [biên bản/test T2](<t2-integration.md>), PR [#31](https://github.com/Nanromii/team_16_no_1/pull/31) MERGED vào main `bde2f622611d6198efb2f64c79a83437779b7d9c` lúc `2026-12-20T09:12:50Z`, CI PHP lint/Frontend build SUCCESS; #13 CLOSED lúc `09:12:51Z`. Xác minh PR31 là ancestor origin/main trước tạo branch.
-- Worktree phiên sạch từ main; checkout C01 ở worktree khác được giữ nguyên, không reset/stash/commit hộ/copy mã. Không có CodeGraph index nên đọc nguồn trực tiếp. Không thêm dependency C02 vào C01/B02/B03/C03. #40/#41 vẫn **Blocked**.
+- Worktree phiên sạch từ main; checkout C01 ở worktree khác được giữ nguyên, không reset/stash/commit hộ/copy mã. Không có CodeGraph index nên đọc nguồn trực tiếp. Không thêm dependency C02 vào C01/B02/B03/C03. #40/#41 lúc ghi20/12 vẫn **Blocked** (hiện hành xem mục9).
 
 ## 2. Phạm vi và quyết định
 
@@ -16,7 +18,7 @@
 
 [View No16](<../../final-frontend/src/views/UserDeviceListView.vue>) tại `#/user/devices`, Home/Header/guard chung, [state](<../../final-frontend/src/composables/userDeviceState.js>) tách draft/applied; chỉ lưu search preferences, không protected rows/account. Read luôn syncSession, request revision + identity + dispose chống stale; lỗi xóa rows/count/actions. Vượt cuối sửa tối đa một lần, tránh loop. [DeviceImage](<../../final-frontend/src/components/DeviceImage.vue>) basename allowlist, backend origin `/web/device/`, alt/kích thước/fallback, không popup NC.
 
-Rảnh có Mượn, của mình có Trả, người khác không có hành động; nút **disabled với ghi chú C03 chưa triển khai**, không route chết/POST/success giả. [Descriptor C03](<../../final-frontend/src/composables/userDeviceState.js>) borrow dùng device.id, return dùng own current_transaction_id. Event dự kiến `open-loan-action` chưa emit, route hành động chưa đăng ký. Chi tiết return state/reload/Hủy/server recheck ở [shell integration](<../home-shell-integration.md#6-t4-c02-39--no16-dưới-user-shell-branch-chưa-merge>) và [handoff](<../team-handoff.md#6-t4-c02-39--no16-riêng-branch-chưa-merge>).
+Rảnh có Mượn, của mình có Trả, người khác không có hành động; nút **disabled với ghi chú C03 chưa triển khai**, không route chết/POST/success giả. [Descriptor C03](<../../final-frontend/src/composables/userDeviceState.js>) borrow dùng device.id, return dùng own current_transaction_id. Event dự kiến `open-loan-action` chưa emit, route hành động chưa đăng ký. Chi tiết return state/reload/Hủy/server recheck ở [shell integration](<../home-shell-integration.md#6-t4-c02-39--no16-dưới-user-shell-đã-merge>) và [handoff](<../team-handoff.md#6-t4-c02-39--no16-đã-merge-c03-nhận-bàn-giao>).
 
 ## 3. Môi trường thực chạy và dựng lại an toàn
 
@@ -188,3 +190,24 @@ Không auto-merge/bypass; sau merge smoke main + xác minh #39 Closed mới Comp
 - Bản docs follow-up ghi SHA/bằng chứng sau sự kiện; không thay code tính năng. Required lint/build được chạy lại trên HEAD docs cuối trước bàn giao, không nhận GitHub CI đã chạy.
 
 Không phát hiện lỗi chặn No16 sau các lần test đạt nêu trên. **Không kết luận hoàn thành issue chỉ vì list/build xanh**.
+
+## 9. Đồng bộ hiện hành #39 và bàn giao C03 — 21/12/2026
+
+- [#39](https://github.com/Nanromii/team_16_no_1/issues/39) CLOSED, [PR44](https://github.com/Nanromii/team_16_no_1/pull/44) MERGED `2026-12-20T15:34:38Z` (22:34 UTC+7), SHA **`92efc8ff05e591797c32a6e53bae64031340594d`**, HEAD **`be230ac4c90f39bb1028eef0d68368668384cb14`**. Native dependency chỉ #13 Closed. Các câu “Ready/chưa bắt đầu” trên issue body cũ là hồ sơ sai cần đồng bộ, không trạng thái thật GitHub.
+- Review A tuan-hoang-le [PR44 review](https://github.com/Nanromii/team_16_no_1/pull/44#pullrequestreview-6430999096) ngày20/12 có lời đồng ý/no blocker, **state COMMENTED**, không GitHub APPROVED. Góp ý optional xóa search preferences lúc đổi User được xử lý trong C03: watch post-flush ở App, không xóa F5; browser No16 thêm case không kế thừa bộ lọc người trước, C03 logout kiểm key đã dọn. Liên kết branch-search được thay PR44 tại docs hiện hành.
+- Required CI **HEAD be230ac**: [PHP lint](https://github.com/Nanromii/team_16_no_1/actions/runs/50623883865/job/156207384256), [Frontend build](https://github.com/Nanromii/team_16_no_1/actions/runs/50623883865/job/156207384042) SUCCESS. Main **92efc8f**: [PHP lint](https://github.com/Nanromii/team_16_no_1/actions/runs/50644623000/job/156272297194), [Frontend build](https://github.com/Nanromii/team_16_no_1/actions/runs/50644623000/job/156272297420) success. Không dùng CI cũ thay C03 PR HEAD.
+- **Smoke main bổ sung ngày21/12:** git archive **main19a954f** (chứa cả92efc8f/C01) ra bản tạm, chỉ config DB local ngoàiGit, đúng runtime và build49 modules PASS. Browser thật6 checks: real login → Home → No16 default10; mine đúng chủ; nút Trả disabled đúng hành vi **main C02 chưa có C03**; F5 giữ applied; other transaction ID null; User không mount No7. Không thao tác loan writer trong main smoke này.
+- Regression mới trên C03 branch: [HTTP/DB/privacy suite](<../../tests/user_device_search_check.php>) **1248 assertions PASS**, dedicated API18002/DBfinal_course_t4_c02 riêng43340 (source C02 không đổi); [No16 browser](<../../final-frontend/tests/user-device-search.browser.mjs>) **39 PASS**, [Header](<../../final-frontend/tests/header-home.browser.mjs>)39, shell10/mock, session6. Đây là test mới21/12, không sửa số38 hoặc70/71 lịch sử. API/file/DB fixture cleanup; login audit/AUTO_INCREMENT không reset.
+
+| Nhóm checkbox #39 | Đối chiếu | Hiện hành |
+|---|---|---|
+| Mục11, 9/9 | Source list/detail/privacy/filter/pagination/route/session; descriptor C03 chỉ bật khi C03 có route thật trên branch | [x] 9/9 |
+| Mục12, 6/6 | Matrix mục4–8 + HTTP1248, No16 browser mới39, main smoke6, runtime đúng/cleanup | [x] 6/6 |
+| AC13.1–2 | Search server/ownership/pagination/ảnh/BB route, không cần B devices | [x] |
+| AC13.3 | Matrix + review A COMMENTED, optional góp ý có bàn giao/xử lý, không giả approval | [x] |
+| AC13.4 | Closes#39/HEADbe230ac CI2 success + checklist đối chiếu nguồn | [x] |
+| AC13.5 | PR44 merged92efc8f, smoke exact-main bổ sung, Issue Closed | [x] |
+
+Chủ repo trực tiếp xác nhận trạng thái đã merge/Closed và yêu cầu đồng bộ toàn bộ checklist trong yêu cầu triển khai C03 ngày21/12/2026; đây là **nguồn xác nhận của chủ repo**, không tự nhận đã truy cập máy A/B/C hoặc có approval mới. GitHub API được đọc trực tiếp ngày21/12, không dùng snapshot người dùng thay dữ liệu. C03 chỉ phụ thuộc #13 + #39; ALL01 #41 vẫn blocked vì các phần A/B/C khác, không gỡ gate gộp T4/T5.
+
+C03 branch đã emit open-loan-action, parser exact `#/user/devices/{device_id}/borrow` / `#/user/loans/{transaction_id}/return`. Thành công/Hủy giữ applied/page/size và reverify/reload. Không coi snapshot No16 là quyền ghi; server kiểm lại dưới khóa. Nút disabled/bộ lọc dùng chung User trong test lịch sử là hành vi tại SHA cũ; test hiện hành được cập nhật chỉ kỳ vọng bị C03 thay đổi, không rewrite lịch sử. [Checkpoint C03](<t4-c03-borrow-return.md>) ghi endpoint thật No17/18, lock protocol và giới hạn ALL01/B history.
