@@ -26,6 +26,14 @@
 
 **Ngoài phần C đã triển khai:** Admin thiết bị/user/lịch sử, đăng ký/kích hoạt/reset/profile/dashboard còn theo A/B/T5; helper email T4-A01 đã có trên main, không đồng nghĩa các luồng email nghiệp vụ đã xong. Không tuyên bố toàn T4 hoàn tất. C03 trên branch này có No17/18 BB, không NC.
 
+### B02 #36 — bàn giao No8/No11 (23/12/2026)
+
+[PR #50](https://github.com/Nanromii/team_16_no_1/pull/50), `feat/t4-b02-device-list-history`: đã xử lý review C COMMENTED và kiểm PHP8.6/Node26.14/Vue3.5.47/MariaDB riêng. [No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) có expected/actual và lệnh tái lập; code/test local không thay gate CI HEAD cuối/merge/smoke main/Closed. Không lùi No4/PR46. Các đoạn C03/A02 “chưa merge” phía trên/dưới là snapshot trước khi PR47/main `e0cd39b` và PR49/main `ad3e305` đã merge; không suy C03 còn thiếu chỉ từ snapshot đó.
+
+B03 #37 nhận **cùng** [devices controller](<../final-api/app/controller/devices.php>) / [model](<../final-api/app/model/devices.php>), ghép POST validate/create/update, không thay GET/DELETE/options; route Thêm/Sửa hiện placeholder. B03 khóa parent IDs tăng dần → device, recheck free/type; B02 DELETE chỉ khóa device→history, không lấy type ngược. Không tái sử dụng basename của ảnh thiết bị khác khi upload; generated filename mới, cleanup chỉ sau commit có kiểm tham chiếu. C03 borrow/return đã kiểm liên thông thật với History; ALL01 vẫn phải chạy full B03→borrow→return→history khi B03 đủ gate.
+
+Chỉ gỡ `blocked` B03 sau khi #36 đủ checklist/test/merge/Closed và smoke main đạt; #41 giữ blocked nếu còn #34/#37 chưa đủ. Không tạo branch/code B03 trong đợt này. Không tuyên bố toàn T4/T5/NC hoàn tất.
+
 ## 2. Mỗi thành viên làm một lần
 
 1. Fetch/pull `main` và dùng đúng PHP **8.6.0**, Node **26.14.0**, Vue theo lockfile; xem [môi trường](<development-setup.md>). Không hạ version/đổi lockfile để né runtime.

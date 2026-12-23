@@ -10,6 +10,7 @@ import {
 } from './services/authSession.js'
 import {
   parseClassroomEditRoute,
+  parseDeviceEditHash,
   parseDeviceTypeEditHash,
   parseLoanHash,
   resolveGuardedHash,
@@ -21,8 +22,10 @@ import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
 import ClassroomCreateView from './views/ClassroomCreateView.vue'
 import ClassroomEditView from './views/ClassroomEditView.vue'
+import DeviceListView from './views/DeviceListView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
+import HistoryListView from './views/HistoryListView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
@@ -34,6 +37,7 @@ const hash = ref(window.location.hash)
 const notice = ref('')
 const listNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
+const deviceEditRoute = computed(() => parseDeviceEditHash(hash.value))
 const loanRoute = computed(() => parseLoanHash(hash.value))
 const loanNotice = ref('')
 function openLoanAction(descriptor) {
@@ -235,6 +239,28 @@ onUnmounted(() => {
         :id="editTypeId"
         :key="accountKey"
         @not-found="editNotFound"
+      />
+      <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <PlaceholderFeatureView
+        v-else-if="hash === '#/devices/create'"
+        :key="accountKey"
+        title="Thêm thiết bị"
+        stage="Giai đoạn T4 — B03 (sắp có)"
+        description="Màn hình thêm thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
+        back-hash="#/devices"
+        back-label="Quay lại danh sách thiết bị"
+        @navigate="handleNavigate"
+      />
+      <PlaceholderFeatureView
+        v-else-if="deviceEditRoute && deviceEditRoute.matched"
+        :key="`${accountKey}:${deviceEditRoute.id}`"
+        title="Sửa thiết bị"
+        stage="Giai đoạn T4 — B03 (sắp có)"
+        description="Màn hình sửa thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
+        back-hash="#/devices"
+        back-label="Quay lại danh sách thiết bị"
+        @navigate="handleNavigate"
       />
       <UserListView v-else-if="hash === '#/users'" :key="accountKey" />
       <AdminHomeView

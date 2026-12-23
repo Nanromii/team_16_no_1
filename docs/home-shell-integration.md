@@ -38,6 +38,14 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 - Ba bước Nhập → PUT validate → Xác nhận chỉ đọc → PUT update → Hoàn tất. 403/404/409 hoặc kết quả ghi chưa xác định yêu cầu đọc lại rõ ràng, không retry PUT. 422 giữ input; code disabled khi có thiết bị nhưng server vẫn kiểm lại. [Checkpoint No7](<checkpoints/t4-c01-device-type-edit.md>) phân biệt mock lỗi/delay với login/API thật.
 - **User T4 / T5 (A/C):** thêm hash mới vào `USER_ALLOWED_ROUTES` trong `navigation.js`, cập nhật `getUserMenuGroups()` (và `getAccountMenuItems('user')` khi A triển khai Hồ sơ cá nhân `#/user/profile` ở T5) rồi gắn component vào nhánh `<template v-else-if="isUser">` của `App.vue`.
 
+### No8/No11 — B02 #36 / PR50
+
+- Admin `#/devices` → [DeviceListView](<../final-frontend/src/views/DeviceListView.vue>), `#/history` → [HistoryListView](<../final-frontend/src/views/HistoryListView.vue>), Header/Home có entry thật; giữ No4/No7/No16/No17/No18/user management đã ghép.
+- `#/devices/create` và `#/devices/edit?id=...` vẫn [placeholder](<../final-frontend/src/views/PlaceholderFeatureView.vue>) B03 rõ ràng. Parser edit trả shape nhất quán kể cả không match, không đọc `.matched` từ null. B03 thay đúng placeholder sau gate, không rơi route về Home.
+- Hai list key theo `accountKey`; 403 xóa protected data và có nút kiểm tra phiên qua `refreshAndGuard`, remount sau session check; không retry DELETE. Options/list có revision độc lập nhưng mất quyền vô hiệu cả hai.
+- F5/điều hướng về list giữ **applied** filters/size đã tải thành công trong sessionStorage theo identity, không rows/account/token/File. Mobile có data-label thực; History ảnh `/web/borrow/`, không dùng mặc định `/web/device/`.
+- [Bằng chứng No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) phân biệt login/API/DB/browser thật và status/image injections. Chờ merge/smoke/Closed trước Completed.
+
 ## 5. Lưu ý bảo mật và phân quyền
 
 - Kiểm tra route ở [App.vue](../final-frontend/src/App.vue) và [navigation.js](../final-frontend/src/utils/navigation.js) chỉ phục vụ trải nghiệm điều hướng giao diện, **không thay thế** kiểm tra quyền và trạng thái tài khoản phía server của [auth.php](../final-api/app/common/auth.php) (T2-A01).
