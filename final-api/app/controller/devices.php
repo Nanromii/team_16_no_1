@@ -5,182 +5,79 @@ require_once __DIR__ . '/../common/api.php';
 require_once __DIR__ . '/../common/db.php';
 require_once __DIR__ . '/../common/auth.php';
 require_once __DIR__ . '/../common/upload.php';
+require_once __DIR__ . '/common.php';
 require_once __DIR__ . '/../model/devices.php';
 
-/*
- * Thiết bị: GET list/detail, DELETE, POST validate/create/update.
- */
 class DeviceController
 {
-    private DeviceModel $model;
-
-    public function __construct(DeviceModel $model)
+    public function __construct(private DeviceModel $model)
     {
-        $this->model = $model;
     }
 
-    public function index(array $filters, array $pagination): void
+    public function index(array $query): void
     {
-        $keyword = $filters['q'] ?? '';
-        if (!is_string($keyword)) {
-            $keyword = '';
+        $this->allowOnly($query, ['q', 'device_type_id', 'available_flags', 'loan_statuses', 'page', 'per_page']);
+
+        if (array_key_exists('q', $query) && (!is_string($query['q']) || !mb_check_encoding($query['q'], 'UTF-8'))) {
+            throw new ApiException(422, 'Từ khóa không hợp lệ.', ['q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
         }
-        json_response(
-            true,
-            'Danh sách thiết bị đã tải.',
-            $this->model->search($keyword, $filters, $pagination)
-        );
+        $keyword = trim((string) ($query['q'] ?? ''));
+        if (mb_strlen($keyword, 'UTF-8') > 100) {
+            throw new ApiException(422, 'Từ khóa không hợp lệ.', ['q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
+        }
+
+        $deviceTypeId = null;
+        if (array_key_exists('device_type_id', $query) && $query['device_type_id'] !== '') {
+            $deviceTypeId = $this->queryInteger($query['device_type_id'], 'device_type_id');
+        }
+
+        $availableFlags = $query['available_flags'] ?? [];
+        if (!is_array($availableFlags)) {
+            throw new ApiException(422, 'Trạng thái sử dụng phải là mảng.', ['available_flags' => 'Chọn 0 hoặc 1.']);
+        }
+        foreach ($availableFlags as $flag) {
+            if (!is_string($flag) || !in_array($flag, ['0', '1'], true)) {
+                throw new ApiException(422, 'Trạng thái sử dụng không hợp lệ.', ['available_flags' => 'Chọn 0 hoặc 1.']);
+            }
+        }
+
+        $loanStatuses = $query['loan_statuses'] ?? [];
+        if (!is_array($loanStatuses)) {
+            throw new ApiException(422, 'Tình trạng mượn phải là mảng.', ['loan_statuses' => 'Chọn Đang rảnh hoặc Đang mượn.']);
+        }
+        foreach ($loanStatuses as $status) {
+            if (!is_string($status) || !in_array($status, ['free', 'borrowed'], true)) {
+                throw new ApiException(422, 'Tình trạng mượn không hợp lệ.', ['loan_statuses' => 'Chọn Đang rảnh hoặc Đang mượn.']);
+            }
+        }
+
+        $page = $this->queryInteger($query['page'] ?? '1', 'page');
+        $perPage = $query['per_page'] ?? '10';
+        if (!in_array($perPage, ['10', '20'], true)) {
+            throw new ApiException(422, 'Số dòng không hợp lệ.', ['per_page' => 'Hãy chọn 10 hoặc 20 dòng.']);
+        }
+        $pagination = pagination_params(['page' => $page, 'per_page' => $perPage]);
+
+        json_response(true, 'Đã tải danh sách thiết bị.', $this->model->search(
+            $keyword, $deviceTypeId, $availableFlags, $loanStatuses, $pagination
+        ));
     }
 
-    public function show(int $id): void
+    public function show(array $query): void
     {
-        $device = $this->model->find($id);
-        if ($device === null) {
+        $this->allowOnly($query, ['id']);
+        $item = $this->model->find($this->queryInteger($query['id'] ?? null, 'id'));
+        if ($item === null) {
             throw new ApiException(404, 'Không tìm thấy thiết bị.');
         }
-
-        json_response(true, 'Thiết bị đã tải.', $device);
+        json_response(true, 'Đã tải thiết bị.', $item);
     }
 
-    public function validate(array $input, array $file): void
+    public function destroy(array $query): void
     {
-        $errors = [];
-
-        try {
-            $this->validateDeviceInput($input, false);
-        } catch (ApiException $exception) {
-            if ($exception->status !== 422) {
-                throw $exception;
-            }
-            $errors = array_merge($errors, $exception->errors);
-        }
-
-        try {
-            $this->validateImage($file, true);
-        } catch (ApiException $exception) {
-            if ($exception->status !== 422) {
-                throw $exception;
-            }
-            $errors = array_merge($errors, $exception->errors);
-        }
-
-        if ($errors !== []) {
-            throw new ApiException(422, 'Dữ liệu thiết bị không hợp lệ.', $errors);
-        }
-
-        json_response(true, 'Dữ liệu thiết bị hợp lệ.', ['valid' => true], 200);
-    }
-
-    public function create(array $input, array $file): void
-    {
-        $data = $this->validateDeviceInput($input, true);
-        $imageInfo = $this->validateImage($file, true);
-
-        $filename = null;
-        try {
-            $filename = upload_save_image($file, 'image', 'device');
-            $result = $this->model->create([
-                'code' => $data['code'],
-                'device_type_id' => $data['device_type_id'],
-                'name' => $data['name'],
-                'description' => $data['description'],
-                'available_flag' => $data['available_flag'],
-            ], $filename);
-        } catch (Throwable $exception) {
-            if ($filename !== null) {
-                try {
-                    upload_remove_image($filename, 'device');
-                } catch (Throwable $cleanupException) {
-                    error_log('Device image cleanup failed: ' . $cleanupException);
-                }
-            }
-            throw $exception;
-        }
-
-        if ($result['status'] !== 201) {
-            if ($result['status'] === 409) {
-                throw new ApiException(409, 'Dữ liệu đang được thay đổi. Hãy tải lại dữ liệu trước khi thử lại.');
-            }
-            throw new ApiException(422, $result['message'] ?? 'Dữ liệu thiết bị không hợp lệ.', $result['errors'] ?? []);
-        }
-
-        json_response(true, 'Thiết bị đã được đăng ký.', ['id' => $result['id'], 'image' => $result['image']], 201);
-    }
-
-    public function update(array $input, array $file, int $id): void
-    {
-        $data = $this->validateDeviceInput($input, false, $id);
-
-        $newImageFileName = null;
-        if (isset($file['error']) && $file['error'] !== UPLOAD_ERR_NO_FILE && $file['error'] !== UPLOAD_ERR_OK) {
-            $imageInfo = $this->validateImage($file, false);
-            $newImageFileName = null;
-        } elseif (isset($file['error']) && $file['error'] === UPLOAD_ERR_OK) {
-            $imageInfo = $this->validateImage($file, false);
-            $filename = null;
-            try {
-                $filename = upload_save_image($file, 'image', 'device');
-                $newImageFileName = $filename;
-            } catch (Throwable $exception) {
-                if ($filename !== null) {
-                    try {
-                        upload_remove_image($filename, 'device');
-                    } catch (Throwable $cleanupException) {
-                        error_log('Device image cleanup failed: ' . $cleanupException);
-                    }
-                }
-                throw $exception;
-            }
-        }
-
-        $result = $this->model->update($id, [
-            'code' => $data['code'] ?? null,
-            'device_type_id' => $data['device_type_id'] ?? null,
-            'name' => $data['name'] ?? null,
-            'description' => $data['description'] ?? null,
-            'available_flag' => $data['available_flag'] ?? null,
-        ], $newImageFileName);
-
-        if ($result['status'] !== 200) {
-            if ($result['status'] === 409) {
-                throw new ApiException(409, $result['message'] ?? 'Dữ liệu đang được thay đổi. Hãy tải lại dữ liệu trước khi thử lại.');
-            }
-            if ($result['status'] === 404) {
-                throw new ApiException(404, $result['message'] ?? 'Không tìm thấy thiết bị.');
-            }
-            throw new ApiException(422, $result['message'] ?? 'Dữ liệu thiết bị không hợp lệ.', $result['errors'] ?? []);
-        }
-
-        json_response(true, 'Thiết bị đã được cập nhật.', ['id' => $result['id']], 200);
-    }
-
-    public function destroy(int $id): void
-    {
-        $device = $this->model->find($id);
-        if ($device === null) {
-            throw new ApiException(404, 'Không tìm thấy thiết bị.');
-        }
-
-        if ($this->model->hasHistory($id)) {
-            throw new ApiException(
-                409,
-                'Thiết bị đã có lịch sử mượn hoặc đang được mượn, không thể xóa.'
-            );
-        }
-
-        try {
-            $result = $this->model->delete($id);
-        } catch (PDOException $exception) {
-            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-            if ($driverCode === 1451) {
-                throw new ApiException(
-                    409,
-                    'Thiết bị đã có lịch sử mượn hoặc đang được mượn, không thể xóa.'
-                );
-            }
-            throw $exception;
-        }
-
+        $this->allowOnly($query, ['id']);
+        $id = $this->queryInteger($query['id'] ?? null, 'id');
+        $result = $this->model->delete($id);
         if ($result === 'not_found') {
             throw new ApiException(404, 'Không tìm thấy thiết bị.');
         }
@@ -190,183 +87,43 @@ class DeviceController
         if ($result === 'conflict') {
             throw new ApiException(409, 'Dữ liệu đang được thay đổi. Hãy tải lại danh sách trước khi thử lại.');
         }
-
         if (is_array($result) && $result['status'] === 'deleted' && $result['cleanup'] === 'pending') {
-            json_response(true, 'Thiết bị đã được xóa; ảnh đang chờ dọn.', ['cleanup' => 'pending'], 202);
+            json_response(true, 'Đã xóa thiết bị; ảnh đang chờ dọn.', ['cleanup' => 'pending'], 202);
         }
-
-        json_response(true, 'Thiết bị đã được xóa.', null);
+        json_response(true, 'Đã xóa thiết bị.');
     }
 
-    private function validateDeviceInput(array $input, bool $create, ?int $excludeId = null): array
+    private function queryInteger(mixed $value, string $field): int
     {
-        $errors = [];
-
-        $code = $input['code'] ?? null;
-        if (!is_string($code) || !preg_match('/^[A-Z0-9]{6}$/', $code)) {
-            $errors['code'] = 'Mã thiết bị phải đúng 6 ký tự, chữ in hoa A–Z hoặc chữ số 0–9.';
-        } else {
-            if ($this->model->codeExists($code, $excludeId)) {
-                $errors['code'] = 'Mã thiết bị đã tồn tại.';
-            }
+        if (!is_string($value) || !preg_match('/^[1-9][0-9]*$/D', $value)
+            || filter_var($value, FILTER_VALIDATE_INT) === false) {
+            throw new ApiException(422, 'Tham số không hợp lệ.', [$field => 'Hãy nhập số nguyên dương.']);
         }
-
-        $deviceTypeId = $input['device_type_id'] ?? null;
-        if (!is_numeric($deviceTypeId) || (int) $deviceTypeId < 1) {
-            $errors['device_type_id'] = 'Hãy chọn loại thiết bị.';
-        } else {
-            if (!$this->model->typeExists((int) $deviceTypeId)) {
-                $errors['device_type_id'] = 'Loại thiết bị không tồn tại.';
-            } elseif (isset($errors['code']) === false) {
-                $typeCode = $this->model->typeCode((int) $deviceTypeId);
-                if ($typeCode !== null && str_starts_with($code, $typeCode) === false) {
-                    $errors['code'] = 'Mã thiết bị phải bắt đầu bằng mã loại thiết bị (' . $typeCode . ').';
-                }
-            }
-        }
-
-        $name = $input['name'] ?? null;
-        if (!is_string($name) || trim($name) === '') {
-            $errors['name'] = 'Hãy nhập tên thiết bị.';
-        } elseif (mb_strlen(trim($name), 'UTF-8') > 100) {
-            $errors['name'] = 'Tên thiết bị không quá 100 ký tự.';
-        }
-
-        $description = $input['description'] ?? null;
-        if (!is_string($description)) {
-            $errors['description'] = 'Hãy nhập mô tả.';
-        } elseif (mb_strlen(trim($description), 'UTF-8') > 1000) {
-            $errors['description'] = 'Mô tả không quá 1000 ký tự.';
-        }
-
-        $availableFlag = $input['available_flag'] ?? null;
-        if (!in_array($availableFlag, [0, 1], true)) {
-            $availableFlag = 1;
-        }
-
-        if ($errors !== []) {
-            throw new ApiException(422, 'Dữ liệu thiết bị không hợp lệ.', $errors);
-        }
-
-        return [
-            'code' => trim($code),
-            'device_type_id' => (int) $deviceTypeId,
-            'name' => trim($name),
-            'description' => trim($description),
-            'available_flag' => $availableFlag,
-        ];
+        return (int) $value;
     }
 
-    private function validateImage(array $file, bool $required): void
+    private function allowOnly(array $query, array $fields): void
     {
-        $error = $file['error'] ?? null;
-        if ($required) {
-            if (!is_array($file) || $error === null || $error === UPLOAD_ERR_NO_FILE) {
-                throw new ApiException(422, 'Dữ liệu ảnh không hợp lệ.', [
-                    'image' => 'Hãy chọn ảnh thiết bị.',
-                ]);
-            }
-        } else {
-            if (!is_array($file) || $error === null || $error === UPLOAD_ERR_NO_FILE) {
-                return; // Không bắt buộc khi sửa; giữ ảnh cũ.
-            }
+        if (array_diff(array_keys($query), $fields) !== []) {
+            throw new ApiException(422, 'Tham số truy vấn không được hỗ trợ.');
         }
-
-        try {
-            upload_validate_image_file($file, 'image', 'device');
-        } catch (ApiException $exception) {
-            if ($exception->status !== 422) {
-                throw $exception;
-            }
-            $imageError = $exception->errors['image'] ?? '';
-            $message = str_contains($imageError, 'vượt quá')
-                ? 'Ảnh thiết bị không vượt quá 2MB.'
-                : 'Ảnh thiết bị phải là ảnh jpg, jpeg, png hoặc gif.';
-            throw new ApiException(422, 'Dữ liệu ảnh không hợp lệ.', [
-                'image' => $message,
-            ]);
-        }
-    }
-
-    private function allowedPostFields(bool $create): array
-    {
-        return $create
-            ? ['step', 'code', 'device_type_id', 'name', 'description', 'available_flag']
-            : ['step', 'code', 'device_type_id', 'name', 'description', 'available_flag'];
     }
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    $method = require_method(['GET', 'DELETE', 'POST']);
+    $method = require_method(['GET', 'DELETE']);
+    require_csrf_for_write_methods();
+    $pdo = auth_prepare_db(db());
+    require_admin($pdo);
 
-    if ($method === 'POST') {
-        upload_require_multipart_request();
-        upload_require_request_within_post_limit();
-        if (array_key_exists('id', $_GET)) {
-            throw new ApiException(422, 'Tạo thiết bị không nhận ID.', [
-                'id' => 'Không gửi ID khi tạo thiết bị.',
-            ]);
-        }
-    } elseif ($method === 'DELETE') {
-        classroom_validate_query($_GET, ['id']);
-    } elseif (array_key_exists('id', $_GET)) {
-        classroom_validate_query($_GET, ['id']);
-    } else {
-        classroom_validate_query($_GET, ['q', 'device_type_id', 'available_flags', 'loan_statuses', 'page', 'per_page']);
+    $controller = new DeviceController(new DeviceModel($pdo));
+    switch ($method) {
+        case 'GET':
+            isset($_GET['id']) ? $controller->show($_GET) : $controller->index($_GET);
+            break;
+        case 'DELETE':
+            $controller->destroy($_GET);
+            break;
     }
-
-    $db = auth_prepare_db(db());
-    require_admin($db);
-
-    if ($method === 'POST') {
-        require_csrf();
-        $controller = new DeviceController(new DeviceModel($db));
-        $file = $_FILES['image'] ?? [];
-        $step = $_POST['step'] ?? null;
-        if (!is_string($step) || !in_array($step, ['validate', 'create', 'update'], true)) {
-            throw new ApiException(422, 'Step không hợp lệ.', [
-                'step' => 'Step phải là validate, create hoặc update.',
-            ]);
-        }
-
-        $input = [];
-        foreach ($_POST as $key => $value) {
-            if (!is_array($value)) {
-                $input[$key] = $value;
-            }
-        }
-
-        if ($step === 'validate') {
-            $controller->validate($input, $file);
-        } elseif ($step === 'create') {
-            $controller->create($input, $file);
-        } else {
-            // step === 'update' uses query id
-            classroom_validate_query($_GET, ['id']);
-            $id = positive_integer($_GET['id'] ?? null, 'id');
-            $controller->update($input, $file, $id);
-        }
-    }
-
-    $controller = new DeviceController(new DeviceModel($db));
-    if ($method === 'DELETE') {
-        require_csrf();
-        $id = positive_integer($_GET['id'] ?? null, 'id');
-        $controller->destroy($id);
-    }
-
-    if (array_key_exists('id', $_GET)) {
-        $id = positive_integer($_GET['id'], 'id');
-        $controller->show($id);
-    }
-
-    $filters = [
-        'q' => $_GET['q'] ?? '',
-        'device_type_id' => $_GET['device_type_id'] ?? null,
-        'available_flags' => $_GET['available_flags'] ?? null,
-        'loan_statuses' => $_GET['loan_statuses'] ?? null,
-    ];
-    $pagination = classroom_pagination($_GET);
-    $controller->index($filters, $pagination);
 }

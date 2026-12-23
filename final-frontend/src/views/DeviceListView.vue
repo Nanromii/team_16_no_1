@@ -3,22 +3,40 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import api from '../services/api.js'
 import { createDeviceState } from '../composables/deviceState.js'
 import { useConfirmDialog } from '../composables/confirmDialog.js'
-import AppDialog from '../components/AppDialog.vue'
 import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
+import AppDialog from '../components/AppDialog.vue'
 
-const { message, confirm, finish } = useConfirmDialog()
+const props = defineProps({ storageKey: String })
+const emit = defineEmits(['retry-session'])
+let storage
+try { storage = window.sessionStorage } catch { /* Optional preferences. */ }
+const { message: dialogMessage, confirm: dialogConfirm, finish: dialogFinish } = useConfirmDialog()
 const {
-  draftFilters: filters, items, loading, error, cleanupPending, permissionDenied,
-  deletingId, page, perPageDraft, pagination, paginationOffset,
-  load, search, changePerPage, goToPage, remove, dispose,
-} = createDeviceState({ api, confirm })
-const busy = computed(() => loading.value || deletingId.value !== null)
-onMounted(() => load())
+  draftFilters: filters, deviceTypes, items, loading, error, permissionDenied,
+  deletingId, confirming, typesLoading, optionsError, notice, page, perPageDraft, pagination, paginationOffset,
+  loadTypes, load, search, changePerPage, goToPage, remove, dispose,
+} = createDeviceState({ api, confirm: dialogConfirm, storage, storageKey: props.storageKey })
+const busy = computed(() => loading.value || confirming.value || deletingId.value !== null)
+onMounted(() => { loadTypes(); load() })
 onUnmounted(dispose)
 
-function editDevice(id) {
-  if (!deletingId.value && !loading.value) window.location.hash = `#/devices/${id}/edit`
+function statusLabel(item) {
+  const broken = item.available_flag === 0
+  const lent = item.loan_status === 'borrowed'
+  if (broken && lent) return 'Hỏng — Đang mượn'
+  if (broken) return 'Hỏng — Đang rảnh'
+  if (lent) return 'Không hỏng — Đang mượn'
+  return 'Không hỏng — Đang rảnh'
+}
+
+function statusClass(item) {
+  const broken = item.available_flag === 0
+  const lent = item.loan_status === 'borrowed'
+  if (broken && lent) return 'broken borrowed'
+  if (broken) return 'broken free'
+  if (lent) return 'free borrowed'
+  return 'free free'
 }
 </script>
 
@@ -30,91 +48,101 @@ function editDevice(id) {
         <a v-if="!permissionDenied" class="ui-button catalog-add" href="#/devices/create">+ Thêm thiết bị</a>
       </header>
       <form class="catalog-filters" role="search" @submit.prevent="search">
-        <label for="device-keyword">Từ khóa<input id="device-keyword" v-model="filters.q" type="search" maxlength="100" placeholder="Mã, tên hoặc mô tả thiết bị" :disabled="permissionDenied"></label>
-        <label for="device-type">Loại<select id="device-type" v-model="filters.device_type_id" :disabled="permissionDenied"><option value="">Tất cả loại</option></select></label>
-        <label class="checkbox-row" for="avail-0"><input id="avail-0" type="checkbox" name="available_flags[]" value="0" v-model="filters.available_flags" :disabled="permissionDenied"> <span>Hỏng</span></label>
-        <label class="checkbox-row" for="avail-1"><input id="avail-1" type="checkbox" name="available_flags[]" value="1" v-model="filters.available_flags" :disabled="permissionDenied"> <span>Không hỏng</span></label>
-        <label class="checkbox-row" for="loan-free"><input id="loan-free" type="checkbox" name="loan_statuses[]" value="free" v-model="filters.loan_statuses" :disabled="permissionDenied"> <span>Đang rảnh</span></label>
-        <label class="checkbox-row" for="loan-borrowed"><input id="loan-borrowed" type="checkbox" name="loan_statuses[]" value="borrowed" v-model="filters.loan_statuses" :disabled="permissionDenied"> <span>Đang mượn</span></label>
+        <label for="device-keyword">Từ khóa
+          <input id="device-keyword" v-model="filters.q" type="search" maxlength="100"
+            placeholder="Mã, tên hoặc mô tả thiết bị" :disabled="permissionDenied">
+        </label>
+        <label for="device-type">Loại thiết bị
+          <select id="device-type" v-model="filters.device_type_id" :disabled="permissionDenied || typesLoading">
+            <option value="">Tất cả loại</option>
+            <option v-for="type in deviceTypes" :key="type.id" :value="type.id">{{ type.code }} — {{ type.name }}</option>
+          </select>
+        </label>
+        <fieldset :disabled="permissionDenied">
+          <legend>Tình trạng sử dụng</legend>
+          <label><input v-model="filters.available_flags" type="checkbox" value="1"> Khả dụng</label>
+          <label><input v-model="filters.available_flags" type="checkbox" value="0"> Hỏng</label>
+        </fieldset>
+        <fieldset :disabled="permissionDenied">
+          <legend>Tình trạng mượn</legend>
+          <label><input v-model="filters.loan_statuses" type="checkbox" value="free"> Đang rảnh</label>
+          <label><input v-model="filters.loan_statuses" type="checkbox" value="borrowed"> Đang mượn</label>
+        </fieldset>
         <button class="ui-button primary" type="submit" :disabled="busy || permissionDenied">Tìm kiếm</button>
       </form>
       <p v-if="error" role="alert" class="ui-alert">{{ error }}</p>
-      <p v-if="cleanupPending" class="ui-notice">Thiết bị đã xóa; ảnh đang chờ dọn. Không cần thử xóa lại.</p>
+      <p v-if="optionsError" role="alert" class="ui-alert">Không tải được loại thiết bị: {{ optionsError }} <button type="button" :disabled="typesLoading" @click="loadTypes">Tải lại loại</button></p>
+      <p v-if="notice" role="status">{{ notice }}</p>
+      <button v-if="permissionDenied" type="button" @click="emit('retry-session')">Kiểm tra lại phiên đăng nhập</button>
+      <button v-else-if="error" type="button" :disabled="busy" @click="load()">Tải lại danh sách</button>
       <div class="catalog-summary">
         <p role="status">{{ loading ? 'Đang tải...' : `Số thiết bị tìm thấy: ${pagination.total}` }}</p>
-        <label for="per-page">Số dòng mỗi trang<select id="per-page" v-model.number="perPageDraft" :disabled="busy || permissionDenied" @change="changePerPage"><option :value="10">10</option><option :value="20">20</option></select></label>
+        <label for="per-page">Số dòng mỗi trang
+          <select id="per-page" v-model.number="perPageDraft" :disabled="busy || permissionDenied" @change="changePerPage">
+            <option :value="10">10</option><option :value="20">20</option>
+          </select>
+        </label>
       </div>
       <div v-if="!permissionDenied" class="catalog-table-wrap">
-        <table class="catalog-table" aria-label="Danh sách thiết bị">
-          <thead>
-            <tr><th>STT</th><th>Ảnh</th><th>Mã / Tên thiết bị</th><th>Loại</th><th>Tình trạng</th><th>Thao tác</th></tr>
-          </thead>
+        <table class="catalog-table device-table" aria-label="Danh sách thiết bị">
+          <thead><tr><th>STT</th><th>Ảnh</th><th>Mã / Tên thiết bị</th><th>Loại / Giờ tối đa</th><th>Tình trạng</th><th>Thao tác</th></tr></thead>
           <tbody>
             <tr v-for="(device, index) in items" :key="device.id" :data-id="device.id">
-              <td>{{ paginationOffset + index + 1 }}</td>
-              <td><DeviceImage :filename="device.image?.file_name" :name="device.name" /></td>
-              <td><strong>{{ device.code }}</strong><p>{{ device.name }}</p><small>{{ device.description }}</small></td>
-              <td>{{ device.device_type.name }} ({{ device.device_type.code }})<p>Tối đa {{ device.device_type.max_hours }} giờ</p></td>
-              <td><span class="loan-badge" :class="device.loan_status">{{ device.loan_status === 'borrowed' ? 'Đang mượn' : 'Đang rảnh' }}</span> {{ device.available_flag === 0 ? '— Hỏng' : '— Không hỏng' }}</td>
-              <td><div class="row-actions"><button class="ui-button" type="button" :disabled="busy" @click="editDevice(device.id)">Sửa</button><button class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(device)">Xóa</button></div></td>
+              <td data-label="STT">{{ paginationOffset + index + 1 }}</td>
+              <td data-label="Ảnh"><DeviceImage :filename="device.image?.file_name" :name="device.name" /></td>
+              <td data-label="Mã / Tên thiết bị"><strong>{{ device.code }}</strong><p>{{ device.name }}</p><small>{{ device.description }}</small></td>
+              <td data-label="Loại / Giờ tối đa">{{ device.device_type.name }} ({{ device.device_type.code }})<p>Tối đa {{ device.device_type.max_hours }} giờ</p></td>
+              <td data-label="Tình trạng"><span class="loan-badge" :class="statusClass(device)">{{ statusLabel(device) }}</span></td>
+              <td data-label="Thao tác">
+                <div class="row-actions">
+                  <a v-if="device.loan_status === 'free'" class="ui-button" :href="`#/devices/edit?id=${device.id}`">Sửa</a>
+                  <button v-if="device.loan_status === 'free'" class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(device)">Xóa</button>
+                </div>
+              </td>
             </tr>
-            <tr v-if="!loading && !error && items.length === 0"><td colspan="6" class="empty">Không có thiết bị phù hợp.</td></tr>
+            <tr v-if="!loading && !error && items.length === 0"><td colspan="6" class="empty">Không có thiết bị phù hợp bộ lọc.</td></tr>
           </tbody>
         </table>
       </div>
       <AppPagination v-if="!permissionDenied && pagination.total_pages > 1" :page="page" :total-pages="pagination.total_pages" :disabled="busy" label="Phân trang thiết bị" @change="goToPage" />
     </section>
-    <AppDialog v-if="message" title="Xóa thiết bị?" kind="danger" @close="finish(false)">
-      <p>{{ message }}</p><p class="dialog-hint">Thiết bị đã có lịch sử mượn sẽ được bảo vệ. Thao tác này không thể hoàn tác.</p>
-      <template #actions><button autofocus type="button" @click="finish(false)">Hủy</button><button type="button" class="danger" @click="finish(true)">Xóa thiết bị</button></template>
+    <AppDialog v-if="dialogMessage" title="Xóa thiết bị?" kind="danger" :busy="deletingId !== null" @close="dialogFinish(false)">
+      <p>{{ dialogMessage }}</p>
+      <p class="dialog-hint">Thiết bị đã có lịch sử mượn sẽ bị bảo vệ và không thể xóa.</p>
+      <template #actions>
+        <button autofocus type="button" @click="dialogFinish(false)">Hủy</button>
+        <button type="button" class="danger" @click="dialogFinish(true)">Xóa thiết bị</button>
+      </template>
     </AppDialog>
   </main>
 </template>
 
 <style scoped>
-.catalog-page { padding: 24px 16px; min-height: calc(100vh - 64px); background: #eaf4fc; font: 15px/1.5 "Segoe UI", Arial, sans-serif; }
-.catalog-page, .catalog-page * { box-sizing: border-box; }
-.catalog-panel { max-width: 1120px; margin: auto; border: 1px solid #c3dff2; padding: clamp(14px, 2.5vw, 32px); border-radius: 12px; background: white; box-shadow: 0 4px 16px #1a609f12; }
-.catalog-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid #c3dff2; flex-wrap: wrap; }
-.catalog-heading .eyebrow { margin: 0; font-size: 0.8rem; color: #649dca; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-.catalog-heading h1 { margin: 0; color: #1a609f; font-size: clamp(20px, 3vw, 26px); }
-.catalog-heading h1 span { margin: 0 4px; color: #649dca; }
-.catalog-add { background: var(--blue, #1a609f); border-color: var(--blue, #1a609f); color: white; }
-.catalog-filters { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; align-items: end; }
-.catalog-filters label { font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.catalog-filters input[type="search"] { min-width: 0; flex: 1; max-width: 320px; }
-.catalog-filters select, .catalog-filters input { min-height: 38px; border: 1px solid #80add0; border-radius: 6px; padding: 7px 12px; font: inherit; background: white; color: inherit; }
-.catalog-filters button { min-height: 38px; }
-.checkbox-row { gap: 8px; font-weight: 500; }
-.catalog-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 22px 0 12px; }
-.catalog-summary label { font-size: 14px; color: #365778; }
-.catalog-table { width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; }
-.catalog-table th, .catalog-table td { padding: 8px 12px; text-align: center; border-bottom: 1px solid #dcebf6; }
-.catalog-table th { background: #1c6eb1; color: white; font-weight: 600; }
-.catalog-table th:first-child { border-radius: 6px 0 0 0; }
-.catalog-table th:last-child { border-radius: 0 6px 0 0; }
-.catalog-table td:nth-child(3) { text-align: left; }
-.catalog-table small { display: block; color: #6b7280; font-size: 0.85rem; margin-top: 2px; }
-.catalog-table .loan-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; }
-.catalog-table .loan-badge.borrowed { background: #fdecea; color: #a52c37; }
-.catalog-table .loan-badge.free { background: #e4f7ef; color: #10745a; }
-.row-actions { display: flex; gap: 6px; justify-content: center; }
-.row-actions button { min-height: 34px; padding: 4px 12px; font-size: 14px; }
-.ui-alert, .ui-notice { border-radius: 6px; padding: 10px 14px; margin: 10px 0; }
-.ui-alert { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
-.ui-notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
-.empty { margin: 0; padding: 32px 8px; text-align: center; color: #365778; }
-
-@media (max-width: 760px) {
-  .catalog-filters { flex-direction: column; align-items: stretch; }
-  .catalog-filters label { width: 100%; justify-content: space-between; }
-  .catalog-filters input[type="search"] { width: 100%; }
-  thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-  table, tbody { display: block; }
-  tbody tr { display: grid; border: 1px solid #c3dff2; border-radius: 8px; padding: 10px 14px; }
-  tbody tr + tr { margin-top: 12px; }
-  td { display: grid; grid-template-columns: 45% 1fr; gap: 6px; width: auto; text-align: right; padding: 4px 0; border: 0; }
-  td::before { content: attr(data-label); text-align: left; color: #365778; font-weight: 600; }
-  .row-actions { justify-content: flex-end; margin-top: 6px; }
+.catalog-add { margin-left: auto; }
+.device-table { table-layout: fixed; }
+.device-table th:nth-child(1) { width: 6%; }.device-table th:nth-child(2) { width: 12%; }
+.device-table th:nth-child(3) { width: 29%; }.device-table th:nth-child(4) { width: 20%; }
+.device-table th:nth-child(5) { width: 18%; }.device-table th:nth-child(6) { width: 15%; }
+.device-table td { overflow-wrap: anywhere; }
+.device-table td p { margin: 4px 0 0; }
+.device-table td small { color: #52667b; display: block; margin-top: 2px; }
+.row-actions { display: flex; gap: 8px; align-items: center; }
+.loan-badge { display: inline-block; border-radius: 6px; padding: 4px 8px; font-weight: 600; font-size: 0.85rem; }
+.loan-badge.free { background: #e6f6ef; color: #176746; }
+.loan-badge.borrowed { background: #fff2dc; color: #805300; }
+.loan-badge.broken { background: #fdecea; color: #a52c37; }
+.catalog-filters fieldset { border: 1px solid #d6e2ef; border-radius: 7px; margin: 0 0 10px 0; padding: 8px 12px; display: inline-block; }
+.catalog-filters fieldset legend { font-size: 0.85rem; color: #4b5563; padding: 0 6px; }
+.catalog-filters fieldset label { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; margin-bottom: 0; }
+@media(max-width: 760px) {
+  .device-table, .device-table tbody, .device-table tr, .device-table td { display: block; width: 100%; }
+  .device-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .device-table tr { border: 1px solid #d6e2ef; border-radius: 8px; margin-bottom: 14px; }
+  .device-table td { display: flex; align-items: start; gap: 12px; border: 0; padding: 9px 12px; flex-wrap: wrap; }
+  .device-table td::before { content: attr(data-label); display: block; font-weight: 600; color: #4b5563; font-size: 0.8rem; margin-bottom: 2px; }
+  .device-table td:nth-child(3) { display: block; }
+  .device-table td:nth-child(3)::before { display: block; margin-bottom: 5px; }
+  .catalog-filters > *, .catalog-summary { width: 100%; }
+  .catalog-panel { min-width: 0; }
 }
 </style>

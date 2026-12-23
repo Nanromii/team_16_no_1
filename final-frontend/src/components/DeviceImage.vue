@@ -1,12 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { resolveBackendOrigin } from '../utils/navigation.js'
-const props = defineProps({ filename: String, name: String })
+const props = defineProps({ filename: String, name: String, directory: { type: String, default: 'device' } })
 const failed = ref(false)
-watch(() => props.filename, () => { failed.value = false })
+watch(() => [props.filename, props.directory], () => { failed.value = false })
 const url = computed(() => typeof props.filename === 'string'
+  && ['device', 'borrow'].includes(props.directory)
   && /^[a-zA-Z0-9_-]+\.(png|jpe?g|gif)$/i.test(props.filename)
-  ? `${resolveBackendOrigin()}/web/device/${encodeURIComponent(props.filename)}` : '')
+  ? `${resolveBackendOrigin()}/web/${props.directory}/${encodeURIComponent(props.filename)}` : '')
 </script>
 <template>
   <img v-if="url && !failed" class="device-image" :src="url" :alt="`Ảnh ${name}`" width="80" height="60" loading="lazy" @error="failed = true">

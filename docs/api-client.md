@@ -19,7 +19,7 @@ await api.get('devices.php', {
 })
 // available_flags[]=1&available_flags[]=0; loan_statuses[]=free&loan_statuses[]=borrowed
 
-// No16 trên branch T4-C02 #39, chưa merge main; User hoạt động, không gửi user_id/available_flags.
+// No16 T4-C02 #39 đã merge PR44/main92efc8f; User hoạt động, không gửi user_id/available_flags.
 await api.get('user_devices.php', {
   q: 'máy chiếu', loan_statuses: ['borrowed'], mine: 1, page: 1, per_page: 10,
 })
@@ -48,7 +48,7 @@ form.set('step', 'update')
 await api.post('classrooms.php', form, { id: 21 }) // Multipart sửa vẫn POST, không PUT.
 ```
 
-- No7/T4-C01 đã có PUT trên branch (chưa merge main); ID chỉ nằm query, không gửi `id`/audit/`device_count` trong body. 409 khóa mã/lock conflict cần đọc lại; mất response update là kết quả chưa xác định, không retry PUT. Form dùng `syncSession` chung với App/login/logout, không gọi refresh song song riêng.
+- No7/T4-C01 đã merge PR43/main19a954f; ID chỉ nằm query, không gửi `id`/audit/`device_count` trong body. 409 khóa mã/lock conflict cần đọc lại; mất response update là kết quả chưa xác định, không retry PUT. Form dùng `syncSession` chung với App/login/logout, không gọi refresh song song riêng.
 - JSON body phải là object; client đặt `Content-Type: application/json`, không tự đổi kiểu field.
 - FormData chỉ nhận ở POST; client không đặt `Content-Type` để browser tự tạo boundary. Không method override/PATCH.
 - Tất cả request gửi `credentials: 'include'`. DELETE không có body. POST không truyền body dùng `{}` (ví dụ logout).
@@ -107,3 +107,7 @@ node tests/announcement.smoke.js
 ```
 
 Không gọi session trong smoke, không import lại/ghi DB, không đổi sample/default5 hoặc bỏ quyền để thử. A đã review cách dùng, vòng đời token và fixtures trên PR #15. Theo xác nhận của chủ repo tại checklist #10, B đã nhận hướng dẫn JSON/FormData. Xem [kết quả trước và sau review](<checkpoints/t2-c01-api-client.md>).
+
+## 6. C03 — mượn/trả trên branch, chưa merge
+
+[State C03](<../final-frontend/src/composables/loanState.js>) dùng singleton client + `syncSession` chung trước GET/POST; không wrapper/network dependency mới. `GET borrow_options.php?device_id=…`, `GET return.php?transaction_id=…`; POST FormData một `image`, field theo [contract](<api-contract.md#11-t4-c03-40--mượn-và-trả>). Không gửi user_id/returned_date, không retry POST. 422 giữ draft/File trong bộ nhớ;403 dọn protected data/draft và kiểm phiên;404/409 yêu cầu đọc lại. Mạng/500/envelope sau POST = **kết quả chưa xác định**, khóa writer và cho đọc lại/list, không tự phát lại. Unmount/logout/đổi identity vô hiệu response cũ và revoke preview URL.

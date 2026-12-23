@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildClassroomEditHash,
   buildUserAvatarUrl,
   formatLoginTimestamp,
   getAccountDisplayName,
@@ -8,6 +9,7 @@ import {
   getAdminMenuGroups,
   getUserMenuGroups,
   isAdminRoute,
+  parseClassroomEditRoute,
   parseDeviceTypeEditHash,
   resolveGuardedHash,
 } from '../src/utils/navigation.js'
@@ -97,6 +99,51 @@ test('No16 is an exact User route; profile and unknown prefixes remain guarded',
   }
 })
 
+test('No4 classroom edit route parses positive ID and guards roles cleanly', () => {
+  assert.equal(buildClassroomEditHash(12), '#/classrooms/edit?id=12')
+  assert.deepEqual(parseClassroomEditRoute('#/classrooms/edit?id=12'), {
+    matched: true,
+    id: 12,
+    invalidReason: '',
+  })
+  for (const invalidHash of [
+    '#/classrooms/edit',
+    '#/classrooms/edit?id=',
+    '#/classrooms/edit?id=0',
+    '#/classrooms/edit?id=-3',
+    '#/classrooms/edit?id=01',
+    '#/classrooms/edit?id=abc',
+    '#/classrooms/edit?id=1&extra=2',
+    '#/classrooms/edit?id=1&id=2',
+  ]) {
+    const parsed = parseClassroomEditRoute(invalidHash)
+    assert.equal(parsed.matched, true, invalidHash)
+    assert.equal(parsed.id, null, invalidHash)
+    assert.ok(parsed.invalidReason !== '', invalidHash)
+    assert.equal(
+      resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: invalidHash }).targetHash,
+      invalidHash,
+    )
+    assert.deepEqual(
+      resolveGuardedHash({ authenticated: true, role: 'user', currentHash: invalidHash }),
+      { targetHash: '#/user', deniedAdmin: true },
+    )
+    assert.deepEqual(
+      resolveGuardedHash({ authenticated: false, role: null, currentHash: invalidHash }),
+      { targetHash: '#/login', deniedAdmin: false },
+    )
+  }
+
+  for (const nonMatching of ['#/classrooms/edit-evil', '#/classrooms/edit/12']) {
+    assert.equal(parseClassroomEditRoute(nonMatching).matched, false)
+    assert.equal(isAdminRoute(nonMatching), false)
+    assert.equal(
+      resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: nonMatching }).targetHash,
+      '#/admin',
+    )
+  }
+})
+
 // Verify route guard blocks unauthenticated access and blocks user access to all admin routes.
 test('route guard protects admin and user routes based on server session role', () => {
   assert.deepEqual(
@@ -131,4 +178,38 @@ test('route guard protects admin and user routes based on server session role', 
     resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/user' }),
     { targetHash: '#/admin', deniedAdmin: false },
   )
+})
+
+// Verify T4-A02 routes: guest #/forgot-password and admin #/users are properly guarded.
+test('T4-A02 forgot-password and admin user management routes follow role guard rules', () => {
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: '#/forgot-password' }),
+    { targetHash: '#/forgot-password', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/forgot-password' }),
+    { targetHash: '#/admin', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/forgot-password' }),
+    { targetHash: '#/user', deniedAdmin: false },
+  )
+
+  assert.equal(isAdminRoute('#/users'), true)
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/users' }),
+    { targetHash: '#/users', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/users' }),
+    { targetHash: '#/user', deniedAdmin: true },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: '#/users' }),
+    { targetHash: '#/login', deniedAdmin: false },
+  )
+
+  const usersGroup = getAdminMenuGroups().find((group) => group.key === 'users')
+  assert.equal(usersGroup.items[0].hash, '#/users')
+  assert.equal(usersGroup.items[0].implemented, true)
 })

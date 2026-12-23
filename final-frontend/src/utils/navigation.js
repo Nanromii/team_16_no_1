@@ -1,5 +1,9 @@
 import { API_BASE_URL } from '../services/api.js'
 
+const PUBLIC_GUEST_ROUTES = new Set([
+    '#/login',
+    '#/forgot-password',
+])
 const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/admin',
     '#/classrooms',
@@ -7,9 +11,12 @@ const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/device-types',
     '#/device-types/create',
     '#/devices',
-    '#/devices/create',
+    '#/history',
 ])
-const ADMIN_RESERVED_ROUTES = new Set()
+const ADMIN_RESERVED_ROUTES = new Set([
+    '#/devices/create',
+    '#/users',
+])
 const ADMIN_ALLOWED_ROUTES = new Set([
     ...ADMIN_IMPLEMENTED_ROUTES,
     ...ADMIN_RESERVED_ROUTES,
@@ -130,6 +137,8 @@ export function getHeaderNavLinks(role) {
             { label: 'Phòng học', hash: '#/classrooms' },
             { label: 'Loại thiết bị', hash: '#/device-types' },
             { label: 'Thiết bị', hash: '#/devices' },
+            { label: 'Lịch sử mượn', hash: '#/history' },
+            { label: 'Quản lý user', hash: '#/users' },
         ]
     }
 
@@ -193,13 +202,13 @@ export function getAdminMenuGroups() {
                     label: 'Tìm kiếm',
                     hash: '#/devices',
                     implemented: true,
-                    statusLabel: 'Đã sẵn sàng (T4)',
+                    statusLabel: 'Đã sẵn sàng (T4 — No8)',
                 },
                 {
                     label: 'Thêm mới',
                     hash: '#/devices/create',
-                    implemented: true,
-                    statusLabel: 'Đã sẵn sàng (T4)',
+                    implemented: false,
+                    statusLabel: 'T4 — B03 (sắp có)',
                 },
             ],
         },
@@ -209,9 +218,9 @@ export function getAdminMenuGroups() {
             items: [
                 {
                     label: 'Xem lịch sử',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/history',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4 — No11)',
                 },
             ],
         },
@@ -221,9 +230,9 @@ export function getAdminMenuGroups() {
             items: [
                 {
                     label: 'Tìm kiếm',
-                    hash: '',
-                    implemented: false,
-                    statusLabel: 'T4 — Chưa triển khai',
+                    hash: '#/users',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4)',
                 },
             ],
         },
@@ -263,6 +272,55 @@ export function getUserMenuGroups() {
 }
 
 /*
+ * Parse the classroom edit hash route (#/classrooms/edit?id=123).
+ * Matches only the exact path; validates that id is the sole positive decimal integer query param.
+ */
+export function parseClassroomEditRoute(hash) {
+    if (typeof hash !== 'string') {
+        return { matched: false, id: null, invalidReason: '' }
+    }
+
+    const questionIndex = hash.indexOf('?')
+    const path = questionIndex === -1 ? hash : hash.slice(0, questionIndex)
+
+    if (path !== '#/classrooms/edit') {
+        return { matched: false, id: null, invalidReason: '' }
+    }
+
+    if (questionIndex === -1) {
+        return { matched: true, id: null, invalidReason: 'Thiếu ID phòng học cần sửa.' }
+    }
+
+    const params = new URLSearchParams(hash.slice(questionIndex + 1))
+    const keys = [...params.keys()]
+
+    if (keys.length !== 1 || keys[0] !== 'id' || params.getAll('id').length !== 1) {
+        return { matched: true, id: null, invalidReason: 'ID phòng học trên URL không hợp lệ.' }
+    }
+
+    const rawId = params.get('id') ?? ''
+
+    if (!/^[1-9][0-9]*$/.test(rawId)) {
+        return { matched: true, id: null, invalidReason: 'ID phòng học không hợp lệ.' }
+    }
+
+    const parsedId = Number(rawId)
+
+    if (!Number.isSafeInteger(parsedId) || parsedId < 1) {
+        return { matched: true, id: null, invalidReason: 'ID phòng học không hợp lệ.' }
+    }
+
+    return { matched: true, id: parsedId, invalidReason: '' }
+}
+
+/*
+ * Build the hash URL for editing a classroom by its positive integer ID.
+ */
+export function buildClassroomEditHash(id) {
+    return `#/classrooms/edit?id=${encodeURIComponent(String(id))}`
+}
+
+/*
  * Check whether a hash belongs to an Admin route.
  */
 export function parseDeviceTypeEditHash(hash) {
@@ -271,6 +329,19 @@ export function parseDeviceTypeEditHash(hash) {
     return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
+// Exact User action routes; borrow IDs are devices, return IDs are transactions.
+export function parseLoanHash(hash) {
+    const match = /^#\/user\/(devices|loans)\/([1-9][0-9]*)\/(borrow|return)$/.exec(hash)
+    if (!match || (match[1] === 'devices') !== (match[3] === 'borrow')) return null
+    const id = Number(match[2])
+    return Number.isSafeInteger(id) && id > 0 && id <= 4294967295 ? { action: match[3], id } : null
+}
+
+/*
+ * Parse the device edit hash route (#/devices/edit?id=123).
+ * Matches only the exact path; validates that id is the sole positive decimal integer query param.
+ * Route reserved for B03 (sửa thiết bị) — placeholder until implemented.
+ */
 export function parseDeviceEditHash(hash) {
     if (typeof hash !== 'string') {
         return { matched: false, id: null, invalidReason: '' }
@@ -309,43 +380,85 @@ export function parseDeviceEditHash(hash) {
     return { matched: true, id: parsedId, invalidReason: '' }
 }
 
+
+
+/*
+ * Check whether a hash belongs to an Admin route.
+ * Preserve classroom editing (No4), device type editing (No7)
+ * and device editing (reserved for B03).
+ */
 export function isAdminRoute(hash) {
-    const deviceEdit = parseDeviceEditHash(hash)
     return (
         ADMIN_ALLOWED_ROUTES.has(hash) ||
         parseClassroomEditRoute(hash).matched ||
         parseDeviceTypeEditHash(hash) !== null ||
-        deviceEdit.matched
+        parseDeviceEditHash(hash).matched
     )
 }
 
-/*
- * Resolve the target hash based on server-verified authentication state and role.
- */
-export function resolveGuardedHash({ authenticated, role, currentHash }) {
-    if (!authenticated) {
-        return { targetHash: '#/login', deniedAdmin: false }
-    }
 
-    if (role === 'admin') {
-        if (isAdminRoute(currentHash)) {
-            return { targetHash: currentHash, deniedAdmin: false }
+/*
+ * Resolve the target hash based on server-verified
+ * authentication state and role.
+ */
+export function resolveGuardedHash({
+    authenticated,
+    role,
+    currentHash,
+}) {
+    if (!authenticated) {
+        if (PUBLIC_GUEST_ROUTES.has(currentHash)) {
+            return {
+                targetHash: currentHash,
+                deniedAdmin: false,
+            }
         }
 
-        return { targetHash: '#/admin', deniedAdmin: false }
+        return {
+            targetHash: '#/login',
+            deniedAdmin: false,
+        }
+    }
+
+    const isAllowedAdminHash = isAdminRoute(currentHash)
+
+    if (role === 'admin') {
+        if (isAllowedAdminHash) {
+            return {
+                targetHash: currentHash,
+                deniedAdmin: false,
+            }
+        }
+
+        return {
+            targetHash: '#/admin',
+            deniedAdmin: false,
+        }
     }
 
     if (role === 'user') {
-        if (isAdminRoute(currentHash)) {
-            return { targetHash: '#/user', deniedAdmin: true }
+        if (isAllowedAdminHash) {
+            return {
+                targetHash: '#/user',
+                deniedAdmin: true,
+            }
         }
 
-        if (USER_ALLOWED_ROUTES.has(currentHash)) {
-            return { targetHash: currentHash, deniedAdmin: false }
+        if (USER_ALLOWED_ROUTES.has(currentHash) || parseLoanHash(currentHash) !== null) {
+            return {
+                targetHash: currentHash,
+                deniedAdmin: false,
+            }
         }
 
-        return { targetHash: '#/user', deniedAdmin: false }
+        return {
+            targetHash: '#/user',
+            deniedAdmin: false,
+        }
     }
 
-    return { targetHash: '#/login', deniedAdmin: false }
+    return {
+        targetHash: '#/login',
+        deniedAdmin: false,
+    }
 }

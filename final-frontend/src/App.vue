@@ -8,39 +8,63 @@ import {
   resolveHomeHash,
   syncSession,
 } from './services/authSession.js'
-import { resolveGuardedHash, parseDeviceTypeEditHash, parseDeviceEditHash } from './utils/navigation.js'
+import {
+  parseClassroomEditRoute,
+  parseDeviceEditHash,
+  parseDeviceTypeEditHash,
+  parseLoanHash,
+  resolveGuardedHash,
+} from './utils/navigation.js'
+import LoanActionView from './views/LoanActionView.vue'
 import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
 import ClassroomListView from './views/ClassroomListView.vue'
 import ClassroomCreateView from './views/ClassroomCreateView.vue'
+import ClassroomEditView from './views/ClassroomEditView.vue'
+import DeviceListView from './views/DeviceListView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
-import DeviceListView from './views/DeviceListView.vue'
-import DeviceCreateView from './views/DeviceCreateView.vue'
-import DeviceEditView from './views/DeviceEditView.vue'
+import HistoryListView from './views/HistoryListView.vue'
+import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
 import UserHomeView from './views/UserHomeView.vue'
 import UserDeviceListView from './views/UserDeviceListView.vue'
+import UserListView from './views/UserListView.vue'
 
 const hash = ref(window.location.hash)
 const notice = ref('')
 const listNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
-const editDeviceId = computed(() => parseDeviceEditHash(hash.value))
+const deviceEditRoute = computed(() => parseDeviceEditHash(hash.value))
+const loanRoute = computed(() => parseLoanHash(hash.value))
+const loanNotice = ref('')
+function openLoanAction(descriptor) {
+  loanNotice.value = ''
+  handleNavigate(descriptor.action === 'borrow'
+    ? `#/user/devices/${descriptor.device_id}/borrow` : `#/user/loans/${descriptor.transaction_id}/return`)
+}
+function finishLoan(message = '') {
+  loanNotice.value = message
+  handleNavigate('#/user/devices')
+}
 const accountKey = computed(() => `${authSession.role}:${authSession.account?.id}:${authSession.account?.logged_in_at}`)
 // Keep the 404 notice on arrival at No5, but never across routes or identities.
 watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
   if (targetHash !== '#/device-types' || identity !== previousIdentity) listNotice.value = ''
+  if (targetHash !== '#/user/devices' || identity !== previousIdentity) loanNotice.value = ''
 }, { flush: 'sync' })
+// Batch authSession's separate reactive assignments: an initial/F5 guest->User
+// hydration must not look like switching away from a transient User with no account.
+watch(accountKey, (identity, previousIdentity) => {
+  if (identity !== previousIdentity && /^user:[1-9][0-9]*:/.test(previousIdentity)) {
+    try { window.sessionStorage.removeItem('no16.search.v1') } catch { /* Optional preferences. */ }
+  }
+}, { flush: 'post' })
 function editNotFound() {
   listNotice.value = 'Không tìm thấy loại thiết bị hoặc bản ghi đã bị xóa.'
   navigateTo('#/device-types')
-}
-function deviceEditNotFound(reason) {
-  listNotice.value = reason || 'Không tìm thấy thiết bị hoặc bản ghi đã bị xóa.'
-  navigateTo('#/devices')
 }
 const actionError = ref('')
 const loggingOut = ref(false)
@@ -48,46 +72,37 @@ const checkingRoute = ref(true)
 let refreshId = 0
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
+const classroomEditRoute = computed(() => parseClassroomEditRoute(hash.value))
 
-/*
- * Navigate via URL hash without triggering duplicate hash assignments.
- */
+/* Navigate via URL hash without triggering duplicate hash assignments. */
 function navigateTo(targetHash) {
   if (window.location.hash !== targetHash) {
     window.location.hash = targetHash
   }
-
   hash.value = targetHash
 }
 
-/*
- * Enforce role-based routing using only the server-verified authentication state.
- */
+/* Enforce role-based routing using only the server-verified authentication state. */
 function enforceRouteGuard() {
   const decision = resolveGuardedHash({
     authenticated: authSession.authenticated,
     role: authSession.role,
     currentHash: window.location.hash,
   })
-
   if (decision.targetHash !== window.location.hash || hash.value !== decision.targetHash) {
     navigateTo(decision.targetHash)
   }
 }
 
-/*
- * Synchronize the session with the server and detect revoked or expired sessions.
- */
+/* Synchronize the session with the server and detect revoked or expired sessions. */
 async function refreshAndGuard(showRevokedNotice = false) {
   const id = ++refreshId
   const wasAuthenticated = authSession.authenticated
   checkingRoute.value = true
   actionError.value = ''
-
   try {
     const session = await syncSession()
     if (id !== refreshId) return
-
     if (showRevokedNotice && wasAuthenticated && !session.authenticated) {
       notice.value = 'Phiên đăng nhập đã hết hiệu lực hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.'
     }
@@ -101,13 +116,10 @@ async function refreshAndGuard(showRevokedNotice = false) {
   }
 }
 
-/*
- * Handle hash changes and re-verify server session state for authenticated navigation.
- */
+/* Handle hash changes and re-verify server session state for authenticated navigation. */
 async function handleHashChange() {
   // Never mount a newly requested feature using an unverified/stale role.
   enforceRouteGuard()
-
   if (authSession.authenticated) {
     await refreshAndGuard(true)
   } else {
@@ -115,9 +127,7 @@ async function handleHashChange() {
   }
 }
 
-/*
- * Navigate to an in-app route initiated by the header or home menu.
- */
+/* Navigate to an in-app route initiated by the header or home menu. */
 function handleNavigate(targetHash) {
   notice.value = ''
   actionError.value = ''
@@ -125,9 +135,7 @@ function handleNavigate(targetHash) {
   navigateTo(targetHash)
 }
 
-/*
- * Redirect to the role-appropriate home route after a successful login.
- */
+/* Redirect to the role-appropriate home route after a successful login. */
 function handleLoggedIn(session) {
   ++refreshId
   checkingRoute.value = false
@@ -136,18 +144,14 @@ function handleLoggedIn(session) {
   navigateTo(resolveHomeHash(session.role))
 }
 
-/*
- * Log out through POST /app/controller/logout.php, refresh the guest CSRF token, and return to login.
- */
+/* Log out through POST /app/controller/logout.php, refresh the guest CSRF token, and return to login. */
 async function handleLogout() {
   if (loggingOut.value) return
-
   ++refreshId
   checkingRoute.value = false
   loggingOut.value = true
   actionError.value = ''
   notice.value = ''
-
   try {
     await logoutCurrentSession()
     notice.value = 'Bạn đã đăng xuất thành công.'
@@ -188,6 +192,14 @@ onUnmounted(() => {
     </section>
   </main>
 
+  <ForgotPasswordView
+    v-else-if="!authSession.authenticated && hash === '#/forgot-password'"
+    :error-message="actionError || authSession.syncError"
+    :session-loading="authSession.loading || loggingOut"
+    @retry-session="refreshAndGuard(false)"
+    @navigate="handleNavigate"
+  />
+
   <LoginView
     v-else-if="!authSession.authenticated || hash === '#/login'"
     :notice="notice"
@@ -195,6 +207,7 @@ onUnmounted(() => {
     :session-loading="authSession.loading || loggingOut"
     @retry-session="refreshAndGuard(false)"
     @logged-in="handleLoggedIn"
+    @navigate="handleNavigate"
   />
 
   <div v-else-if="authSession.role && authSession.account" class="app-shell">
@@ -213,12 +226,43 @@ onUnmounted(() => {
     <template v-else-if="isAdmin">
       <ClassroomListView v-if="hash === '#/classrooms'" />
       <ClassroomCreateView v-else-if="hash === '#/classrooms/create'" />
+      <ClassroomEditView
+        v-else-if="classroomEditRoute.matched"
+        :key="`${accountKey}:${classroomEditRoute.id}`"
+        :classroom-id="classroomEditRoute.id"
+        :invalid-route-message="classroomEditRoute.invalidReason"
+      />
       <DeviceTypeListView v-else-if="hash === '#/device-types'" :notice="listNotice" />
       <DeviceTypeCreateView v-else-if="hash === '#/device-types/create'" :key="accountKey" />
-      <DeviceTypeEditView v-else-if="editTypeId !== null" :id="editTypeId" :key="accountKey" @not-found="editNotFound" />
-      <DeviceListView v-else-if="hash === '#/devices'" />
-      <DeviceCreateView v-else-if="hash === '#/devices/create'" :key="accountKey" />
-      <DeviceEditView v-else-if="editDeviceId !== null && editDeviceId.matched" :id="editDeviceId.id" :key="accountKey" @not-found="deviceEditNotFound" />
+      <DeviceTypeEditView
+        v-else-if="editTypeId !== null"
+        :id="editTypeId"
+        :key="accountKey"
+        @not-found="editNotFound"
+      />
+      <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <PlaceholderFeatureView
+        v-else-if="hash === '#/devices/create'"
+        :key="accountKey"
+        title="Thêm thiết bị"
+        stage="Giai đoạn T4 — B03 (sắp có)"
+        description="Màn hình thêm thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
+        back-hash="#/devices"
+        back-label="Quay lại danh sách thiết bị"
+        @navigate="handleNavigate"
+      />
+      <PlaceholderFeatureView
+        v-else-if="deviceEditRoute && deviceEditRoute.matched"
+        :key="`${accountKey}:${deviceEditRoute.id}`"
+        title="Sửa thiết bị"
+        stage="Giai đoạn T4 — B03 (sắp có)"
+        description="Màn hình sửa thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
+        back-hash="#/devices"
+        back-label="Quay lại danh sách thiết bị"
+        @navigate="handleNavigate"
+      />
+      <UserListView v-else-if="hash === '#/users'" :key="accountKey" />
       <AdminHomeView
         v-else
         :account="authSession.account"
@@ -228,7 +272,9 @@ onUnmounted(() => {
     </template>
 
     <template v-else-if="isUser">
-      <UserDeviceListView v-if="hash === '#/user/devices'" />
+      <UserDeviceListView v-if="hash === '#/user/devices'" :key="accountKey" :notice="loanNotice" @open-loan-action="openLoanAction" />
+      <LoanActionView v-else-if="loanRoute" :key="`${accountKey}:${hash}`" :action="loanRoute.action" :id="loanRoute.id"
+        @complete="finishLoan" @cancel="finishLoan()" />
       <PlaceholderFeatureView
         v-else-if="hash === '#/user/profile'"
         title="Hồ sơ cá nhân"

@@ -48,10 +48,79 @@ class ClassroomController
 
     public function validate(array $input, array $file): void
     {
-        $errors = [];
+        $this->validateFieldsAndAvatar($input, $file, true);
+        json_response(true, 'Dữ liệu phòng học hợp lệ.', ['valid' => true], 200);
+    }
+
+    public function validateUpdate(int $id, array $input, array $file): void
+    {
+        if ($this->model->find($id) === null) {
+            throw new ApiException(404, 'Không tìm thấy phòng học.');
+        }
+
+        $this->validateFieldsAndAvatar($input, $file, false);
+        json_response(true, 'Dữ liệu phòng học hợp lệ.', ['valid' => true], 200);
+    }
+
+    public function update(int $id, array $input, array $file): void
+    {
+        if ($this->model->find($id) === null) {
+            throw new ApiException(404, 'Không tìm thấy phòng học.');
+        }
+
+        $validated = $this->validateFieldsAndAvatar($input, $file, false);
+        $data = $validated['data'];
+        $newFilename = null;
 
         try {
-            validate_classroom_input($input);
+            if ($validated['has_new_avatar']) {
+                $newFilename = upload_save_image($file, 'avatar', 'avatar');
+            }
+
+            $result = $this->model->update($id, [
+                'name' => $data['name'],
+                'building' => $data['building'],
+                'description' => $data['description'],
+                'avatar' => $newFilename,
+            ]);
+        } catch (Throwable $exception) {
+            if ($newFilename !== null) {
+                $this->cleanupNewAvatarOrThrow($newFilename);
+            }
+            throw $exception;
+        }
+
+        if ($result === null) {
+            if ($newFilename !== null) {
+                $this->cleanupNewAvatarOrThrow($newFilename);
+            }
+            throw new ApiException(404, 'Không tìm thấy phòng học.');
+        }
+
+        if ($newFilename !== null && $result['previous_avatar'] !== $newFilename) {
+            classroom_cleanup_after_delete($result['previous_avatar'], $this->model);
+        }
+
+        json_response(true, 'Phòng học đã được cập nhật.', $result['classroom'], 200);
+    }
+
+    private function cleanupNewAvatarOrThrow(string $filename): void
+    {
+        try {
+            upload_remove_image($filename, 'avatar');
+        } catch (Throwable $cleanupException) {
+            error_log('Classroom avatar cleanup failed: ' . $cleanupException);
+            throw new ApiException(500, 'Không thể dọn tệp ảnh sau khi lưu thất bại.');
+        }
+    }
+
+    private function validateFieldsAndAvatar(array $input, array $file, bool $avatarRequired): array
+    {
+        $errors = [];
+        $data = [];
+
+        try {
+            $data = validate_classroom_input($input);
         } catch (ApiException $exception) {
             if ($exception->status !== 422) {
                 throw $exception;
@@ -59,8 +128,9 @@ class ClassroomController
             $errors = array_merge($errors, $exception->errors);
         }
 
+        $hasNewAvatar = false;
         try {
-            $this->validateAvatar($file);
+            $hasNewAvatar = $this->validateAvatar($file, $avatarRequired);
         } catch (ApiException $exception) {
             if ($exception->status !== 422) {
                 throw $exception;
@@ -72,13 +142,19 @@ class ClassroomController
             throw new ApiException(422, 'Dữ liệu phòng học không hợp lệ.', $errors);
         }
 
-        json_response(true, 'Dữ liệu phòng học hợp lệ.', ['valid' => true], 200);
+        return [
+            'data' => $data,
+            'has_new_avatar' => $hasNewAvatar,
+        ];
     }
 
-    private function validateAvatar(array $file): void
+    private function validateAvatar(array $file, bool $required = true): bool
     {
         $error = $file['error'] ?? null;
-        if (!is_array($file) || $error === null || $error === UPLOAD_ERR_NO_FILE) {
+        if ($error === null || $error === UPLOAD_ERR_NO_FILE) {
+            if (!$required) {
+                return false;
+            }
             throw new ApiException(422, 'Dữ liệu ảnh không hợp lệ.', [
                 'avatar' => 'Hãy chọn avatar.',
             ]);
@@ -92,13 +168,15 @@ class ClassroomController
             }
 
             $avatarError = $exception->errors['avatar'] ?? '';
-            $message = str_contains($avatarError, 'vượt quá')
+            $message = (str_contains($avatarError, 'vượt quá') || str_contains($avatarError, 'vượt giới hạn'))
                 ? 'Avatar không vượt quá 2MB.'
                 : 'Avatar phải là ảnh jpg, jpeg, png hoặc gif.';
             throw new ApiException(422, 'Dữ liệu ảnh không hợp lệ.', [
                 'avatar' => $message,
             ]);
         }
+
+        return true;
     }
 
     public function index(string $building, string $keyword, array $pagination): void
@@ -230,7 +308,7 @@ function classroom_validate_query(array $query, array $allowed): void
     }
 }
 
-function classroom_validate_post_fields(array $input): void
+function classroom_validate_post_fields(array $input, bool $isUpdate = false): void
 {
     $unsupported = array_diff(array_keys($input), ['step', 'name', 'building', 'description']);
     if ($unsupported === []) {
@@ -240,7 +318,7 @@ function classroom_validate_post_fields(array $input): void
     $errors = [];
     foreach ($unsupported as $field) {
         $errors[$field] = $field === 'id'
-            ? 'Không gửi ID khi tạo phòng học.'
+            ? ($isUpdate ? 'Không gửi ID trong dữ liệu biểu mẫu.' : 'Không gửi ID khi tạo phòng học.')
             : 'Không gửi trường ngoài hợp đồng.';
     }
 
@@ -295,9 +373,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         upload_require_multipart_request();
         upload_require_request_within_post_limit();
         if (array_key_exists('id', $_GET)) {
-            throw new ApiException(422, 'Tạo phòng học không nhận ID.', [
-                'id' => 'Không gửi ID khi tạo phòng học.',
-            ]);
+            classroom_validate_query($_GET, ['id']);
         }
     } elseif ($method === 'DELETE') {
         classroom_validate_query($_GET, ['id']);
@@ -312,16 +388,40 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 
     if ($method === 'POST') {
         require_csrf();
-        classroom_validate_post_fields($_POST);
+        $isUpdate = array_key_exists('id', $_GET);
+        $id = $isUpdate ? positive_integer($_GET['id'], 'id') : null;
+        classroom_validate_post_fields($_POST, $isUpdate);
         $step = $_POST['step'] ?? null;
+
+        $controller = new ClassroomController(new ClassroomModel($db));
+        $file = $_FILES['avatar'] ?? [];
+
+        if ($isUpdate) {
+            if ($step === 'create') {
+                throw new ApiException(422, 'ID không hợp lệ.', [
+                    'id' => 'Không gửi ID khi tạo phòng học.',
+                ]);
+            }
+
+            if (!is_string($step) || !in_array($step, ['validate', 'update'], true)) {
+                throw new ApiException(422, 'Step không hợp lệ.', [
+                    'step' => 'Step phải là validate hoặc update.',
+                ]);
+            }
+
+            if ($step === 'validate') {
+                $controller->validateUpdate($id, $_POST, $file);
+            } else {
+                $controller->update($id, $_POST, $file);
+            }
+        }
+
         if (!is_string($step) || !in_array($step, ['validate', 'create'], true)) {
             throw new ApiException(422, 'Step không hợp lệ.', [
                 'step' => 'Step phải là validate hoặc create.',
             ]);
         }
 
-        $controller = new ClassroomController(new ClassroomModel($db));
-        $file = $_FILES['avatar'] ?? [];
         if ($step === 'validate') {
             $controller->validate($_POST, $file);
         } else {

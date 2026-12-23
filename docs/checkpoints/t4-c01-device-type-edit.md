@@ -1,11 +1,13 @@
 # T4-C01 — No7: Sửa loại thiết bị
 
+> **HIỆN HÀNH 21/12/2026: Completed / Closed.** PR #43 merged main `19a954f`; mục1–8 là hồ sơ lịch sử (các câu chưa merge/In Progress chỉ đúng tại thời điểm ghi). Bổ sung đối chiếu từng gate, smoke mới và bàn giao C03 ở mục9.
+
 ## 1. Nhận diện, gate và trạng thái
 
 - [Issue #38](https://github.com/Nanromii/team_16_no_1/issues/38), C — **Nanromii**; reviewer đúng **A — tuan-hoang-le** (A → C). Không phải T2-C01 #10 API client.
 - Branch `feat/t4-c01-device-type-edit`, tạo ngày **20/12/2026 UTC+7** từ main/origin-main **`e059219fb770861e40177c2e85af5362d93d70c6`**. Working tree sạch trước switch, không reset/ghi đè checkout/worktree khác. Không có index CodeGraph, đọc source trực tiếp.
 - Kiểm trực tiếp GitHub trước bắt đầu: #13 **Closed** `2026-12-20T09:12:51Z`, checklist mục 11–13 đầy đủ, có test/demo tại [checkpoint T2](<t2-integration.md>) và PR; [PR #31](https://github.com/Nanromii/team_16_no_1/pull/31) **MERGED** lúc `09:12:50Z`, merge SHA `bde2f622611d6198efb2f64c79a83437779b7d9c` là ancestor main hiện hành; required PHP lint/Frontend build SUCCESS. Đủ **checklist + test bằng chứng + merged main + Closed**. Không tạo dependency B03/T4 mới.
-- **In Progress / đã kiểm thử trên branch**, chưa Completed. Đã chia commit Conventional Commits: backend/test PHP **`4a25da2`**, Vue/browser/unit **`6ca4300`**; source feature khớp bản đã kiểm local. Chủ repo đã cho phép commit/push/mở PR ngày20/12; chưa cho phép merge/đóng issue. Đã push và mở [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) về main, có `Closes #38`, yêu cầu review A — `tuan-hoang-le`. Commit hồ sơ ban đầu `48677df`; CI chạy theo HEAD mới nhất trên PR, không dùng kết quả HEAD cũ thay thế. Khi mở PR chưa có review A; ngày21/12 đã có review COMMENTED và xử lý ở mục8. Chưa merge/smoke main/Closed, không tự nhận approval.
+- **Trạng thái lịch sử trước merge — In Progress / đã kiểm thử trên branch**, chưa Completed tại thời điểm20/12 và follow-up trước12:11Z21/12. Đã chia commit Conventional Commits: backend/test PHP **`4a25da2`**, Vue/browser/unit **`6ca4300`**; source feature khớp bản đã kiểm local. Chủ repo đã cho phép commit/push/mở PR ngày20/12; chưa cho phép merge/đóng issue. Đã push và mở [PR #43](https://github.com/Nanromii/team_16_no_1/pull/43) về main, có `Closes #38`, yêu cầu review A — `tuan-hoang-le`. Commit hồ sơ ban đầu `48677df`; CI chạy theo HEAD mới nhất trên PR, không dùng kết quả HEAD cũ thay thế. Khi mở PR chưa có review A; ngày21/12 đã có review COMMENTED và xử lý ở mục8. Chưa merge/smoke main/Closed, không tự nhận approval.
 - Thời điểm kiểm: **20/12/2026 khoảng 16:50–17:23 UTC+7**. Các số T2 chỉ là lịch sử; bảng bên dưới là lần chạy mới của nhánh này.
 
 ## 2. Phạm vi và quyết định
@@ -208,4 +210,24 @@ Node portable **26.14.0**, npm **11.21.3**, Vue **3.5.47**, Vite **8.4.1**, Chro
 
 Cách chạy lại suite mới: dùng Vite5173 và biến môi trường Playwright/Chrome như mục3, rồi chạy lệnh browser review trong bảng. Không cần khởi động PHP hay DB cho hai suite mock trên. Server Vite do phiên này tạo được dừng sau kiểm tra; không dừng service của người khác.
 
-Checklist GitHub #38: mục11 **8/8**, mục12 **6/6** giữ nguyên; acceptance dòng3 đủ bằng chứng vì đã có review A thực sự + hồi quy. Dòng4 chỉ tick sau required CI HEAD mới xanh và đã phản hồi review trên PR; dòng5 **giữ chưa tick** tới merge/smoke main/Closed. Các tổng **16/19** ở mục7 và số kiểm thử ngày20/12 là snapshot lịch sử, không phải trạng thái sau follow-up. Tiếp tục **In Progress**, không Completed. CI mới/commit push được dẫn trong phản hồi PR để không ghi SHA/CI chưa tồn tại vào bản commit này.
+Checklist GitHub #38: mục11 **8/8**, mục12 **6/6** giữ nguyên; acceptance dòng3 đủ bằng chứng vì đã có review A thực sự + hồi quy. Dòng4 chỉ tick sau required CI HEAD mới xanh và đã phản hồi review trên PR; dòng5 **giữ chưa tick** tới merge/smoke main/Closed. Các tổng **16/19** ở mục7 và số kiểm thử ngày20/12 là snapshot lịch sử, không phải trạng thái sau follow-up. Tại lúc ghi mục8 vẫn **In Progress**, không Completed; trạng thái hiện hành xem mục9. CI mới/commit push được dẫn trong phản hồi PR để không ghi SHA/CI chưa tồn tại vào bản commit này.
+
+## 9. Chốt trạng thái sau merge và bàn giao C03 — 21/12/2026
+
+- [#38](https://github.com/Nanromii/team_16_no_1/issues/38) CLOSED, [PR43](https://github.com/Nanromii/team_16_no_1/pull/43) MERGED `2026-12-21T12:11:07Z` (19:11 UTC+7), SHA **`19a954f07c2ff1fbdd026a2799d1c648e2829a99`**, HEAD PR **`6ff3843aa70c0fbdc3f8cab66424459dc7944f10`**. Là ancestor main lúc C03 bắt đầu. Dependency GitHub gốc chỉ #13, không T4-C02 hoặc B03.
+- Review A — tuan-hoang-le: [COMMENTED](https://github.com/Nanromii/team_16_no_1/pull/43#pullrequestreview-6430974902) trên d832927, đã sửa bằng5a3d194 và phản hồi [21/12](https://github.com/Nanromii/team_16_no_1/pull/43#issuecomment-7911518037), sync main6ff3843. Không tự nhận APPROVED.
+- Required CI **HEAD PR6ff3843**: [PHP lint](https://github.com/Nanromii/team_16_no_1/actions/runs/50797245537/job/156762125205), [Frontend build](https://github.com/Nanromii/team_16_no_1/actions/runs/50797245537/job/156762124633) SUCCESS. Main **19a954f**: [PHP lint](https://github.com/Nanromii/team_16_no_1/actions/runs/50797691644/job/156763607891), [Frontend build](https://github.com/Nanromii/team_16_no_1/actions/runs/50797691644/job/156763607609) success. Đây là check GitHub lịch sử đúng SHA, không nhận CI C03 đã chạy.
+- **Smoke bổ sung thật ngày21/12, sau merge:** git archive main19a954f ra thư mục tạm riêng, chỉ chỉnh DB config local ngoài Git; PHP8.6.0/Node26.14.0/Vue3.5.47/MariaDB10.4.32 riêng43340, schema/seed mới final_course_c01. Build bảnmain49 modules PASS; chạy nguyên [browser No7](<../../final-frontend/tests/device-type-edit.browser.mjs>) **34 checks PASS** (real login/GET/PUT/options/No6 và delay/error injections đã ghi rõ). Không coi injected network/403/409 là DB fault thật. Chạy lại [HTTP/DB No7](<../../tests/device_type_edit_check.php>) trên API **main19a954f**, hai worker8000/18000: **644 assertions PASS**, 4 lock-order/2 unique races; B03 writer vẫn **DB fixture**, chưa endpoint thật. Fixture/test transaction/type/device được suite dọn; login audit/AUTO_INCREMENT DB thử có thể tăng.
+
+| Nhóm checkbox #38 | Bằng chứng đối chiếu | Hiện hành |
+|---|---|---|
+| Mục11, 8/8 | No7 implementation + test matrix mục2–8, source đã merge | [x] 8/8 |
+| Mục12, 6/6 | PHP/DB644, browser34, regression/review31/UI14; phiên bản/runtime và cleanup có nguồn | [x] 6/6 |
+| AC13.1–2 | No7 ba bước/khóa/No5/No6/options + main smoke mới | [x] |
+| AC13.3 | Matrix lịch sử + review A COMMENTED và phản hồi xử lý, không giả approval | [x] |
+| AC13.4 | Checklist + Closes#38 + required CI HEAD6ff3843 success + trao đổi đã xử lý | [x] |
+| AC13.5 | Merge19a954f + smoke mới nói trên + #38 Closed; docs C03 cập nhật | [x] |
+
+Chủ repo trực tiếp xác nhận trạng thái đã merge/Closed và yêu cầu đồng bộ toàn bộ checklist trong yêu cầu triển khai C03 ngày21/12/2026; đây là **nguồn xác nhận của chủ repo**, không tự nhận đã truy cập máy A/B/C hoặc có approval mới. GitHub API được đọc trực tiếp ngày21/12, không dùng snapshot người dùng thay dữ liệu. C03 chỉ phụ thuộc #13 + #39; ALL01 #41 vẫn blocked vì các phần A/B/C khác, không gỡ gate gộp T4/T5.
+
+C03 có thể đọc max_hours sau khi khóa parent loại → device và recheck device_type_id hint; C01 update giữ cùng thứ tự, không cập nhật lịch sử khi đổi giới hạn. Đã có real C01 PUT vs borrow và DB protocol transfer/edit/delete trong [checkpoint C03](<t4-c03-borrow-return.md>); không thêm C01 thành dependency #40. Kết quả lịch sử mục1–8 giữ nguyên số liệu/ý nghĩa.
