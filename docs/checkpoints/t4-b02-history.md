@@ -3,7 +3,7 @@
 ## 1. Định danh và trạng thái
 
 - Owner **B — Snowyn-856**, review **C — Nanromii**, [issue #36](https://github.com/Nanromii/team_16_no_1/issues/36), [PR #50](https://github.com/Nanromii/team_16_no_1/pull/50), branch `feat/t4-b02-device-list-history`.
-- **23/12/2026 UTC+7: In Progress — kỹ thuật đã chạy, chưa nhận Completed trước CI/merge/smoke main/Closed.** Review cũ COMMENTED ở `a69dfad`, không tự nhận APPROVED.
+- **Completed23/12/2026 UTC+7.** PR50 merged main **7c0e67f**, #36 Closed; required CI featurea3c646a/main2/2 SUCCESS, exact-main smoke edge377(gồmNo8 217)/history134/Chrome28/unit113/build67 PASS. [Chi tiết gate/CI](<t4-b02-device-list.md>) Review cũ COMMENTED ở `a69dfad`, không tự nhận APPROVED.
 - Phạm vi No11 read-only, một ảnh đại diện mỗi phase; không CSV/nhiều ảnh/popup/dashboard NC. No8 cùng issue có [checklist riêng](<t4-b02-device-list.md>), phải hoàn tất cả hai mới đóng #36.
 
 ## 2. Contract và thực hiện
@@ -37,4 +37,4 @@ Runtime thực **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32 / Chrome**,
 - [x] Header/menu/guard/key identity, loading/error/retry/mobile; preferences đã áp không dữ liệu bảo vệ.
 - [x] HTTP/DB/browser thật, stale/injection ghi rõ, hồi quy/lint/build đúng runtime, dữ liệu thử finally dọn.
 - [x] C03 dùng schema/phase commit sẵn; B03 giữ cùng model/controller, ALL01 kiểm lại full create/edit→borrow→return→history khi B03 có endpoint.
-- [ ] CI HEAD cuối + PR merged main + smoke exact-main + #36 Closed trước Completed; không gỡ blocked #37/#41 chỉ vì code/test local xong.
+- [x] CI HEAD cuối + PR50 merged main7c0e67f + smoke exact-main + #36 Closed đã xác minh; Completed. #37 Ready/gỡ blocked vì đủ4 gate, không chỉ test local; #41 còn tiên quyết khác nên giữ blocked.
