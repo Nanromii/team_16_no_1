@@ -44,7 +44,7 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 - `#/devices/create` và `#/devices/edit?id=...` vẫn [placeholder](<../final-frontend/src/views/PlaceholderFeatureView.vue>) B03 rõ ràng. Parser edit trả shape nhất quán kể cả không match, không đọc `.matched` từ null. B03 thay đúng placeholder sau gate, không rơi route về Home.
 - Hai list key theo `accountKey`; 403 xóa protected data và có nút kiểm tra phiên qua `refreshAndGuard`, remount sau session check; không retry DELETE. Options/list có revision độc lập nhưng mất quyền vô hiệu cả hai.
 - F5/điều hướng về list giữ **applied** filters/size đã tải thành công trong sessionStorage theo identity, không rows/account/token/File. Mobile có data-label thực; History ảnh `/web/borrow/`, không dùng mặc định `/web/device/`.
-- [Bằng chứng No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) phân biệt login/API/DB/browser thật và status/image injections. Chờ merge/smoke/Closed trước Completed.
+- [Bằng chứng No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) phân biệt login/API/DB/browser thật và status/image injections. **Completed:** PR50 merged main7c0e67f/#36 Closed/CI2+2 xanh, smoke exact-main PASS; B03 #37 Ready/gỡ blocked, chưa triển khai.
 
 ## 5. Lưu ý bảo mật và phân quyền
 

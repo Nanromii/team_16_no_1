@@ -3,7 +3,7 @@
 ## 1. Định danh và trạng thái
 
 - Owner **B — Snowyn-856**, reviewer **C — Nanromii**; [issue #36](https://github.com/Nanromii/team_16_no_1/issues/36), [PR #50](https://github.com/Nanromii/team_16_no_1/pull/50), branch `feat/t4-b02-device-list-history`.
-- **23/12/2026 (UTC+7): In Progress, kỹ thuật đã kiểm chứng; chờ required CI HEAD cuối/merge/smoke main/Closed**. Không tự nhận APPROVED. Review C COMMENTED tại `a69dfad` là nguồn phát hiện ban đầu, không phải kết quả của HEAD mới.
+- **Completed23/12/2026 (UTC+7)** — PR50 merged main **7c0e67f**, #36 Closed; feature HEAD **a3c646a** CI2/2 SUCCESS ([run51346553129](https://github.com/Nanromii/team_16_no_1/actions/runs/51346553129)), main CI2/2 SUCCESS ([run51347025517](https://github.com/Nanromii/team_16_no_1/actions/runs/51347025517)). Smoke exact-main7c0e67f đã chạy lại edge377(gồm217)/history134/Chrome28/unit113/build67 PASS, tree khớp feature; không suy từ CI. Không tự nhận APPROVED. Review C COMMENTED tại `a69dfad` là nguồn phát hiện ban đầu, không phải kết quả của HEAD mới.
 - Rà lại HEAD `2024931`: SQL separator/bind/import dialog/route/nhãn mobile đã sửa; vẫn còn options revision dùng chung làm mất dropdown, checkbox number/string, ảnh history sai directory, cleanup seed gọi helper generated-only, thiếu test/lifecycle/docs. Đợt hoàn thiện này xử lý các điểm còn lại. PR có `Closes #36` khi cập nhật hồ sơ.
 - Giữ nguyên No4 đã Completed qua PR46/main `d5e0894`; không lùi checklist việc khác. No9/No10 vẫn là B03, không triển khai trong B02.
 
@@ -63,4 +63,8 @@ Chi tiết No11/phase/overdue tại [checkpoint lịch sử](<t4-b02-history.md>
 - [x] Options lifecycle/permission/error/retry; applied filters/F5, protected data disposal, mobile/fallback.
 - [x] Kiểm PHP/DB/browser thật trên môi trường riêng; fault/race và hồi quy có expected/actual.
 - [x] Giữ No4; bàn giao cùng file B03/C03, contract/Header/README/PROGRESS đồng bộ theo phạm vi.
-- [ ] Required CI **HEAD cuối** thành công, PR merge main, smoke exact merged main và issue Closed. Chỉ sau đó đánh dấu Completed/gỡ blocked B03; ALL01 còn phụ thuộc khác.
+- [x] Required CI **HEAD cuối a3c646a** và main7c0e67f thành công, PR50 merge main, smoke exact merged main PASS, #36 Closed; Completed. #37 Ready/gỡ blocked (dependency #13/#36 đều đủ4 gate); không code/branch B03. #41 còn #34/#37 chưa hoàn tất nên giữ blocked.
+
+## 6. Đóng hồ sơ và dependency
+
+PR50 merge23/12/2026 lúc20:43 UTC+7; issue36 tự Closed cùng PR. Rà 22/22 checkbox #36 (gồm dependency; mục11–13 là21/21), không đồng nghĩa số test. PR docs closeout chỉ ghi kết quả đã xảy ra, không thay code nghiệp vụ. B03 #37 Open/Ready, nghiệp vụ11–13 chưa chọn; giữ cạnh dependency lịch sử vì hai issue tiên quyết đều Closed, không xóa graph để giả unblocked. ALL01 #41 còn blocked, không tự nghiệm thu toàn T4.
