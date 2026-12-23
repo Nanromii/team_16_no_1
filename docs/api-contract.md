@@ -148,11 +148,11 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 | `classrooms.php` POST multipart | Admin + CSRF | step=validate/create, name,building,description,avatar bắt buộc | valid hoặc 201 + phòng; B03 (không thuộc B02) |
 | `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | 200 `{valid:true}` hoặc phòng sau update; **T4-No4 Completed**, [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main `d5e0894`, #35 Closed. [Checkpoint No4](<checkpoints/t4-b01-classroom-edit.md>): CI HEAD/main xanh + smoke exact-main22/12 HTTP/DB **212**/Chrome **28** PASS; hồi quy No3 **414**/No2 **52** đạt. Create kèm query ID →422 `errors.id`; no-op update200; ảnh bỏ trống giữ cũ, dọn ảnh cũ sau commit có kiểm tham chiếu, cleanup lỗi log nhưng vẫn200 bản ghi đã lưu (không retry POST). |
 | `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
-| `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; No8 GET/DELETE đã kiểm kỹ thuật trên PR50, chờ merge/Closed; [checkpoint](<checkpoints/t4-b02-device-list.md>) |
+| `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; No8 GET/DELETE Completed qua PR50/main7c0e67f, #36 Closed, CI/smoke main đạt; [checkpoint](<checkpoints/t4-b02-device-list.md>) |
 | `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag,image bắt buộc | valid hoặc 201 + thiết bị; T4 (B03, chưa triển khai). |
 | `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update, các field như tạo, image tùy chọn | valid hoặc thiết bị; giữ ảnh cũ, chỉ đang rảnh; T4 (B03, chưa triển khai). |
 | `devices.php?id=…` DELETE | Admin + CSRF | Không | 200 null; chỉ đang rảnh và không có lịch sử; 202 `{cleanup:"pending"}` nếu DB đã xóa nhưng dọn ảnh lỗi; không retry DELETE. [No8](<checkpoints/t4-b02-device-list.md>) |
-| `history.php` GET | Admin | id hoặc device_q,borrower_q,overdue,page,per_page | lượt hoặc items/pagination; No11 read-only đã kiểm kỹ thuật trên PR50, chờ merge/Closed; [checkpoint](<checkpoints/t4-b02-history.md>) |
+| `history.php` GET | Admin | id hoặc device_q,borrower_q,overdue,page,per_page | lượt hoặc items/pagination; No11 read-only Completed qua PR50/main7c0e67f, #36 Closed, CI/smoke main đạt; [checkpoint](<checkpoints/t4-b02-history.md>) |
 
 Phòng public: `{id,name,building,description,avatar}`. Thiết bị admin: `{id,code,device_type_id,device_type:{id,code,name,max_hours},name,description,available_flag,loan_status,image}`; image object `{id,file_name,sort_order}` hoặc null, không có path máy. `loan_status` là `free`/`borrowed` suy từ lượt chưa trả, không phải cột trạng thái lưu thêm.
 
@@ -229,7 +229,7 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 
 ## 8. Điều kiện transaction và tích hợp
 
-Đây là nghĩa vụ tích hợp: No7/C01 và No16/C02 đã merge, C03 thực hiện trên branch theo mục11; B endpoints chưa có chỉ được kiểm bằng DB protocol fixture, không nhận endpoint-to-endpoint.
+Đây là nghĩa vụ tích hợp: No7/C01, No16/C02 và C03 (PR47/main e0cd39b) đã merge; B02 GET/DELETE thiết bị + History đã merge PR50/main7c0e67f. B03 POST create/edit chưa có, nên race transfer/edit chỉ là DB protocol fixture; không nhận là endpoint-to-endpoint. B02 đã kiểm C03 HTTP borrow/return→History và borrow vs committed DELETE; ALL01 tiếp tục chuỗi B03 đầy đủ.
 
 - C mượn: đọc type hint → beginTransaction → khóa **type trước device `FOR UPDATE`**, recheck type/khả dụng/chưa có lượt mở/current max_hours → INSERT lượt + ảnh → commit; lỗi dọn file/rollback. Mismatch hint rollback409/read lại, không lấy thêm type sau device. UNIQUE generated là lớp bảo vệ thêm, không thay transaction; chi tiết mục11.
 - C trả: UPDATE có `id`, `user_id` session và `returned_date IS NULL`, chỉ một dòng thành công; ảnh lỗi rollback/dọn file. Không trả hộ hoặc trả lặp.
@@ -245,13 +245,13 @@ BB dùng field **image** một file (thiết bị/mượn/trả); **avatar** cho
 - [A03](<home-shell-integration.md>): Header/avatar/menu/hai Home theo session/role và guard route; PR #29 merged `c7f3d7f`, #6 Closed. Không có dashboard/profile nghiệp vụ T5.
 - [B01](<upload-integration.md>): helper PHP kiểm tra, lưu và dọn một ảnh; không phải endpoint upload độc lập.
 - [B02](<checkpoints/t2-b02-classroom-search.md>): GET danh sách/chi tiết, DELETE phòng học và Vue `#/classrooms`; PR #22 đã merge tại `71fac75`, #8 Closed. Chỉ nhận query đúng mode; GET danh sách dùng `building`, `q`, `page`, `per_page`, chi tiết và DELETE chỉ dùng `id`. Khóa ngoài danh sách trả 422.
-- [B03](<checkpoints/t2-b03-classroom-create.md>): POST multipart `classrooms.php`, `step=validate/create`, form No3 tại `#/classrooms/create`; PR #28 merged `615ccc3`, #9 Closed. Giữ GET/DELETE No2 và tích hợp Header qua A03. No4/T4 chưa có.
+- [B03](<checkpoints/t2-b03-classroom-create.md>): POST multipart `classrooms.php`, `step=validate/create`, form No3 tại `#/classrooms/create`; PR #28 merged `615ccc3`, #9 Closed. Giữ GET/DELETE No2 và tích hợp Header qua A03. Câu No4 chưa có là trạng thái T2; hiện No4 đã Completed/PR46 như bảng mục6.
 - [C01](<api-client.md>): `src/services/api.js` dùng native `fetch`, giữ cookie phiên qua `credentials: 'include'` và CSRF token trong bộ nhớ. Các ví dụ gọi API chưa triển khai không phải bằng chứng đã chạy nghiệp vụ.
 
 - [C02](<checkpoints/t2-c02-device-type-search.md>): GET danh sách/chi tiết, DELETE loại thiết bị và GET options; PR #20 đã merge, #11 Closed.
 - [C03](<checkpoints/t2-c03-device-type-create.md>): POST validate/create và Vue No6, đã ghép C02 và xử lý review A; PR #19 merge tại `74ff41a` sau required CI xanh, #12 Closed. PUT/No7 thuộc T4 riêng bên dưới, không tính vào nghiệm thu T2.
 
-`mail.php` và các API nghiệp vụ còn lại chưa được tạo. API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
+Snapshot T2 trước đây ghi `mail.php`/API T4 chưa có; trạng thái hiện hành theo PROGRESS và checkpoint T4 (mail/A02/C03/No4/B02 đã merge, không suy các phần còn lại). API mẫu giữ nguyên method/JSON/default pagination và **chưa có quyền**, chỉ dùng local smoke test. Không deploy public sample với tài khoản seed.
 
 **Chốt 20/12/2026:** T2 đã hoàn thành nghiệm thu A/B/C và đợt UI/UX cuối tại [ALL01 / PR #31](<checkpoints/t2-integration.md>); [audit](<checkpoints/t2-readiness-audit.md>) giữ số liệu tiên quyết lịch sử. API/hợp đồng không đổi vì đợt UX. Upload vượt `post_max_size` được kiểm JSON 413 qua Apache + PHP 8.6 CGI; built-in có thể trả HTML trước controller, xem [môi trường](<development-setup.md>).
 
@@ -308,7 +308,7 @@ ID/count/max_hours/sort_order là number, is_mine boolean; image null nếu khô
 1. Borrow đọc device_type_id **hint ngoài transaction**, begin → khóa parent type FOR UPDATE → khóa device FOR UPDATE → **đọc lại** device_type_id/available_flag; mismatch hint → rollback409, không lấy thêm type lock sau device. Type bị xóa/đổi, missing hoặc borrowed không thể bỏ qua do snapshot No16/options.
 2. Sau type/device: current read lượt mở FOR UPDATE, kiểm duration từ max_hours hàng type đã khóa, phòng LOCK IN SHARE MODE, User status LOCK IN SHARE MODE, INSERT transaction → save file → INSERT ảnh type1 → public result → commit. Type C01 update/DELETE và B transfer khóa type(s) tăng dần trước device; C01 không sửa lịch sử.
 3. Return lookup own-open hint → begin → device FOR UPDATE → User shared/status recheck → UPDATE WHERE id AND user_id AND returned_date IS NULL → save file/ảnh type2 → commit. Không khóa type hoặc tái kiểm duration lịch sử. Đồng thời chỉ1 UPDATE thành công; loser404 để không lộ ownership.
-4. B sửa/xóa phải giữ parent(s) → device, kiểm lại free/lịch sử bằng current read dưới khóa; B transfer source khác sau chờ → rollback409/read again, không sửa device đang mượn, DELETE có history409/FK. B chưa có endpoint trên main: fixture chỉ xác minh protocol, ALL01 chạy endpoint thật.
+4. B tạo/sửa/chuyển giữ parent(s) → device, kiểm lại free/lịch sử bằng current read dưới khóa; B transfer source khác sau chờ → rollback409/read again, không sửa device đang mượn. B02 DELETE chỉ khóa device→history, không lấy parent ngược sau đó; history409/FK, cleanup sau commit200/202. B02 đã có GET/DELETE/History trên main; POST B03 chưa có nên transfer/edit fixture chỉ xác minh protocol, ALL01 chạy endpoint thật.
 5. Throwable rollback cả record/image, dọn **chỉ basename vừa lưu**; save lỗi sau INSERT/UPDATE cũng rollback.1205/1213 hoặc FK race1452 →409 sau rollback, open-device UNIQUE1062 đã biết →409; không biến cạnh tranh dự kiến thành SQL500, không tự retry backend/client. Lỗi hạ tầng bất ngờ500 envelope an toàn. Lỗi filesystem cleanup không thể được bảo đảm nếu OS từ chối unlink: log an toàn/cần vận hành kiểm tra, không che thành success. COMMIT mất acknowledgement mà chưa xác nhận rollback phải giữ ảnh để tránh xóa file row có thể đã commit; log đối soát, client đọc lại, không tự retry.
 
 [Ma trận/lệnh chạy/môi trường/cleanup/bằng chứng và giới hạn](<checkpoints/t4-c03-borrow-return.md>). Không NC popup/nhiều ảnh, dashboard/email/cron/CSV/profile hoặc triển khai hộ Admin/history.
