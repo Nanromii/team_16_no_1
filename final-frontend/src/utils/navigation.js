@@ -309,6 +309,37 @@ export function buildClassroomEditHash(id) {
 }
 
 /*
+ * Parse the public email activation hash route (#/activate or #/activate?token=...).
+ */
+export function parseActivateRoute(hash) {
+    if (typeof hash !== 'string') {
+        return { matched: false, token: '', hasExtraParams: false }
+    }
+
+    const questionIndex = hash.indexOf('?')
+    const path = questionIndex === -1 ? hash : hash.slice(0, questionIndex)
+
+    if (path !== '#/activate') {
+        return { matched: false, token: '', hasExtraParams: false }
+    }
+
+    if (questionIndex === -1) {
+        return { matched: true, token: '', hasExtraParams: false }
+    }
+
+    const params = new URLSearchParams(hash.slice(questionIndex + 1))
+    const keys = [...params.keys()]
+    const hasExtraParams = keys.some((key) => key !== 'token') || params.getAll('token').length > 1
+    const rawToken = params.get('token') ?? ''
+
+    return {
+        matched: true,
+        token: rawToken,
+        hasExtraParams,
+    }
+}
+
+/*
  * Check whether a hash belongs to an Admin route.
  */
 export function parseDeviceTypeEditHash(hash) {
@@ -340,7 +371,21 @@ export function resolveGuardedHash({
     role,
     currentHash,
 }) {
+    if (parseActivateRoute(currentHash).matched) {
+        return {
+            targetHash: currentHash,
+            deniedAdmin: false,
+        }
+    }
+
     if (!authenticated) {
+        if (currentHash === '#/register') {
+            return {
+                targetHash: '#/register',
+                deniedAdmin: false,
+            }
+        }
+
         return {
             targetHash: '#/login',
             deniedAdmin: false,
@@ -364,6 +409,13 @@ export function resolveGuardedHash({
     }
 
     if (role === 'user') {
+        if (currentHash === '#/register') {
+            return {
+                targetHash: '#/user/profile',
+                deniedAdmin: false,
+            }
+        }
+
         if (isAllowedAdminHash) {
             return {
                 targetHash: '#/user',

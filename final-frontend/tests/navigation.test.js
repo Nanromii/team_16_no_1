@@ -9,6 +9,7 @@ import {
   getAdminMenuGroups,
   getUserMenuGroups,
   isAdminRoute,
+  parseActivateRoute,
   parseClassroomEditRoute,
   parseDeviceTypeEditHash,
   resolveGuardedHash,
@@ -177,5 +178,44 @@ test('route guard protects admin and user routes based on server session role', 
   assert.deepEqual(
     resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/user' }),
     { targetHash: '#/admin', deniedAdmin: false },
+  )
+})
+
+// Verify T4-A03 routes: #/register (guest allowed, user -> #/user/profile, admin -> #/admin) and #/activate?token=...
+test('T4-A03 register and activate routes follow specification guard rules', () => {
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: '#/register' }),
+    { targetHash: '#/register', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/register' }),
+    { targetHash: '#/user/profile', deniedAdmin: false },
+  )
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: '#/register' }),
+    { targetHash: '#/admin', deniedAdmin: false },
+  )
+
+  const sampleToken = 'a'.repeat(64)
+  const activateHash = `#/activate?token=${sampleToken}`
+  assert.deepEqual(parseActivateRoute(activateHash), {
+    matched: true,
+    token: sampleToken,
+    hasExtraParams: false,
+  })
+  assert.deepEqual(parseActivateRoute('#/activate'), {
+    matched: true,
+    token: '',
+    hasExtraParams: false,
+  })
+  assert.deepEqual(parseActivateRoute(`#/activate?token=${sampleToken}&extra=1`), {
+    matched: true,
+    token: sampleToken,
+    hasExtraParams: true,
+  })
+  assert.equal(parseActivateRoute('#/activate-evil').matched, false)
+  assert.deepEqual(
+    resolveGuardedHash({ authenticated: false, role: null, currentHash: activateHash }),
+    { targetHash: activateHash, deniedAdmin: false },
   )
 })

@@ -9,10 +9,12 @@ import {
   syncSession,
 } from './services/authSession.js'
 import {
+  parseActivateRoute,
   parseClassroomEditRoute,
   parseDeviceTypeEditHash,
   resolveGuardedHash,
 } from './utils/navigation.js'
+import ActivateView from './views/ActivateView.vue'
 import DeviceTypeEditView from './views/DeviceTypeEditView.vue'
 import AppHeader from './components/AppHeader.vue'
 import AdminHomeView from './views/AdminHomeView.vue'
@@ -23,6 +25,7 @@ import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
 import LoginView from './views/LoginView.vue'
 import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
+import RegisterView from './views/RegisterView.vue'
 import UserHomeView from './views/UserHomeView.vue'
 import UserDeviceListView from './views/UserDeviceListView.vue'
 
@@ -46,6 +49,7 @@ let refreshId = 0
 const isAdmin = computed(() => authSession.authenticated && authSession.role === 'admin')
 const isUser = computed(() => authSession.authenticated && authSession.role === 'user')
 const classroomEditRoute = computed(() => parseClassroomEditRoute(hash.value))
+const activateRoute = computed(() => parseActivateRoute(hash.value))
 
 /* Navigate via URL hash without triggering duplicate hash assignments. */
 function navigateTo(targetHash) {
@@ -165,6 +169,23 @@ onUnmounted(() => {
     </section>
   </main>
 
+  <ActivateView
+    v-else-if="activateRoute.matched"
+    :token="activateRoute.token"
+    :has-extra-params="activateRoute.hasExtraParams"
+    :authenticated="authSession.authenticated"
+    :role="authSession.role"
+    @navigate="handleNavigate"
+  />
+
+  <RegisterView
+    v-else-if="!authSession.authenticated && hash === '#/register'"
+    :error-message="actionError || authSession.syncError"
+    :session-loading="authSession.loading || loggingOut"
+    @retry-session="refreshAndGuard(false)"
+    @navigate="handleNavigate"
+  />
+
   <LoginView
     v-else-if="!authSession.authenticated || hash === '#/login'"
     :notice="notice"
@@ -172,6 +193,7 @@ onUnmounted(() => {
     :session-loading="authSession.loading || loggingOut"
     @retry-session="refreshAndGuard(false)"
     @logged-in="handleLoggedIn"
+    @navigate="handleNavigate"
   />
 
   <div v-else-if="authSession.role && authSession.account" class="app-shell">
