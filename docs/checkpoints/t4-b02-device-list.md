@@ -4,7 +4,7 @@
 
 - Chức năng: **No8 — `[Admin] Thiết bị > Tìm kiếm` (BB T4)**.
 - Owner: **B — Vũ Thu Hằng (`Snowyn-856`)**; reviewer theo phân công: **C — Vũ Quang Nam (`Nanromii`)** (C → B).
-- Branch: **`feat/t4-b01-classroom-edit`** (làm việc trực tiếp, không mở worktree theo yêu cầu).
+- Branch: **`feat/t4-b02-device-list-history`**.
 - Ngày kiểm thử: **22/12/2026 (UTC+7)**.
 - **Trạng thái: In Progress — chưa đạt `Completed`**. Code và test đã viết, cần chạy lại trên máy có PHP 8.6.0 + Node 26.14.0.
 
@@ -13,14 +13,14 @@
 ### File tạo mới
 
 - [`final-api/app/controller/devices.php`](<../../final-api/app/controller/devices.php>): `GET devices.php` (list/detail) và `DELETE devices.php?id=…`. Chỉ admin + CSRF. GET nhận `q`, `device_type_id`, `available_flags[]`, `loan_statuses[]`, `page`, `per_page`; trả `{items, pagination}` với `loan_status` suy từ lượt chưa trả, `image` qua subquery LIMIT 1 (không nhân bản hàng). DELETE chỉ nhận `id`; chặn nếu thiết bị đã có lịch sử (FK RESTRICT) hoặc đang mượn; sau xóa DB, dọn tệp ảnh thiết bị trên đĩa.
-- [`final-api/app/model/devices.php`](<../../final-api/app/model/devices.php>): `DeviceModel::search()`, `::find()`, `::delete()`, `::typeOptions()`. Transaction + `FOR UPDATE` khi xóa; rollback an toàn.
+- [`final-api/app/model/devices.php`](<../../final-api/app/model/devices.php>): `DeviceModel::search()`, `::find()`, `::delete()`. Transaction + `FOR UPDATE` khi xóa; rollback an toàn. Dùng `device_type_options.php` cho dropdown (không tự tạo API loại trùng).
 - [`tests/device_check.php`](<../../tests/device_check.php>): harness HTTP/DB kiểm tra No8 (auth, lọc, phân trang, chi tiết, validation, method, xóa).
 - [`final-frontend/src/views/DeviceListView.vue`](<../../final-frontend/src/views/DeviceListView.vue>): Vue view danh sách thiết bị, bộ lọc, phân trang, nút Sửa (nối B03), nút Xóa (confirm dialog).
 - [`final-frontend/src/composables/deviceState.js`](<../../final-frontend/src/composables/deviceState.js>): state danh sách thiết bị (filter áp/chưa áp, phân trang, xóa, load types).
 
 ### File đã sửa (dùng chung)
 
-- [`final-frontend/src/utils/navigation.js`](<../../final-frontend/src/utils/navigation.js>): thêm `#/devices`, `#/history` vào `ADMIN_IMPLEMENTED_ROUTES`; `#/devices/create` vào `ADMIN_RESERVED_ROUTES`; bổ sung `parseDeviceEditHash()` / `buildDeviceEditHash()`; `isAdminRoute()` nhận route sửa thiết bị; header nav và admin menu hiển thị Thiết bị / Lịch sử mượn.
+- [`final-frontend/src/utils/navigation.js`](<../../final-frontend/src/utils/navigation.js>): thêm `#/devices`, `#/history` vào `ADMIN_IMPLEMENTED_ROUTES`; `#/devices/create` vào `ADMIN_RESERVED_ROUTES`; bổ sung `parseDeviceEditHash()` (trả shape nhất quán với `parseClassroomEditRoute`); `isAdminRoute()` nhận route sửa thiết bị; header nav và admin menu hiển thị Thiết bị / Lịch sử mượn.
 - [`final-frontend/src/App.vue`](<../../final-frontend/src/App.vue>): import và render `DeviceListView`, `HistoryListView`; placeholder `PlaceholderFeatureView` cho `#/devices/edit` (B03).
 - [`final-frontend/src/composables/historyState.js`](<../../final-frontend/src/composables/historyState.js>): state lịch sử mượn (filter, phân trang).
 - [`final-frontend/src/views/HistoryListView.vue`](<../../final-frontend/src/views/HistoryListView.vue>): Vue view lịch sử mượn.
@@ -76,9 +76,9 @@ $env:NO1_TEST_BASE_URL = 'http://127.0.0.1:18340/app/controller/history.php'
 
 ### 11. Checklist triển khai
 
-- [x] **Code đã viết**: `GET devices.php` list/detail; `q` tìm mã/tên/mô tả (code/name/description, literal `%_!`); `device_type_id` từ `typeOptions()`; `available_flags[]` (0/1) và `loan_statuses[]` (free/borrowed) đúng contract; `ORDER BY d.id DESC`; `per_page` 10/20; `count`/`total` + `STT` (`paginationOffset`); ảnh đại diện qua subquery `LIMIT 1` (không nhân bản hàng); `loan_status` suy từ `transactions.returned_date IS NULL`.
+- [x] **Code đã viết**: `GET devices.php` list/detail; `q` tìm mã/tên/mô tả (code/name/description, literal `%_!`); `device_type_id` từ `device_type_options.php`; `available_flags[]` (0/1) và `loan_statuses[]` (free/borrowed) đúng contract; `ORDER BY d.id DESC`; `per_page` 10/20; `count`/`total` + `STT` (`paginationOffset`); ảnh đại diện qua subquery `LIMIT 1` (không nhân bản hàng); `loan_status` suy từ `transactions.returned_date IS NULL`.
 - [x] **Code đã viết**: `DELETE devices.php?id=…` chỉ nhận `id`; chặn nếu thiết bị đã có lịch sử (`transactions` có `device_id`) hoặc đang mượn → 409; giữ FK RESTRICT; `FOR UPDATE` + transaction; rollback an toàn; sau commit DB dọn `device_images` (cascade DB) và tệp ảnh trên đĩa (`upload_remove_image`).
-- [x] **Code đã viết**: Vue `DeviceListView` chỉ hiện nút **Sửa/Xóa** khi `available_flag === 1` (rảnh); confirm dialog Hủy không ghi; xác nhận xóa gửi DELETE rồi kiểm tra lại server; ảnh lỗi fallback (`DeviceImage`); mobile responsive (`@media max-width 760px`); link **Sửa** `#/devices/edit?id=` và **Thêm** `#/devices/create` nối sang B03; giữ `applied` filters sau tải lại (`applied`/`draftFilters` tách biệt).
+- [x] **Code đã viết**: Vue `DeviceListView` chỉ hiện nút **Sửa/Xóa** khi `loan_status === 'free'` (đang rảnh); confirm dialog Hủy không ghi; xác nhận xóa gửi DELETE rồi kiểm tra lại server; ảnh lỗi fallback (`DeviceImage`); mobile responsive (`@media max-width 760px` với `data-label`); link **Sửa** `#/devices/edit?id=` và **Thêm** `#/devices/create` nối sang B03; giữ `applied` filters sau tải lại (`applied`/`draftFilters` tách biệt).
 - [x] **Code đã viết**: không thêm dependency UI mới (tái sử dụng `AppDialog`, `AppPagination`, `DeviceImage`, `useConfirmDialog`); không tin quyền/ID/trạng thái client (server `require_admin` + `require_csrf_for_write_methods`); JSON envelope chuẩn + HTTP status đúng contract.
 - [ ] **Chưa chạy thực tế**: CSS/lint, build frontend, test browser desktop/mobile, chạy `tests/device_check.php` trên PHP 8.6.0 + MariaDB, hồi quy No2/No3/No4.
 

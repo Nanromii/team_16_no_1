@@ -4,7 +4,7 @@
 
 - Chức năng: **No11 — `[Admin] Lịch sử mượn > Tra cứu` (BB T4)**.
 - Owner: **B — Vũ Thu Hằng (`Snowyn-856`)**; reviewer theo phân công: **C — Vũ Quang Nam (`Nanromii`)** (C → B).
-- Branch: **`feat/t4-b01-classroom-edit`** (làm việc trực tiếp, không mở worktree theo yêu cầu).
+- Branch: **`feat/t4-b02-device-list-history`**.
 - Ngày kiểm thử: **22/12/2026 (UTC+7)**.
 - **Trạng thái: In Progress — chưa đạt `Completed`**. Code và test đã viết, cần chạy lại trên máy có PHP 8.6.0 + Node 26.14.0.
 

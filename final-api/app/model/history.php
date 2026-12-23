@@ -46,7 +46,7 @@ class HistoryModel
         $count->execute($params);
         $total = (int) $count->fetchColumn();
 
-        $statement = $this->db->prepare(self::SELECT . self::BASE . $where
+        $statement = $this->db->prepare(self::SELECT . ' ' . self::BASE . $where
             . ' ORDER BY t.id DESC LIMIT :limit OFFSET :offset');
         foreach ($params as $key => $value) {
             $statement->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
@@ -68,7 +68,7 @@ class HistoryModel
 
     public function find(int $id): ?array
     {
-        $statement = $this->db->prepare(self::SELECT . self::BASE . ' WHERE t.id = :id');
+        $statement = $this->db->prepare(self::SELECT . ' ' . self::BASE . ' WHERE t.id = :id');
         $statement->bindValue(':id', $id, PDO::PARAM_INT);
         $statement->execute();
         $row = $statement->fetch(PDO::FETCH_ASSOC);

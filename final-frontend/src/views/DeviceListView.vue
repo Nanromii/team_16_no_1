@@ -22,8 +22,8 @@ function statusLabel(item) {
   const lent = item.loan_status === 'borrowed'
   if (broken && lent) return 'Hỏng — Đang mượn'
   if (broken) return 'Hỏng — Đang rảnh'
-  if (lent) return 'Khả dụng — Đang mượn'
-  return 'Khả dụng — Đang rảnh'
+  if (lent) return 'Không hỏng — Đang mượn'
+  return 'Không hỏng — Đang rảnh'
 }
 
 function statusClass(item) {
@@ -80,12 +80,12 @@ function statusClass(item) {
           <thead><tr><th>STT</th><th>Ảnh</th><th>Mã / Tên thiết bị</th><th>Loại / Giờ tối đa</th><th>Tình trạng</th><th>Thao tác</th></tr></thead>
           <tbody>
             <tr v-for="(device, index) in items" :key="device.id" :data-id="device.id">
-              <td>{{ paginationOffset + index + 1 }}</td>
-              <td><DeviceImage :filename="device.image?.file_name" :name="device.name" /></td>
-              <td><strong>{{ device.code }}</strong><p>{{ device.name }}</p><small>{{ device.description }}</small></td>
-              <td>{{ device.device_type.name }} ({{ device.device_type.code }})<p>Tối đa {{ device.device_type.max_hours }} giờ</p></td>
-              <td><span class="loan-badge" :class="statusClass(device)">{{ statusLabel(device) }}</span></td>
-              <td>
+              <td data-label="STT">{{ paginationOffset + index + 1 }}</td>
+              <td data-label="Ảnh"><DeviceImage :filename="device.image?.file_name" :name="device.name" /></td>
+              <td data-label="Mã / Tên thiết bị"><strong>{{ device.code }}</strong><p>{{ device.name }}</p><small>{{ device.description }}</small></td>
+              <td data-label="Loại / Giờ tối đa">{{ device.device_type.name }} ({{ device.device_type.code }})<p>Tối đa {{ device.device_type.max_hours }} giờ</p></td>
+              <td data-label="Tình trạng"><span class="loan-badge" :class="statusClass(device)">{{ statusLabel(device) }}</span></td>
+              <td data-label="Thao tác">
                 <div class="row-actions">
                   <a v-if="device.loan_status === 'free'" class="ui-button" :href="`#/devices/edit?id=${device.id}`">Sửa</a>
                   <button v-if="device.loan_status === 'free'" class="ui-button danger-outline" type="button" :disabled="busy" @click="remove(device)">Xóa</button>
@@ -131,6 +131,7 @@ function statusClass(item) {
   .device-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .device-table tr { border: 1px solid #d6e2ef; border-radius: 8px; margin-bottom: 14px; }
   .device-table td { display: flex; align-items: start; gap: 12px; border: 0; padding: 9px 12px; flex-wrap: wrap; }
+  .device-table td::before { content: attr(data-label); display: block; font-weight: 600; color: #4b5563; font-size: 0.8rem; margin-bottom: 2px; }
   .device-table td:nth-child(3) { display: block; }
   .device-table td:nth-child(3)::before { display: block; margin-bottom: 5px; }
   .catalog-filters > *, .catalog-summary { width: 100%; }

@@ -37,7 +37,7 @@ class DeviceModel
         $count->execute($params);
         $total = (int) $count->fetchColumn();
 
-        $statement = $this->db->prepare(self::SELECT . self::BASE . $where
+        $statement = $this->db->prepare(self::SELECT . ' ' . self::BASE . $where
             . ' ORDER BY d.id DESC LIMIT :limit OFFSET :offset');
         foreach ($params as $key => $value) {
             $statement->bindValue(':' . $key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
@@ -59,15 +59,15 @@ class DeviceModel
 
     public function find(int $id): ?array
     {
-        $statement = $this->db->prepare(self::SELECT . self::BASE . ' WHERE d.id = :id');
+        $statement = $this->db->prepare(self::SELECT . ' ' . self::BASE . ' WHERE d.id = :id');
         $statement->bindValue(':id', $id, PDO::PARAM_INT);
         $statement->execute();
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : $this->normalize($row);
     }
 
-    /** Returns 'deleted'|'not_found'|'in_use'|'conflict'. */
-    public function delete(int $id): string
+    /** Returns 'not_found'|'in_use'|'conflict'|['status'=>'deleted','cleanup'=>'removed'|'pending'|'protected']. */
+    public function delete(int $id): string|array
     {
         $this->db->beginTransaction();
         try {
@@ -99,9 +99,11 @@ class DeviceModel
             }
             $this->db->commit();
 
+            $cleanup = 'removed';
             foreach ($imageRows as $image) {
                 $fileName = $image['file_name'] ?? '';
                 if ($fileName === '' || !preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g|gif)\z/i', $fileName)) {
+                    $cleanup = 'protected';
                     continue;
                 }
                 // Không xóa tệp nếu thiết bị khác vẫn tham chiếu cùng tên tệp.
@@ -114,9 +116,10 @@ class DeviceModel
                     upload_remove_image($fileName, 'device');
                 } catch (Throwable $error) {
                     error_log('Device image cleanup failed: ' . $error->getMessage());
+                    $cleanup = 'pending';
                 }
             }
-            return 'deleted';
+            return ['status' => 'deleted', 'cleanup' => $cleanup];
         } catch (Throwable $error) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();

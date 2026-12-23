@@ -77,12 +77,20 @@ class DeviceController
     {
         $this->allowOnly($query, ['id']);
         $id = $this->queryInteger($query['id'] ?? null, 'id');
-        match ($this->model->delete($id)) {
-            'deleted' => json_response(true, 'Đã xóa thiết bị.'),
-            'not_found' => throw new ApiException(404, 'Không tìm thấy thiết bị.'),
-            'in_use' => throw new ApiException(409, 'Thiết bị đã có lịch sử mượn hoặc đang được mượn, không thể xóa.'),
-            'conflict' => throw new ApiException(409, 'Dữ liệu đang được thay đổi. Hãy tải lại danh sách trước khi thử lại.'),
-        };
+        $result = $this->model->delete($id);
+        if ($result === 'not_found') {
+            throw new ApiException(404, 'Không tìm thấy thiết bị.');
+        }
+        if ($result === 'in_use') {
+            throw new ApiException(409, 'Thiết bị đã có lịch sử mượn hoặc đang được mượn, không thể xóa.');
+        }
+        if ($result === 'conflict') {
+            throw new ApiException(409, 'Dữ liệu đang được thay đổi. Hãy tải lại danh sách trước khi thử lại.');
+        }
+        if (is_array($result) && $result['status'] === 'deleted' && $result['cleanup'] === 'pending') {
+            json_response(true, 'Đã xóa thiết bị; ảnh đang chờ dọn.', ['cleanup' => 'pending'], 202);
+        }
+        json_response(true, 'Đã xóa thiết bị.');
     }
 
     private function queryInteger(mixed $value, string $field): int

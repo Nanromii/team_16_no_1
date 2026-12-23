@@ -60,15 +60,15 @@ function overdueClass(item) {
           <thead><tr><th>STT</th><th>Thiết bị</th><th>Ảnh mượn</th><th>Ảnh trả</th><th>Người mượn</th><th>Phòng học</th><th>Thời gian dự kiến</th><th>Ngày trả</th><th>Tình trạng</th></tr></thead>
           <tbody>
             <tr v-for="(item, index) in items" :key="item.id" :data-id="item.id">
-              <td>{{ paginationOffset + index + 1 }}</td>
-              <td><strong>{{ item.device.code }}</strong><p>{{ item.device.name }}</p></td>
-              <td><DeviceImage v-if="item.borrow_image" :filename="item.borrow_image.file_name" :name="`${item.device.name} mượn`" /></td>
-              <td><DeviceImage v-if="item.return_image" :filename="item.return_image.file_name" :name="`${item.device.name} trả`" /></td>
-              <td>{{ item.user.name }}<p>{{ item.user.email }}</p></td>
-              <td>{{ item.classroom.name }}<p>{{ item.classroom.building }}</p></td>
-              <td>{{ item.start_transaction_plan }} – {{ item.end_transaction_plan }}</td>
-              <td>{{ item.returned_date || 'Đang mượn' }}</td>
-              <td><span class="loan-badge" :class="overdueClass(item)">{{ overdueLabel(item) }}</span></td>
+              <td data-label="STT">{{ paginationOffset + index + 1 }}</td>
+              <td data-label="Thiết bị"><strong>{{ item.device.code }}</strong><p>{{ item.device.name }}</p></td>
+              <td data-label="Ảnh mượn"><DeviceImage v-if="item.borrow_image" :filename="item.borrow_image.file_name" :name="`${item.device.name} mượn`" /></td>
+              <td data-label="Ảnh trả"><DeviceImage v-if="item.return_image" :filename="item.return_image.file_name" :name="`${item.device.name} trả`" /></td>
+              <td data-label="Người mượn">{{ item.user.name }}<p>{{ item.user.email }}</p></td>
+              <td data-label="Phòng học">{{ item.classroom.name }}<p>{{ item.classroom.building }}</p></td>
+              <td data-label="Thời gian dự kiến">{{ item.start_transaction_plan }} – {{ item.end_transaction_plan }}</td>
+              <td data-label="Ngày trả">{{ item.returned_date || 'Đang mượn' }}</td>
+              <td data-label="Tình trạng"><span class="loan-badge" :class="overdueClass(item)">{{ overdueLabel(item) }}</span></td>
             </tr>
             <tr v-if="!loading && !error && items.length === 0"><td colspan="9" class="empty">Không có lịch sử mượn phù hợp bộ lọc.</td></tr>
           </tbody>
@@ -100,6 +100,7 @@ function overdueClass(item) {
   .history-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .history-table tr { border: 1px solid #d6e2ef; border-radius: 8px; margin-bottom: 14px; }
   .history-table td { display: flex; align-items: start; gap: 12px; border: 0; padding: 9px 12px; flex-wrap: wrap; }
+  .history-table td::before { content: attr(data-label); display: block; font-weight: 600; color: #4b5563; font-size: 0.8rem; margin-bottom: 2px; }
   .catalog-filters > *, .catalog-summary { width: 100%; }
   .catalog-panel { min-width: 0; }
 }

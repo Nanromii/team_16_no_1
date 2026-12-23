@@ -344,14 +344,14 @@ export function parseLoanHash(hash) {
  */
 export function parseDeviceEditHash(hash) {
     if (typeof hash !== 'string') {
-        return null
+        return { matched: false, id: null, invalidReason: '' }
     }
 
     const questionIndex = hash.indexOf('?')
     const path = questionIndex === -1 ? hash : hash.slice(0, questionIndex)
 
     if (path !== '#/devices/edit') {
-        return null
+        return { matched: false, id: null, invalidReason: '' }
     }
 
     if (questionIndex === -1) {
@@ -392,7 +392,7 @@ export function isAdminRoute(hash) {
         ADMIN_ALLOWED_ROUTES.has(hash) ||
         parseClassroomEditRoute(hash).matched ||
         parseDeviceTypeEditHash(hash) !== null ||
-        parseDeviceEditHash(hash) !== null
+        parseDeviceEditHash(hash).matched
     )
 }
 
