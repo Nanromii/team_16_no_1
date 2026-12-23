@@ -8,7 +8,7 @@ const deferred = () => { let resolve, reject; const promise = new Promise((a,b) 
 function fixture(action = 'borrow') {
   let who='3:login', writes=0, reads=0, successes=0, verifies=0
   const api = { get: async () => { reads++; return { data: action === 'borrow' ? options() : { id:23, device:{id:9}, returned_date:null, borrow_note:'' } } },
-    post: async () => { writes++; return { data: { id:23, returned_date:'2026-12-21 20:00:00' }, message:'OK' } } }
+    post: async () => { writes++; return { code: action === 'borrow' ? 201 : 200, data: { id:23, returned_date:'2026-12-21 20:00:00' }, message:'OK' } } }
   const state=createLoanState({action,id:23,api,verifySession:async()=>{verifies++; return {authenticated:true,role:'user'}},identity:()=>who,onSuccess:()=>successes++})
   function fill() { Object.assign(state.draft,{classroom_id:'1',start_transaction_plan:'2026-01-01T08:00:00',end_transaction_plan:'2026-01-01T09:00:00',note:'',image:new File(['png'],'photo.png',{type:'image/png'})}) }
   return {state,api,fill,setIdentity:(v)=>{who=v},stats:()=>({writes,reads,successes,verifies})}
@@ -25,7 +25,9 @@ test('No17/18 exact routes and role guard do not confuse IDs',()=>{
 test('datetime-local is strict UTC+7 without rollover or start>=now rule',()=>{
   assert.equal(localLoanDate('2026-01-01T08:00'),'2026-01-01 08:00:00')
   assert.equal(localLoanDate('2024-02-29T23:59:59'),'2024-02-29 23:59:59')
-  for(const date of ['2026-02-29T08:00','2026-01-32T08:00','2026-01-01T24:00','bad','2026-01-01 08:00:00'])assert.equal(localLoanDate(date),'')
+  assert.equal(localLoanDate('1000-01-01T00:00'),'1000-01-01 00:00:00')
+  assert.equal(localLoanDate('9999-12-31T23:59:59'),'9999-12-31 23:59:59')
+  for(const date of ['0000-01-01T08:00','0001-01-01T08:00','0999-12-31T23:59:59','10000-01-01T08:00','2026-02-29T08:00','2026-01-32T08:00','2026-01-01T24:00','bad','2026-01-01 08:00:00'])assert.equal(localLoanDate(date),'')
 })
 test('boundary second, notes and image validation block writes; exact limit succeeds',async()=>{
   const f=fixture();await f.state.load();f.fill()
@@ -39,8 +41,23 @@ test('boundary second, notes and image validation block writes; exact limit succ
 })
 test('double submit sends one POST and FormData contains only contracted values',async()=>{
   const f=fixture();await f.state.load();f.fill();const gate=deferred();let calls=0
-  f.api.post=async(endpoint,form)=>{calls++;assert.equal(endpoint,'borrow.php');assert.equal(form.get('device_id'),'23');assert.equal(form.get('start_transaction_plan'),'2026-01-01 08:00:00');assert.equal(form.has('user_id'),false);await gate.promise;return {data:{id:1},message:'OK'}}
+  f.api.post=async(endpoint,form)=>{calls++;assert.equal(endpoint,'borrow.php');assert.equal(form.get('device_id'),'23');assert.equal(form.get('start_transaction_plan'),'2026-01-01 08:00:00');assert.equal(form.has('user_id'),false);await gate.promise;return {code:201,data:{id:1},message:'OK'}}
   const a=f.state.submit(),b=f.state.submit();await new Promise(setImmediate);assert.equal(calls,1);gate.resolve();await Promise.all([a,b]);assert.equal(f.stats().successes,1)
+})
+for(const [action,code] of [['borrow',200],['return',201],['borrow',undefined],['return','200']])test(`unexpected ${action} success code ${code} requires a read without replay`,async()=>{
+  const f=fixture(action);await f.state.load();f.fill();let calls=0
+  f.api.post=async()=>{calls++;return{code,data:{id:23,returned_date:'2026-12-21 20:00:00'},message:'OK'}}
+  const image=f.state.draft.image
+  await f.state.submit();assert.equal(f.stats().successes,0);assert.equal(f.state.needsRead.value,true)
+  assert.match(f.state.error.value,/Chưa xác định/);assert.equal(f.state.draft.image,image)
+  await f.state.submit();assert.equal(calls,1)
+})
+test('years below the database range never send a borrow POST',async()=>{
+  const f=fixture();await f.state.load()
+  for(const field of ['start_transaction_plan','end_transaction_plan']) {
+    f.fill();f.state.draft[field]='0999-01-01T08:00';await f.state.submit();assert.ok(f.state.errors.value[field])
+  }
+  assert.equal(f.stats().writes,0)
 })
 for(const kind of ['network','response','http'])test(`uncertain ${kind} write is never replayed and requires a read`,async()=>{
   const f=fixture();await f.state.load();f.fill();let calls=0
@@ -62,6 +79,6 @@ test('403 clears draft/protected details while 422 preserves them',async()=>{
 })
 test('return uses transaction_id only, never user_id/device_id/returned_date',async()=>{
   const f=fixture('return');await f.state.load();f.fill()
-  f.api.post=async(endpoint,form)=>{assert.equal(endpoint,'return.php');assert.deepEqual([...form.keys()],['image','transaction_id','return_note']);return{data:{id:23,returned_date:'2026-12-21 20:00:00'},message:'OK'}}
+  f.api.post=async(endpoint,form)=>{assert.equal(endpoint,'return.php');assert.deepEqual([...form.keys()],['image','transaction_id','return_note']);return{code:200,data:{id:23,returned_date:'2026-12-21 20:00:00'},message:'OK'}}
   await f.state.submit();assert.equal(f.stats().successes,1)
 })

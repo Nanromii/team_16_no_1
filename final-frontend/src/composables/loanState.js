@@ -3,7 +3,7 @@ import { ApiError } from '../services/api.js'
 import { formatApiErrorMessage } from '../services/authSession.js'
 
 export function localLoanDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return ''
+  if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return ''
   const formatted = value.replace('T', ' ') + (value.length === 16 ? ':00' : '')
   const date = new Date(formatted.replace(' ', 'T') + '+07:00')
   if (!Number.isFinite(date.getTime())) return ''
@@ -116,7 +116,8 @@ export function createLoanState({ action, id, api, verifySession, identity, onSu
       sent = true
       const result = await api.post(action === 'borrow' ? 'borrow.php' : 'return.php', form)
       if (!current(ticket)) return
-      if (!Number.isInteger(result.data?.id) || (action === 'return' && typeof result.data.returned_date !== 'string')) {
+      if (result.code !== (action === 'borrow' ? 201 : 200) || !Number.isInteger(result.data?.id)
+        || (action === 'return' && typeof result.data.returned_date !== 'string')) {
         throw new ApiError('Dữ liệu không hợp lệ.', { kind: 'response' })
       }
       clearDraft()
