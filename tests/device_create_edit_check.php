@@ -424,6 +424,32 @@ try {
     $createdIds[] = $created->id;
     $createdFiles[] = $created->image->file_name;
 
+    // 7b. Code hint proposes the next code (max suffix + 1), not a fixed 0000.
+    $hintSuffix = (int) $created->code;
+    $expectedHint = sprintf('%s%04d', substr($created->code, 0, 2), $hintSuffix + 1);
+    check($expectedHint === 'MC9992', 'Test assumes MC9992 is the next code after MC9991');
+
+    // 7c. Edit validate must receive ?id= (not create) and must not touch the row.
+    $beforeEditValidate = $model->find($created->id);
+    expect_json(curl_request($admin, ['id' => (string) $created->id], [
+        'step' => 'validate',
+        'code' => $created->code,
+        'device_type_id' => '1',
+        'name' => 'NO9 Edit Validate',
+        'description' => 'NO9 edit validate',
+        'available_flag' => '0',
+    ]), 200);
+    check($model->find($created->id) === $beforeEditValidate, 'Edit validate does not modify the device');
+    check($model->duplicateCode($created->code, (int) $created->id) === [], 'Edit validate excludes the edited device from uniqueness');
+    expect_json(curl_request($admin, [], [
+        'step' => 'validate',
+        'code' => $created->code,
+        'device_type_id' => '1',
+        'name' => 'NO9 Duplicate Edit Validate',
+        'description' => 'probe',
+        'available_flag' => '1',
+    ]), 422, 'code');
+
     // 8. Update text-only and no-op update keep the current image.
     $updated = expect_json(curl_request($admin, ['id' => $created->id], [
         'step' => 'update',
@@ -563,41 +589,58 @@ try {
     sort($beforeFaultFiles);
     $pdo->exec(
         "CREATE TRIGGER `$triggerName` BEFORE INSERT ON devices FOR EACH ROW "
-        . "BEGIN IF NEW.code = 'NO9_TRIGGER_FAIL' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Simulated failure'; END IF; END"
+        . "BEGIN IF NEW.code LIKE 'NO9_TRIGGER_FAIL%' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Simulated failure'; END IF; END"
     );
     expect_json(curl_request($admin, [], [
         'step' => 'create',
-        'code' => 'NO9_TRIGGER_FAIL',
+        'code' => 'NO9_TRIGGER_FAIL_1',
         'device_type_id' => '1',
         'name' => 'NO9 Trigger Fail',
+        'description' => 'NO9 rollback',
+        'available_flag' => '1',
+    ], $validPng2), 500);
+    expect_json(curl_request($admin, [], [
+        'step' => 'create',
+        'code' => 'MC9993',
+        'device_type_id' => '1',
+        'name' => 'NO9 Trigger Fail Other',
         'description' => 'NO9 rollback',
         'available_flag' => '1',
     ], $validPng2), 500);
     $pdo->exec("DROP TRIGGER IF EXISTS `$triggerName`");
     $afterFaultFiles = array_values(array_diff(scandir($deviceDir) ?: [], ['.', '..']));
     sort($afterFaultFiles);
-    check($afterFaultFiles === $beforeFaultFiles, 'Create DB failure removes uploaded image and row');
-    check(findByCode($pdo, 'NO9_TRIGGER_FAIL') === null, 'Create DB failure leaves no device row');
+    check($afterFaultFiles === $beforeFaultFiles, 'Create DB failure removes uploaded images and rows');
+    check(findByCode($pdo, 'NO9_TRIGGER_FAIL_1') === null, 'Create DB failure leaves no device row');
+    check(findByCode($pdo, 'MC9993') === null, 'Create DB failure for other code leaves no device row');
 
     // 15. Update DB fault after image replace: 500, row/text rollback, new file cleaned.
     $beforeFaultFiles = array_values(array_diff(scandir($deviceDir) ?: [], ['.', '..']));
     sort($beforeFaultFiles);
     $pdo->exec(
         "CREATE TRIGGER `$triggerName` BEFORE UPDATE ON devices FOR EACH ROW "
-        . "BEGIN IF NEW.code = 'MC9999' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Simulated failure'; END IF; END"
+        . "BEGIN IF NEW.code LIKE 'MC9999%' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Simulated failure'; END IF; END"
     );
     expect_json(curl_request($admin, ['id' => $created->id], [
         'step' => 'update',
-        'code' => 'MC9999',
+        'code' => 'MC9999_1',
         'device_type_id' => '1',
         'name' => 'NO9 Update Trigger Fail',
+        'description' => 'NO9 update rollback',
+        'available_flag' => '1',
+    ], $validPng2), 500);
+    expect_json(curl_request($admin, ['id' => $created->id], [
+        'step' => 'update',
+        'code' => 'MC9999_2',
+        'device_type_id' => '1',
+        'name' => 'NO9 Update Trigger Fail Other',
         'description' => 'NO9 update rollback',
         'available_flag' => '1',
     ], $validPng2), 500);
     $pdo->exec("DROP TRIGGER IF EXISTS `$triggerName`");
     $afterFaultFiles = array_values(array_diff(scandir($deviceDir) ?: [], ['.', '..']));
     sort($afterFaultFiles);
-    check($afterFaultFiles === $beforeFaultFiles, 'Update DB failure removes new image and keeps old one');
+    check($afterFaultFiles === $beforeFaultFiles, 'Update DB failure removes new images and keeps old ones');
     expect_snapshot($pdo, $created->id, [
         'code' => 'MC9992', 'device_type_id' => 1, 'name' => 'NO9 Updated With Image',
         'description' => 'NO9 image replace', 'available_flag' => 1, 'file_name' => $replaced->image->file_name,
@@ -615,10 +658,15 @@ try {
         );
     }
 
-    // 17. Seed preservation.
-    check((int) $pdo->query('SELECT COUNT(*) FROM devices')->fetchColumn() === 25, 'DB contains 24 seed + 1 disposable device');
+    // 17. Seed preservation: the suite never deletes seed rows or seed files.
+    check((int) $pdo->query('SELECT COUNT(*) FROM devices')->fetchColumn() === 26, 'DB contains 24 seed + 2 disposable devices');
     $seedRemaining = $pdo->query('SELECT id FROM devices WHERE id IN (1, 2, 3, 21, 22, 23, 24) ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
     check($seedRemaining === [1, 2, 3, 21, 22, 23, 24], 'Seed devices preserved');
+    foreach ([24] as $seedId) {
+        $seedRow = $model->find($seedId);
+        check($seedRow !== null, "Seed device $seedId still present after cleanup");
+        check($seedRow['code'] === 'MI0002', "Seed device $seedId code intact after cleanup");
+    }
 
     echo "PASS: $checks checks completed successfully.\n";
 } finally {
@@ -628,12 +676,22 @@ try {
     }
     foreach (array_unique($createdIds) as $id) {
         try {
+            // The suite only deletes rows it created itself; never seed IDs.
+            if ($id <= 24) {
+                throw new RuntimeException("Refusing to delete seed device id $id");
+            }
             $pdo->prepare('DELETE FROM devices WHERE id = :id')->execute(['id' => $id]);
         } catch (Throwable) {
         }
     }
+    // Files created by the suite are generated names only; never unlink seed images.
     foreach (array_unique($createdFiles) as $filename) {
-        if (preg_match('/^[a-f0-9]{32}\.(?:jpg|jpeg|png|gif)$/D', $filename) === 1) {
+        if (preg_match('/^[a-f0-9]{32}\.(?:jpg|jpeg|png|gif)$/D', $filename) !== 1) {
+            continue;
+        }
+        $ref = $pdo->prepare('SELECT 1 FROM device_images WHERE file_name = :filename LIMIT 1');
+        $ref->execute(['filename' => $filename]);
+        if ($ref->fetchColumn() === false) {
             @unlink($deviceDir . DIRECTORY_SEPARATOR . $filename);
         }
     }

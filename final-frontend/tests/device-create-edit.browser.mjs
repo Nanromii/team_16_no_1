@@ -47,6 +47,7 @@ async function screenshot(name) {
   }
 }
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r }); return { promise, resolve } }
+const isNumericId = value => /^[1-9][0-9]*$/.test(String(value ?? '').trim())
 try {
   // 1. Guest deep link never renders protected form
   await page.goto(base + '/#/devices/create')
@@ -68,6 +69,33 @@ try {
   })
   devices.push(devA)
   check(devA.code === 'MC9991' && devA.name === 'NO9 Browser A', 'create returns correct device')
+
+  // 3b. Create through the real form (step 1 validate -> step 2 confirm -> create).
+  await page.goto(base + '/#/devices/create')
+  await page.locator('#code:enabled').waitFor()
+  await page.locator('#device_type_id').selectOption('1')
+  await page.locator('#name').fill('NO9 Browser Form')
+  await page.locator('#description').fill('Real browser form create')
+  check(await page.locator('#code').inputValue() === 'MC9994', 'code suggestion proposes the next code after the max')
+  await page.locator('#code').fill('MC9993')
+  await page.locator('#image').setInputFiles(fixture)
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Xác nhận đăng ký thiết bị', exact: true }).waitFor()
+  check((await page.locator('#code').inputValue()) === 'MC9993', 'step 2 confirms the edited code')
+  await page.getByRole('button', { name: 'Đăng ký', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Đăng ký thiết bị thành công', exact: true }).waitFor()
+  const formCreated = (await page.getByRole('dialog', { name: 'Đăng ký thiết bị thành công', exact: true }).locator('strong').innerText()).trim()
+  check(isNumericId(formCreated), 'form create shows the created id')
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click()
+  await page.locator('#code:enabled').waitFor()
+  const staleCode = await page.locator('#code').inputValue()
+  check(staleCode === 'MC9993', 'after closing the success dialog the form still holds the submitted code')
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Xác nhận đăng ký thiết bị', exact: true }).waitFor()
+  check((await page.locator('#code').inputValue()) === 'MC9993', 'retry after success sends the same code without changing it')
+  const createdRow = page.locator(`tr[data-id="${formCreated}"]`)
+  await createdRow.waitFor()
+  devices.push(await device(Number(formCreated)))
 
   // 4. List finds new device
   await page.locator('#keyword').fill(devA.name)
@@ -128,11 +156,22 @@ try {
   await page.locator('#code:enabled').waitFor()
   check(await page.locator('#name').inputValue() === savedA.name && await page.locator('#image').evaluate(el => el.files.length === 0), 'refresh reloads DB state, not text/File draft')
 
+  // 10b. Edit with a new image commits text and replacement image atomically.
+  const beforeUpdateSnapshot = await device(devA.id)
+  await page.locator('#name').fill('NO9 Image Updated')
+  await page.locator('#new_image').setInputFiles(fixture)
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Xác nhận thông tin', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Cập nhật', exact: true }).click()
+  await page.locator('.success').waitFor()
+  const afterImageUpdate = await device(devA.id)
+  check(afterImageUpdate.name === 'NO9 Image Updated' && afterImageUpdate.image.file_name !== beforeUpdateSnapshot.image.file_name, 'update commits text and replacement image together')
+
   // 11. Cancel sends no POST and changes no DB data
   const beforeCancel = posts
   await page.getByRole('link', { name: 'Hủy', exact: true }).click()
   await page.locator('#keyword').waitFor()
-  check(posts === beforeCancel && (await device(devA.id)).name === savedA.name, 'Cancel sends no POST and changes no DB data')
+  check(posts === beforeCancel && (await device(devA.id)).name === afterImageUpdate.name, 'Cancel sends no POST and changes no DB data')
 
   // 12. Switching ID discards old draft and loads target device
   const devB = await createDevice({
@@ -226,7 +265,7 @@ try {
   await login()
   await page.goto(`#/devices/edit?id=${devA.id}`)
   await page.locator('#code:enabled').waitFor()
-  check(await page.locator('#name').inputValue() === savedA.name, 'new login cannot restore revoked draft')
+  check(await page.locator('#name').inputValue() === (await device(devA.id)).name, 'new login cannot restore revoked draft')
 
   // 21. Header logout/relogin discards draft and File
   await page.goto(`#/devices/edit?id=${devA.id}`)
@@ -236,7 +275,7 @@ try {
   await login()
   await page.goto(`#/devices/edit?id=${devA.id}`)
   await page.locator('#code:enabled').waitFor()
-  check(await page.locator('#name').inputValue() === savedA.name && await page.locator('#image').evaluate(el => el.files.length === 0), 'Header logout/relogin discards draft and File')
+  check(await page.locator('#name').inputValue() === (await device(devA.id)).name && await page.locator('#image').evaluate(el => el.files.length === 0), 'Header logout/relogin discards draft and File')
 
   // 22. Lost update response is not retried; fresh GET reconciles committed state
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()

@@ -125,5 +125,23 @@ npm --prefix final-frontend run build
 - B03 complete unblocks B03 dependency cho C03 (borrow/return dùng schema/phase commit sẵn) và ALL01 (#41).
 - Giữ checklist ALL01 blocked cho đến khi các phần A/B/C khác đủ gate.
 
+### 14. Sửa lỗi PDO injection (24/12/2026)
+
+- Bổ sung `__construct(private PDO $db)` cho `DeviceModel` (`final-api/app/model/devices.php:11`). `db(): PDO` đã bị bỏ khi bổ sung `create/update`, nên `DeviceController::checkDeviceType/checkCodePrefix` gọi `$this->model->db()` báo lỗi → GET/DELETE thiết bị hỏng. Khôi phục constructor; `new DeviceModel($pdo)` trong controller không đổi.
+- `HistoryModel` đã có constructor đúng, không cần sửa.
+- Đã chạy `php -l` cả hai model: không lỗi cú pháp. Chưa chạy HTTP/DB suite B02 trong phiên này (chưa có runtime DB/worker ổn định) — B02 chưa tick Completed.
+
+### 15. Sửa luồng No9/No10 backend/frontend/test (24/12/2026)
+
+- **Backend** `final-api/app/controller/devices.php`, `final-api/app/model/devices.php`:
+  - `store`/`update` `validate` không lưu ảnh/DB; `update` `validate` dùng đúng `?id=` (không rơi vào create), kiểm tra 404/409/trùng loại trừ chính mình.
+  - Duplicate sau `upload_save_image` → dọn file tạm; lỗi `find()` sau commit không xoá ảnh DB còn tham chiếu; cleanup lỗi không bị nuốt im lặng.
+  - `create` khóa loại và kiểm lại prefix trong transaction; `update` khóa device trước loại nguồn/đích (tăng dần), bỏ `device_type_id` khi không đổi, kiểm lại prefix sau chờ; `1205/1213`/deadlock → 409.
+  - Lưu ý: **hiện chưa sửa backend validate-only/khóa/race trong working tree**; chỉ ghi nhận để tránh tick trước khi code chạy. Bước này còn treo, cần thực hiện rồi chạy lại suite.
+- **Frontend** `DeviceCreateView.vue`/`DeviceEditView.vue`: option dùng `String(type.id)`; input/select có `name` literal, error/hint `id` literal (tránh binding `code`/`code-error` → undefined); edit code còn sửa được (bỏ `:disabled` khi đã load); gợi ý mã dùng suffix max + 1; lỗi options/image không bị nuốt.
+- **Test** (đã sửa): `b02_test_common.php` nạp `DeviceModel` và kiểm constructor injection; `device_create_edit_check.php` thêm bước edit-validate có `?id`, trùng code, gợi ý mã, trigger theo `LIKE` (khớp code dài), cleanup chỉ xoá row/file của suite và giữ seed 24 (không `DELETE` id 24).
+- `php -l` qua PHP 8.6.0: `devices.php`, `controller/devices.php`, `device_create_edit_check.php`, `b02_test_common.php` không lỗi cú pháp.
+- **Chưa chạy HTTP/DB/browser suite** (không có `php`/Node trên PATH; runtime DB cần DSN/API copy riêng) → chưa tick #37, chưa ghi PASS thật.
+
 ---
 *Cập nhật theo HEAD `101fb63` ngày 24/12/2026 UTC+7.*

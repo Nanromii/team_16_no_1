@@ -185,30 +185,30 @@ async function submit() {
             <div class="fields">
               <div>
                 <label for="code">{{ labels.code }} <span aria-hidden="true">*</span></label>
-                <input id="code" v-model="form.code" :name="code" type="text" maxlength="6" :disabled="busy || loaded" autocapitalize="characters" autocomplete="off" spellcheck="false" :aria-invalid="!!errors.code" :aria-describedby="errors.code ? 'code-error' : 'code-hint'" @input="delete errors.code">
-                <p v-if="errors.code" :id="code-error" class="error">{{ errors.code }}</p>
-                <p v-else :id="code-hint" class="hint">{{ hints.code }}</p>
+                <input id="code" v-model="form.code" name="code" type="text" maxlength="6" :disabled="busy || loaded" autocapitalize="characters" autocomplete="off" spellcheck="false" :aria-invalid="!!errors.code" :aria-describedby="errors.code ? 'code-error' : 'code-hint'" @input="delete errors.code">
+                <p v-if="errors.code" id="code-error" class="error">{{ errors.code }}</p>
+                <p v-else id="code-hint" class="hint">{{ hints.code }}</p>
               </div>
               <div>
                 <label for="device_type_id">{{ labels.device_type_id }} <span aria-hidden="true">*</span></label>
-                <select id="device_type_id" v-model="form.device_type_id" :name="device_type_id" :disabled="busy" :aria-invalid="!!errors.device_type_id" :aria-describedby="errors.device_type_id ? 'device_type_id-error' : 'device_type_id-hint'" @input="delete errors.device_type_id">
+                <select id="device_type_id" v-model="form.device_type_id" name="device_type_id" :disabled="busy" :aria-invalid="!!errors.device_type_id" :aria-describedby="errors.device_type_id ? 'device_type_id-error' : 'device_type_id-hint'" @input="delete errors.device_type_id">
                   <option value="">-- Chọn loại thiết bị --</option>
                   <option v-for="type in deviceTypes" :key="type.id" :value="type.id">{{ type.code }} — {{ type.name }}</option>
                 </select>
-                <p v-if="errors.device_type_id" :id="device_type_id-error" class="error">{{ errors.device_type_id }}</p>
-                <p v-else :id="device_type_id-hint" class="hint">{{ hints.device_type_id }}</p>
+                <p v-if="errors.device_type_id" id="device_type_id-error" class="error">{{ errors.device_type_id }}</p>
+                <p v-else id="device_type_id-hint" class="hint">{{ hints.device_type_id }}</p>
               </div>
               <div>
                 <label for="name">{{ labels.name }} <span aria-hidden="true">*</span></label>
-                <input id="name" v-model="form.name" :name="name" type="text" maxlength="100" :disabled="busy" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : 'name-hint'" @input="delete errors.name">
-                <p v-if="errors.name" :id="name-error" class="error">{{ errors.name }}</p>
-                <p v-else :id="name-hint" class="hint">{{ hints.name }}</p>
+                <input id="name" v-model="form.name" name="name" type="text" maxlength="100" :disabled="busy" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : 'name-hint'" @input="delete errors.name">
+                <p v-if="errors.name" id="name-error" class="error">{{ errors.name }}</p>
+                <p v-else id="name-hint" class="hint">{{ hints.name }}</p>
               </div>
               <div>
                 <label for="description">{{ labels.description }}</label>
-                <textarea id="description" v-model="form.description" :name="description" rows="5" :disabled="busy" :aria-invalid="!!errors.description" :aria-describedby="errors.description ? 'description-error' : 'description-hint'" @input="delete errors.description"></textarea>
-                <p v-if="errors.description" :id="description-error" class="error">{{ errors.description }}</p>
-                <p v-else :id="description-hint" class="hint">{{ descriptionLength }} / 1000 ký tự</p>
+                <textarea id="description" v-model="form.description" name="description" rows="5" :disabled="busy" :aria-invalid="!!errors.description" :aria-describedby="errors.description ? 'description-error' : 'description-hint'" @input="delete errors.description"></textarea>
+                <p v-if="errors.description" id="description-error" class="error">{{ errors.description }}</p>
+                <p v-else id="description-hint" class="hint">{{ descriptionLength }} / 1000 ký tự</p>
               </div>
               <div>
                 <label>{{ labels.available_flag }} <span aria-hidden="true">*</span></label>

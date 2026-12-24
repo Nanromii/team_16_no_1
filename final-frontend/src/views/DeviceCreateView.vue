@@ -250,15 +250,15 @@ onBeforeUnmount(resetCreateDraft)
       <h2 id="input-title">1. Nhập thông tin</h2>
       <form novalidate @submit.prevent="submitValidate">
         <label for="code">Mã thiết bị</label>
-        <input id="code" v-model="form.code" type="text" maxlength="6" :disabled="submitting" autocapitalize="characters" autocomplete="off" spellcheck="false" />
-        <p v-if="errors.code" class="error">{{ errors.code }}</p>
+        <input id="code" v-model="form.code" name="code" type="text" maxlength="6" :disabled="submitting" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+        <p v-if="errors.code" id="code-error" class="error">{{ errors.code }}</p>
 
         <label for="device_type_id">Loại thiết bị</label>
-        <select id="device_type_id" v-model="form.device_type_id" :disabled="submitting">
+        <select id="device_type_id" v-model="form.device_type_id" name="device_type_id" :disabled="submitting">
           <option value="">-- Chọn loại thiết bị --</option>
-          <option v-for="type in deviceTypes" :key="type.id" :value="type.id">{{ type.code }} — {{ type.name }}</option>
+          <option v-for="type in deviceTypes" :key="type.id" :value="String(type.id)">{{ type.code }} — {{ type.name }}</option>
         </select>
-        <p v-if="errors.device_type_id" class="error">{{ errors.device_type_id }}</p>
+        <p v-if="errors.device_type_id" id="device_type_id-error" class="error">{{ errors.device_type_id }}</p>
 
         <label for="name">Tên thiết bị</label>
         <input id="name" v-model="form.name" type="text" maxlength="100" :disabled="submitting" />

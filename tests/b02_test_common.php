@@ -5,6 +5,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 function b02_database(string $root): PDO {
     if ($root === realpath(__DIR__ . '/../final-api')) throw new RuntimeException('Pass a disposable API copy, not repository final-api.');
     require_once "$root/app/common/db.php";
+    require_once "$root/app/model/devices.php";
     $apiDb = db();
     $dsn = getenv('NO1_TEST_DSN');
     if (!$dsn || !getenv('NO1_TEST_BASE_URL')) throw new RuntimeException('Set explicit isolated DSN and BASE_URL.');
@@ -33,5 +34,9 @@ function b02_probe_api(PDO $pdo, array $admin): void {
     try {
         $actual = expect_json(curl_request($admin, ['id'=>(string)$id], [], path:'devices.php'), 200);
         check($actual->name === $marker, 'HTTP API uses the same isolated DB as PDO');
+        // Guards the PDO-injection regression: the controller must resolve the DB
+        // through the injected constructor, not through a missing/renamed property.
+        $model = new DeviceModel($pdo);
+        check($model->find($id) !== null, 'DeviceModel uses the injected PDO (constructor injection)');
     } finally { $pdo->prepare('DELETE FROM devices WHERE id=?')->execute([$id]); }
 }

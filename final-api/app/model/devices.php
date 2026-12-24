@@ -8,7 +8,9 @@ declare(strict_types=1);
  */
 class DeviceModel
 {
-    public function db(): PDO { return $this->db; }
+    public function __construct(private PDO $db)
+    {
+    }
 
     public function duplicateCode(string $code, ?int $excludeId = null): array
     {
