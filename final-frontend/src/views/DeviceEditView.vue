@@ -1,19 +1,23 @@
 <script setup>
-import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import api, { ApiError } from '../services/api.js'
 import { authSession, syncSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
-import { resolveBackendOrigin } from '../utils/navigation.js'
+import { parseDeviceEditHash, resolveBackendOrigin } from '../utils/navigation.js'
 
-const props = defineProps({ id: { type: Number, required: true } })
+const props = defineProps({ id: { type: Number, default: null }, invalidRouteMessage: { type: String, default: '' } })
 const emit = defineEmits(['not-found'])
 
 const steps = { edit: 'Nhập thông tin', confirm: 'Xác nhận thông tin', done: 'Hoàn tất' }
 const labels = { code: 'Mã thiết bị', device_type_id: 'Loại thiết bị', name: 'Tên thiết bị', description: 'Mô tả', available_flag: 'Tình trạng' }
-const hints = { code: 'Đúng 6 ký tự, chữ in hoa A–Z hoặc chữ số 0–9.', device_type_id: 'Chọn loại thiết bị.', name: 'Tên riêng cho mỗi thiết bị, tối đa 100 ký tự.', description: 'Mô tả chi tiết, tối đa 1000 ký tự.', available_flag: 'Không hỏng: có thể mượn; Hỏng: không thể mượn.' }
+const hints = { code: 'Đúng 6 ký tự A–Z/0–9, hai ký tự đầu bằng mã loại; bốn ký tự cuối có thể là chữ hoặc số.', device_type_id: 'Chọn loại thiết bị.', name: 'Tên riêng cho mỗi thiết bị, tối đa 100 ký tự.', description: 'Mô tả chi tiết, tối đa 1000 ký tự.', available_flag: 'Không hỏng: có thể mượn; Hỏng: không thể mượn.' }
 const form = reactive({ code: '', device_type_id: '', name: '', description: '', available_flag: '1' })
 const step = ref('edit'), errors = ref({}), notice = ref(''), busy = ref(false)
 const loaded = ref(false), needsReload = ref(false), deviceTypes = ref([])
+const optionsLoading = ref(false), optionsError = ref(''), blocked = ref(false)
+let optionsRevision = 0
+const suggestionError = ref(''), suggesting = ref(false)
+let suggestionRevision = 0, codeRevision = 0
 const title = ref(null), alert = ref(null), formElement = ref(null)
 const currentImage = ref(null)
 const newImage = ref(null)
@@ -23,13 +27,17 @@ const backendOrigin = resolveBackendOrigin()
 let revision = 0, active = true, owner = null
 const identity = () => authSession.authenticated && authSession.role === 'admin'
   ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : null
-const descriptionLength = computed(() => [...form.description.trim()].length)
+const descriptionLength = computed(() => [...form.description.normalize('NFC').trim()].length)
 const live = ticket => active && ticket === revision && identity() === owner
-  && window.location.hash.startsWith('#/devices/edit?id=')
+  && owner !== null && parseDeviceEditHash(window.location.hash).id === props.id
 function focus(target, ticket = revision) { nextTick(() => { if (live(ticket)) target.value?.focus() }) }
 function clearDraft() {
-  revision++; loaded.value = false; busy.value = false; needsReload.value = true
+  revision++; optionsRevision++; suggestionRevision++; suggesting.value = false; suggestionError.value = ''
+  loaded.value = false; busy.value = false; needsReload.value = true
+  optionsLoading.value = false; optionsError.value = ''; deviceTypes.value = []
   Object.assign(form, { code: '', device_type_id: '', name: '', description: '', available_flag: '1' })
+  if (newImagePreview.value) URL.revokeObjectURL(newImagePreview.value)
+  if (newImageInput.value) newImageInput.value.value = ''
   errors.value = {}; step.value = 'edit'; currentImage.value = null; newImage.value = null; newImagePreview.value = ''
 }
 watch(identity, (value, previous) => {
@@ -37,32 +45,60 @@ watch(identity, (value, previous) => {
     clearDraft(); notice.value = 'Phiên hoặc danh tính đã thay đổi. Hãy tải lại dữ liệu để bắt đầu mới.'
   }
 }, { flush: 'sync' })
-onUnmounted(() => { active = false; clearDraft() })
+onBeforeUnmount(() => { active = false; clearDraft() })
+
+async function verifyForbidden(ticket) {
+  blocked.value = true; step.value = 'edit'
+  notice.value = 'Phiên, quyền hoặc CSRF không còn hợp lệ. Hãy kiểm tra lại phiên trước khi xác nhận mới; thao tác không được tự gửi lại.'
+  try { await syncSession() } catch { /* The shared store clears an unverifiable identity. */ }
+  if (live(ticket)) focus(alert, ticket)
+}
+async function checkSession() {
+  if (busy.value) return
+  const ticket = revision
+  busy.value = true
+  try {
+    await syncSession()
+    if (!live(ticket)) return
+    blocked.value = false; notice.value = ''
+    if (!loaded.value) { busy.value = false; return load() }
+  } catch { if (live(ticket)) notice.value = 'Không thể kiểm tra phiên. Hãy thử lại.' }
+  finally { if (live(ticket)) busy.value = false }
+}
 
 async function loadDeviceTypes() {
+  const ticket = revision, optionsTicket = ++optionsRevision
+  optionsLoading.value = true; optionsError.value = ''
   try {
     const { data } = await api.get('device_type_options.php')
-    deviceTypes.value = Array.isArray(data?.items) ? data.items : []
-  } catch {
-    deviceTypes.value = []
-  }
+    if (!live(ticket) || optionsTicket !== optionsRevision) return
+    if (!Array.isArray(data?.items) || data.items.some(t => !Number.isInteger(t.id) || !/^[A-Z]{2}$/.test(t.code) || typeof t.name !== 'string')) throw new ApiError('Danh sách loại không hợp lệ.', { kind: 'response' })
+    deviceTypes.value = data.items
+    if (!data.items.length) optionsError.value = 'Chưa có loại thiết bị. Hãy tạo loại rồi thử tải lại.'
+  } catch (error) {
+    if (!live(ticket) || optionsTicket !== optionsRevision) return
+    if (error.status === 403) await verifyForbidden(ticket)
+    else optionsError.value = 'Không thể tải loại thiết bị. Dữ liệu và ảnh đã chọn vẫn được giữ. Hãy thử tải lại.'
+  } finally { if (live(ticket) && optionsTicket === optionsRevision) optionsLoading.value = false }
 }
 
 function publicItem(data) {
   return data && data.id === props.id && typeof data.code === 'string'
     && /^[A-Z0-9]{6}$/.test(data.code) && typeof data.name === 'string'
     && typeof data.description === 'string' && (data.available_flag === 0 || data.available_flag === 1)
-    && data.device_type && typeof data.device_type.id === 'number'
+    && Number.isInteger(data.device_type_id) && data.device_type_id > 0
+    && ['free', 'borrowed'].includes(data.loan_status)
 }
 
 async function load() {
-  clearDraft(); owner = identity(); const ticket = revision
+  clearDraft(); owner = identity(); blocked.value = false; const ticket = revision
+  if (props.id === null || !live(ticket)) return
   busy.value = true; notice.value = ''
   try {
     await syncSession()
     if (!live(ticket)) return
     await loadDeviceTypes()
-    if (!live(ticket)) return
+    if (!live(ticket) || blocked.value) return
     const { code, data } = await api.get('devices.php', { id: props.id })
     if (!live(ticket)) return
     if (code !== 200 || !publicItem(data)) throw new ApiError('Dữ liệu không hợp lệ.', { kind: 'response' })
@@ -79,11 +115,27 @@ async function load() {
   } catch (error) {
     if (!live(ticket)) return
     if (error.status === 404 && error.kind === 'http') return emit('not-found')
+    if (error.status === 403) return await verifyForbidden(ticket)
     notice.value = error.kind === 'network' ? 'Không thể kết nối để tải thiết bị. Hãy thử tải lại.' : 'Không thể tải dữ liệu thiết bị. Hãy kiểm tra phiên và thử tải lại.'
     focus(alert, ticket)
   } finally { if (live(ticket)) busy.value = false }
 }
 watch(() => props.id, load, { immediate: true })
+async function suggestCode() {
+  const ticket = revision, request = ++suggestionRevision, inputRevision = codeRevision, typeId = form.device_type_id
+  if (!loaded.value || !live(ticket) || !typeId) { suggesting.value = false; suggestionError.value = ''; return }
+  suggesting.value = true; suggestionError.value = ''
+  try {
+    const { data } = await api.get('devices.php', { suggest_code: 1, device_type_id: typeId })
+    if (!live(ticket) || request !== suggestionRevision || form.device_type_id !== typeId) return
+    if (!/^[A-Z0-9]{6}$/.test(data?.code) || !data.code.startsWith(deviceTypes.value.find(t => String(t.id) === typeId)?.code)) throw new ApiError('Mã gợi ý không hợp lệ.', { kind: 'response' })
+    if (codeRevision === inputRevision) { form.code = data.code; delete errors.value.code }
+  } catch (error) {
+    if (!live(ticket) || request !== suggestionRevision) return
+    if (error.status === 403) await verifyForbidden(ticket)
+    else suggestionError.value = 'Không thể lấy mã gợi ý. Bạn có thể tự nhập mã hoặc thử lại.'
+  } finally { if (live(ticket) && request === suggestionRevision) suggesting.value = false }
+}
 
 function edit(issues = {}) {
   step.value = 'edit'; errors.value = issues; notice.value = ''
@@ -97,10 +149,19 @@ function validate() {
   const issues = {}
   if (!form.code) issues.code = 'Hãy nhập mã thiết bị.'
   else if (!/^[A-Z0-9]{6}$/.test(form.code)) issues.code = 'Mã thiết bị phải đúng 6 ký tự, chữ in hoa A–Z hoặc chữ số 0–9.'
-  if (!form.device_type_id || !deviceTypes.value.some(t => String(t.id) === form.device_type_id)) issues.device_type_id = 'Hãy chọn loại thiết bị.'
-  if (!form.name.trim()) issues.name = 'Hãy nhập tên thiết bị.'
-  else if ([...form.name.trim()].length > 100) issues.name = 'Không nhập quá 100 ký tự.'
-  if (descriptionLength.value > 1000) issues.description = 'Không nhập quá 1000 ký tự.'
+  const type = deviceTypes.value.find(t => String(t.id) === form.device_type_id)
+  if (!type) issues.device_type_id = 'Hãy chọn loại thiết bị.'
+  else if (/^[A-Z0-9]{6}$/.test(form.code) && !form.code.startsWith(type.code)) issues.code = 'Hai ký tự đầu phải bằng mã loại thiết bị.'
+  const name = form.name.normalize('NFC').trim()
+  if (!name) issues.name = 'Hãy nhập tên thiết bị.'
+  else if ([...name].length > 100) issues.name = 'Không nhập quá 100 ký tự.'
+  if (!form.description.trim()) issues.description = 'Hãy nhập mô tả.'
+  else if (descriptionLength.value > 1000) issues.description = 'Không nhập quá 1000 ký tự.'
+  if (newImage.value) {
+    const file = newImage.value, extension = file.name.split('.').pop()?.toLowerCase()
+    if (!['jpg', 'jpeg', 'png', 'gif'].includes(extension) || !['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) issues.image = 'Ảnh thiết bị phải là ảnh jpg, jpeg, png hoặc gif.'
+    else if (file.size > 2 * 1024 * 1024) issues.image = 'Ảnh thiết bị không vượt quá 2MB.'
+  }
   if (!['0', '1'].includes(form.available_flag)) issues.available_flag = 'Hãy chọn tình trạng thiết bị.'
   return issues
 }
@@ -108,14 +169,15 @@ function validate() {
 function onNewImageChange(event) {
   if (busy.value) return
   const file = event.target.files?.[0] ?? null
+  if (!file) return
   if (newImagePreview.value) URL.revokeObjectURL(newImagePreview.value)
   newImage.value = file
   newImagePreview.value = file ? URL.createObjectURL(file) : ''
-  delete errors.image
+  delete errors.value.image
 }
 
 async function submit() {
-  if (busy.value || !loaded.value || needsReload.value || identity() !== owner || step.value === 'done') return
+  if (busy.value || suggesting.value || optionsLoading.value || optionsError.value || blocked.value || !live(revision) || !loaded.value || needsReload.value || step.value === 'done') return
   const issues = validate()
   if (Object.keys(issues).length) return edit(issues)
 
@@ -124,8 +186,8 @@ async function submit() {
   payload.set('step', updating ? 'update' : 'validate')
   payload.set('code', form.code)
   payload.set('device_type_id', form.device_type_id)
-  payload.set('name', form.name.trim())
-  payload.set('description', form.description.trim())
+  payload.set('name', form.name.normalize('NFC').trim())
+  payload.set('description', form.description.normalize('NFC').trim())
   payload.set('available_flag', form.available_flag)
   if (newImage.value) payload.set('image', newImage.value)
 
@@ -133,22 +195,25 @@ async function submit() {
   try {
     await syncSession()
     if (!live(ticket)) return
-    const { code, data } = updating
-      ? await api.post('devices.php', payload, { id })
-      : await api.post('devices.php', payload)
+    const { code, data } = await api.post('devices.php', payload, { id })
     if (!live(ticket)) return
-    if (code !== 200 && code !== 201) {
+    if (code !== 200 || (updating ? !publicItem(data)
+      || ['code', 'name', 'description', 'device_type_id', 'available_flag'].some(key => String(data[key]) !== payload.get(key))
+      : data?.valid !== true)) {
       throw new ApiError('Phản hồi không hợp lệ.', { kind: 'response' })
     }
     if (updating) {
+      if (newImagePreview.value) URL.revokeObjectURL(newImagePreview.value)
+      newImage.value = null; newImagePreview.value = ''
       step.value = 'done'; focus(title, ticket)
     } else {
+      form.name = payload.get('name'); form.description = payload.get('description')
       step.value = 'confirm'; focus(title, ticket)
     }
   } catch (error) {
     if (!live(ticket)) return
     if (error.kind === 'http' && error.status === 422) {
-      const fields = Object.fromEntries(Object.entries(error.errors).filter(([key, value]) => key in labels && typeof value === 'string'))
+      const fields = Object.fromEntries(Object.entries(error.errors).filter(([key, value]) => (key in labels || key === 'image') && typeof value === 'string'))
       edit(fields); notice.value = 'Vui lòng kiểm tra lại thông tin.'
       return
     } else if (error.kind === 'http' && error.status === 404) {
@@ -156,8 +221,8 @@ async function submit() {
     } else if (error.kind === 'http' && error.status === 409) {
       needsReload.value = true; notice.value = `${error.message} Hãy tải lại dữ liệu hiện hành trước khi sửa tiếp.`
       errors.value = error.errors
-    } else if (error.kind === 'http' && error.status === 403) {
-      needsReload.value = true; notice.value = 'Phiên, quyền hoặc CSRF không còn hợp lệ. Hãy tải lại dữ liệu và xác nhận mới; thao tác không được tự gửi lại.'
+    } else if (error.status === 403) {
+      await verifyForbidden(ticket); return
     } else if (updating) {
       needsReload.value = true; notice.value = 'Chưa xác định được kết quả cập nhật. Không gửi lại tự động. Hãy tải lại dữ liệu (chỉ đọc) hoặc kiểm tra danh sách trước khi sửa tiếp.'
     } else {
@@ -171,29 +236,36 @@ async function submit() {
 <template>
   <main class="registration" :data-step="step">
     <div class="page">
-      <nav aria-label="Đường dẫn"><a href="#/">Trang chủ</a><span aria-hidden="true">/</span><a href="#/devices">Thiết bị</a><span aria-hidden="true">/</span><span aria-current="page">Sửa</span></nav>
+      <nav class="breadcrumbs" aria-label="Đường dẫn"><a href="#/">Trang chủ</a><span aria-hidden="true">/</span><a href="#/devices">Thiết bị</a><span aria-hidden="true">/</span><span aria-current="page">Sửa</span></nav>
       <h1>Sửa thiết bị</h1>
-      <section class="panel" :aria-busy="busy">
+      <section v-if="id === null" class="panel" role="alert"><p>{{ invalidRouteMessage || 'ID thiết bị không hợp lệ.' }}</p><a href="#/devices">Quay về tìm kiếm</a></section>
+      <section v-else class="panel" :aria-busy="busy">
         <ol aria-label="Các bước sửa"><li v-for="(label, key, i) in steps" :key="key" :aria-current="step === key ? 'step' : undefined"><span aria-hidden="true">{{ i + 1 }}</span>{{ label }}</li></ol>
         <div class="content">
           <h2 ref="title" tabindex="-1">{{ steps[step] }}</h2>
           <p v-if="notice" ref="alert" role="alert" tabindex="-1">{{ notice }}</p>
           <p v-if="busy && !loaded" role="status">Đang tải dữ liệu…</p>
-          <button v-if="(!loaded || needsReload) && !busy" type="button" @click="load">Tải lại dữ liệu</button>
+          <button v-if="blocked && !busy" type="button" @click="checkSession">Kiểm tra lại phiên</button>
+          <button v-else-if="(!loaded || needsReload) && !busy" type="button" @click="load">Tải lại dữ liệu</button>
+          <p v-if="optionsLoading" role="status">Đang tải loại thiết bị…</p>
+          <p v-if="optionsError" role="alert">{{ optionsError }}</p>
+          <button v-if="optionsError && !blocked" type="button" :disabled="optionsLoading || busy" @click="loadDeviceTypes">Tải lại loại thiết bị</button>
 
-          <form v-if="loaded && !needsReload && step === 'edit'" ref="formElement" novalidate @submit.prevent="submit">
+          <form v-if="loaded" v-show="!needsReload && !blocked && step === 'edit'" ref="formElement" novalidate @submit.prevent="submit">
             <div class="fields">
               <div>
                 <label for="code">{{ labels.code }} <span aria-hidden="true">*</span></label>
-                <input id="code" v-model="form.code" name="code" type="text" maxlength="6" :disabled="busy || loaded" autocapitalize="characters" autocomplete="off" spellcheck="false" :aria-invalid="!!errors.code" :aria-describedby="errors.code ? 'code-error' : 'code-hint'" @input="delete errors.code">
+                <input id="code" v-model="form.code" name="code" type="text" maxlength="6" :disabled="busy" autocapitalize="characters" autocomplete="off" spellcheck="false" :aria-invalid="!!errors.code" :aria-describedby="errors.code ? 'code-error' : 'code-hint'" @input="codeRevision++; delete errors.code">
                 <p v-if="errors.code" id="code-error" class="error">{{ errors.code }}</p>
-                <p v-else id="code-hint" class="hint">{{ hints.code }}</p>
+                <p v-else id="code-hint" class="hint">{{ hints.code }} Gợi ý không giữ chỗ.</p>
+                <p v-if="suggesting" role="status">Đang lấy mã gợi ý…</p><p v-if="suggestionError" role="alert">{{ suggestionError }}</p>
+                <button v-if="suggestionError" type="button" :disabled="busy || suggesting" @click="suggestCode">Thử lại gợi ý mã</button>
               </div>
               <div>
                 <label for="device_type_id">{{ labels.device_type_id }} <span aria-hidden="true">*</span></label>
-                <select id="device_type_id" v-model="form.device_type_id" name="device_type_id" :disabled="busy" :aria-invalid="!!errors.device_type_id" :aria-describedby="errors.device_type_id ? 'device_type_id-error' : 'device_type_id-hint'" @input="delete errors.device_type_id">
+                <select id="device_type_id" v-model="form.device_type_id" name="device_type_id" :disabled="busy || optionsLoading || !!optionsError" :aria-invalid="!!errors.device_type_id" :aria-describedby="errors.device_type_id ? 'device_type_id-error' : 'device_type_id-hint'" @change="delete errors.device_type_id; suggestCode()">
                   <option value="">-- Chọn loại thiết bị --</option>
-                  <option v-for="type in deviceTypes" :key="type.id" :value="type.id">{{ type.code }} — {{ type.name }}</option>
+                  <option v-for="type in deviceTypes" :key="type.id" :value="String(type.id)">{{ type.code }} — {{ type.name }}</option>
                 </select>
                 <p v-if="errors.device_type_id" id="device_type_id-error" class="error">{{ errors.device_type_id }}</p>
                 <p v-else id="device_type_id-hint" class="hint">{{ hints.device_type_id }}</p>
@@ -213,8 +285,8 @@ async function submit() {
               <div>
                 <label>{{ labels.available_flag }} <span aria-hidden="true">*</span></label>
                 <div class="flag-row">
-                  <label><input type="radio" v-model="form.available_flag" value="1" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Không hỏng</label>
-                  <label><input type="radio" v-model="form.available_flag" value="0" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Hỏng</label>
+                  <label><input type="radio" v-model="form.available_flag" id="available_flag-1" value="1" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Không hỏng</label>
+                  <label><input type="radio" v-model="form.available_flag" id="available_flag-0" value="0" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Hỏng</label>
                 </div>
                 <p v-if="errors.available_flag" class="error">{{ errors.available_flag }}</p>
                 <p v-else class="hint">{{ hints.available_flag }}</p>
@@ -226,15 +298,15 @@ async function submit() {
               </div>
               <div>
                 <label for="new_image">Ảnh mới (để trống để giữ ảnh hiện tại)</label>
-                <input id="new_image" ref="newImageInput" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" :disabled="busy" @change="onNewImageChange" />
+                <input id="new_image" name="image" ref="newImageInput" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" :disabled="busy" @change="onNewImageChange" />
                 <p v-if="errors.image" class="error">{{ errors.image }}</p>
                 <img v-if="newImagePreview" class="preview" :src="newImagePreview" alt="Xem trước ảnh mới" />
               </div>
             </div>
-            <div class="actions"><a href="#/devices">Hủy</a><button type="submit" :disabled="busy">{{ busy ? 'Đang kiểm tra…' : 'Xác nhận' }}</button></div>
+            <div class="actions"><a href="#/devices">Hủy</a><button type="submit" :disabled="busy || optionsLoading || !!optionsError || suggesting">{{ busy ? 'Đang kiểm tra…' : 'Xác nhận' }}</button></div>
           </form>
 
-          <template v-else-if="loaded && !needsReload && step === 'confirm'">
+          <AppDialog v-if="loaded && !needsReload && !blocked && step === 'confirm'" title="Xác nhận cập nhật thiết bị" :busy="busy" @close="edit()">
             <dl>
               <dt>Mã thiết bị</dt><dd>{{ form.code }}</dd>
               <dt>Loại thiết bị</dt><dd>{{ deviceTypes.find(t => String(t.id) === form.device_type_id)?.code }} — {{ deviceTypes.find(t => String(t.id) === form.device_type_id)?.name }}</dd>
@@ -243,9 +315,9 @@ async function submit() {
               <dt>Tình trạng</dt><dd>{{ form.available_flag === '1' ? 'Không hỏng' : 'Hỏng' }}</dd>
               <dt>Ảnh mới</dt><dd>{{ newImagePreview ? 'Đã chọn ảnh mới (sẽ thay thế ảnh hiện tại)' : 'Giữ ảnh hiện tại' }}</dd>
             </dl>
-            <div class="actions"><a href="#/devices">Hủy</a><button class="secondary" type="button" :disabled="busy" @click="edit()">Sửa lại</button><button type="button" :disabled="busy" @click="submit">{{ busy ? 'Đang cập nhật…' : 'Cập nhật' }}</button></div>
-          </template>
-          <template v-else-if="loaded && step === 'done'"><p class="success" role="status">Bạn đã cập nhật thành công thiết bị.</p><a href="#/devices">Xem danh sách</a> · <a href="#/">Trở về trang chủ</a></template>
+            <template #actions><button class="secondary" type="button" :disabled="busy" @click="edit()">Sửa lại</button><button type="button" :disabled="busy" @click="submit">{{ busy ? 'Đang cập nhật…' : 'Cập nhật' }}</button></template>
+          </AppDialog>
+          <template v-if="loaded && step === 'done'"><p class="success" role="status">Bạn đã cập nhật thành công thiết bị.</p><a href="#/devices">Xem danh sách</a> · <a href="#/">Trở về trang chủ</a></template>
           <p v-if="needsReload && !busy"><a href="#/devices">Quay về tìm kiếm</a></p>
         </div>
       </section>
@@ -275,11 +347,22 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #b9
 .image-label { font-size: 0.85rem; color: #4b5563; word-break: break-all; }
 .image-empty { font-size: 0.85rem; color: #6b7280; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1rem; }
-button { margin-top: .75rem; padding: .55rem .9rem; }
+button { margin-top: .75rem; padding: .55rem .9rem; font: inherit; }
+.actions { align-items: center; }
+.actions button { margin-top: 0; border: 0; border-radius: 8px; min-height: 44px; background: #1a609f; color: white; font-weight: 600; cursor: pointer; }
+.actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .55rem .9rem; border: 1px solid #b9cde1; border-radius: 8px; text-decoration: none; color: #214d78; }
+button:disabled { opacity: .6; cursor: wait; }
 .error { color: #b00020; margin: 0; font-size: 0.85rem; }
 .hint { font-size: 0.8rem; color: #6b7280; margin-top: 2px; }
 .preview { max-width: 240px; max-height: 240px; object-fit: contain; }
 dt { font-weight: 700; }
-dd { margin: 0 0 .75rem; white-space: pre-wrap; }
+dd { margin: 0 0 .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.panel > ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; gap: 8px; }
+.panel > ol li { padding: 10px 4px; text-align: center; font-size: 13px; border-bottom: 3px solid #edf3f9; }
+.panel > ol li[aria-current] { color: #1a609f; border-color: #1a609f; font-weight: 700; }
+.panel > ol li span { display: block; }
+.flag-row input { width: auto; }
+.image-row { flex-wrap: wrap; }
+@media (max-width: 600px) { .page { padding: 0; margin: 0 auto; } .actions > * { flex: 1 1 100%; } }
 .success { color: #10745a; background: #e4f7ef; padding: 10px 14px; border-radius: 6px; margin: 1rem 0; }
 </style>

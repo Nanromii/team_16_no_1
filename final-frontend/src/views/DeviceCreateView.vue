@@ -1,7 +1,7 @@
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import api, { ApiError } from '../services/api.js'
-import { authSession } from '../services/authSession.js'
+import { authSession, syncSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
 
 const successOpen = ref(false)
@@ -25,8 +25,45 @@ const image = ref(null)
 const imagePreview = ref('')
 const imageInput = ref(null)
 const createdDevice = ref(null)
-let createRequestRevision = 0
-let deviceTypes = ref([])
+let createRequestRevision = 0, optionsRevision = 0, suggestionRevision = 0, codeRevision = 0
+let active = true
+const deviceTypes = ref([]), optionsLoading = ref(false), optionsError = ref('')
+const suggesting = ref(false), suggestionError = ref('')
+const blocked = ref(false), uncertain = ref(false)
+const identity = () => authSession.authenticated && authSession.role === 'admin'
+  ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : null
+let owner = identity()
+const live = revision => active && revision === createRequestRevision && owner !== null
+  && owner === identity() && window.location.hash === '#/devices/create'
+const busy = computed(() => submitting.value || optionsLoading.value)
+const formElement = ref(null)
+function focusError() {
+  const revision = createRequestRevision
+  nextTick(() => { if (live(revision)) formElement.value?.elements.namedItem(Object.keys(errors)[0] || 'code')?.focus() })
+}
+
+async function verifyForbidden(revision) {
+  // Refresh only the shared session/CSRF, never replay the failed write.
+  blocked.value = true
+  step.value = 1
+  requestError.value = 'Phiên, quyền hoặc CSRF không còn hợp lệ. Hãy kiểm tra lại phiên trước khi xác nhận mới.'
+  try { await syncSession() } catch { /* The shared store clears an unverifiable identity. */ }
+  if (live(revision)) requestError.value = 'Phiên đã được kiểm tra. Hãy kiểm tra lại phiên để xác nhận mới; thao tác không được tự gửi lại.'
+}
+
+async function checkSession() {
+  if (submitting.value) return
+  const revision = createRequestRevision
+  submitting.value = true
+  try {
+    await syncSession()
+    if (!live(revision)) return
+    blocked.value = false
+    requestError.value = ''
+    await loadDeviceTypes()
+  } catch { if (live(revision)) requestError.value = 'Không thể kiểm tra phiên đăng nhập. Hãy thử lại.' }
+  finally { if (live(revision)) submitting.value = false }
+}
 
 function normalizeUnicode(value) {
   return value.normalize('NFC').trim()
@@ -41,27 +78,52 @@ function clearErrors() {
 }
 
 async function loadDeviceTypes() {
+  const revision = createRequestRevision, ticket = ++optionsRevision
+  if (!live(revision)) return
+  optionsLoading.value = true; optionsError.value = ''
   try {
     const { data } = await api.get('device_type_options.php')
-    deviceTypes.value = Array.isArray(data?.items) ? data.items : []
-  } catch {
+    if (!live(revision) || ticket !== optionsRevision) return
+    if (!Array.isArray(data?.items) || data.items.some(t => !Number.isInteger(t.id) || !/^[A-Z]{2}$/.test(t.code) || typeof t.name !== 'string')) {
+      throw new ApiError('Danh sách loại thiết bị không hợp lệ.', { kind: 'response' })
+    }
+    deviceTypes.value = data.items
+    if (!data.items.length) optionsError.value = 'Chưa có loại thiết bị. Hãy tạo loại thiết bị rồi thử tải lại.'
+  } catch (error) {
+    if (!live(revision) || ticket !== optionsRevision) return
     deviceTypes.value = []
-  }
+    if (error.status === 403) await verifyForbidden(revision)
+    else optionsError.value = 'Không thể tải loại thiết bị. Dữ liệu nhập vẫn được giữ. Hãy thử tải lại.'
+  } finally { if (live(revision) && ticket === optionsRevision) optionsLoading.value = false }
 }
 
-function suggestCodePrefix() {
-  if (form.code !== '') return
-  const type = deviceTypes.value.find(t => String(t.id) === form.device_type_id)
-  if (type) {
-    form.code = `${type.code.slice(0, 2)}0000`.slice(0, 6)
-  }
+async function suggestCode() {
+  const revision = createRequestRevision, ticket = ++suggestionRevision
+  const typeId = form.device_type_id, previousCode = form.code, inputRevision = codeRevision
+  suggestionError.value = ''
+  if (!typeId || !live(revision) || blocked.value) { suggesting.value = false; return }
+  suggesting.value = true
+  try {
+    const { data } = await api.get('devices.php', { suggest_code: 1, device_type_id: typeId })
+    if (!live(revision) || ticket !== suggestionRevision || typeId !== form.device_type_id) return
+    const type = deviceTypes.value.find(t => String(t.id) === typeId)
+    if (!/^[A-Z0-9]{6}$/.test(data?.code) || !type || !data.code.startsWith(type.code)) {
+      throw new ApiError('Mã gợi ý không hợp lệ.', { kind: 'response' })
+    }
+    // Never overwrite a suffix typed while the read was pending.
+    if (codeRevision === inputRevision && form.code === previousCode) { form.code = data.code; delete errors.code }
+  } catch (error) {
+    if (!live(revision) || ticket !== suggestionRevision) return
+    if (error.status === 403) await verifyForbidden(revision)
+    else suggestionError.value = 'Không thể lấy mã gợi ý. Bạn vẫn có thể nhập mã hoặc thử lại.'
+  } finally { if (live(revision) && ticket === suggestionRevision) suggesting.value = false }
 }
 
-watch(() => form.device_type_id, suggestCodePrefix)
+watch(() => form.device_type_id, suggestCode)
 
 function validateForm() {
   clearErrors()
-  const code = normalizeUnicode(form.code)
+  const code = form.code
   const name = normalizeUnicode(form.name)
   const description = normalizeUnicode(form.description)
 
@@ -71,9 +133,9 @@ function validateForm() {
     errors.code = 'Mã thiết bị phải đúng 6 ký tự, chữ in hoa A–Z hoặc chữ số 0–9.'
   }
 
-  if (!form.device_type_id || !deviceTypes.value.some(t => String(t.id) === form.device_type_id)) {
-    errors.device_type_id = 'Hãy chọn loại thiết bị.'
-  }
+  const selectedType = deviceTypes.value.find(t => String(t.id) === form.device_type_id)
+  if (!selectedType) errors.device_type_id = 'Hãy chọn loại thiết bị.'
+  else if (/^[A-Z0-9]{6}$/.test(code) && !code.startsWith(selectedType.code)) errors.code = 'Hai ký tự đầu phải bằng mã loại thiết bị.'
 
   if (name === '') {
     errors.name = 'Hãy nhập tên thiết bị.'
@@ -117,6 +179,7 @@ function validateForm() {
 function onImageChange(event) {
   if (submitting.value) return
   const file = event.target.files?.[0] ?? null
+  if (!file) return // Cancelling the picker must not discard the selected File.
   if (imagePreview.value) URL.revokeObjectURL(imagePreview.value)
   image.value = file
   imagePreview.value = file ? URL.createObjectURL(file) : ''
@@ -136,16 +199,19 @@ function buildFormData(stepName, draft) {
 }
 
 async function submitValidate() {
-  if (submitting.value || step.value !== 1) return
+  if (busy.value || suggesting.value || blocked.value || uncertain.value || optionsError.value || !live(createRequestRevision) || step.value !== 1) return
   requestError.value = ''
   const draft = validateForm()
-  if (!draft) return
+  if (!draft) { focusError(); return }
 
   const revision = ++createRequestRevision
   submitting.value = true
   try {
-    await api.post('devices.php', buildFormData('validate', draft))
-    if (revision !== createRequestRevision) return
+    await syncSession()
+    if (!live(revision)) return
+    const response = await api.post('devices.php', buildFormData('validate', draft))
+    if (!live(revision)) return
+    if (response.code !== 200 || response.data?.valid !== true) throw new ApiError('Phản hồi xác nhận không hợp lệ.', { kind: 'response' })
     form.code = draft.code
     form.device_type_id = String(draft.device_type_id)
     form.name = draft.name
@@ -153,16 +219,14 @@ async function submitValidate() {
     form.available_flag = String(draft.available_flag)
     step.value = 2
   } catch (error) {
-    if (revision === createRequestRevision) {
-      applyRequestError(error)
-    }
+    if (live(revision)) await applyRequestError(error, revision, step.value === 2)
   } finally {
-    if (revision === createRequestRevision) submitting.value = false
+    if (live(revision)) submitting.value = false
   }
 }
 
 async function submitCreate() {
-  if (submitting.value || step.value !== 2) return
+  if (busy.value || blocked.value || uncertain.value || !live(createRequestRevision) || step.value !== 2) return
   requestError.value = ''
   if (!image.value) {
     errors.image = 'Hãy chọn ảnh thiết bị.'
@@ -173,6 +237,8 @@ async function submitCreate() {
   submitting.value = true
   const revision = ++createRequestRevision
   try {
+    await syncSession()
+    if (!live(revision)) return
     const response = await api.post('devices.php', buildFormData('create', {
       code: form.code,
       device_type_id: Number(form.device_type_id),
@@ -181,37 +247,42 @@ async function submitCreate() {
       available_flag: Number(form.available_flag),
       image: image.value,
     }))
-    if (revision !== createRequestRevision) return
+    if (!live(revision)) return
+    if (response.code !== 201 || !Number.isInteger(response.data?.id) || response.data.id < 1
+      || ['code', 'name', 'description'].some(key => response.data[key] !== form[key])
+      || response.data.device_type_id !== Number(form.device_type_id) || response.data.available_flag !== Number(form.available_flag)) {
+      throw new ApiError('Phản hồi đăng ký không hợp lệ.', { kind: 'response' })
+    }
     createdDevice.value = response.data
     step.value = 3
     successOpen.value = true
   } catch (error) {
-    if (revision === createRequestRevision) {
-      applyRequestError(error)
-    }
+    if (live(revision)) await applyRequestError(error, revision, step.value === 2)
   } finally {
-    if (revision === createRequestRevision) submitting.value = false
+    if (live(revision)) submitting.value = false
   }
 }
 
-function applyRequestError(error) {
-  if (!(error instanceof ApiError)) {
-    requestError.value = 'Không thể kết nối tới API.'
-    return
-  }
-
-  requestError.value = error.message
-  if (error.status === 422) {
+async function applyRequestError(error, revision, creating = false) {
+  if (error.status === 403) return verifyForbidden(revision)
+  if (error.kind === 'http' && error.status === 422) {
     clearErrors()
     for (const [field, message] of Object.entries(error.errors)) {
-      errors[field] = message
+      if ((field in form || field === 'image') && typeof message === 'string') errors[field] = message
     }
-    if (Object.keys(error.errors).length > 0) step.value = 1
-  }
+    step.value = 1; requestError.value = error.message; focusError()
+  } else if (error.kind === 'http' && error.status === 409) {
+    step.value = 1; requestError.value = `${error.message} Hãy kiểm tra lại và xác nhận mới.`
+  } else if (creating) {
+    uncertain.value = true; step.value = 1
+    requestError.value = 'Chưa xác định được kết quả đăng ký. Không gửi lại tự động. Hãy kiểm tra danh sách trước khi đăng ký mới.'
+  } else requestError.value = 'Không thể xác nhận thông tin. Dữ liệu và ảnh đã chọn vẫn được giữ. Hãy thử lại.'
 }
 
 function resetCreateDraft() {
-  ++createRequestRevision
+  ++createRequestRevision; ++optionsRevision; ++suggestionRevision
+  optionsLoading.value = false; suggesting.value = false
+  deviceTypes.value = []; optionsError.value = ''; suggestionError.value = ''
   submitting.value = false
   step.value = 1
   successOpen.value = false
@@ -229,14 +300,13 @@ function resetCreateDraft() {
   clearErrors()
 }
 
-watch(
-  () => `${authSession.authenticated}:${authSession.role}:${authSession.account?.id ?? ''}`,
-  resetCreateDraft,
-  { flush: 'sync' },
-)
+watch(identity, () => {
+  resetCreateDraft(); blocked.value = true
+  requestError.value = 'Phiên hoặc danh tính đã thay đổi. Hãy tải lại trang để bắt đầu mới.'
+}, { flush: 'sync' })
 
 onMounted(loadDeviceTypes)
-onBeforeUnmount(resetCreateDraft)
+onBeforeUnmount(() => { active = false; resetCreateDraft() })
 </script>
 
 <template>
@@ -246,26 +316,35 @@ onBeforeUnmount(resetCreateDraft)
     <h1>Đăng ký thiết bị</h1>
     <ol class="steps" aria-label="Các bước đăng ký"><li v-for="(label, index) in ['Nhập thông tin', 'Xác nhận thông tin', 'Hoàn tất']" :key="label" :aria-current="step === index + 1 ? 'step' : undefined"><span>{{ index + 1 }}</span>{{ label }}</li></ol>
 
-    <section v-show="step === 1" aria-labelledby="input-title">
+    <p v-if="blocked || uncertain" role="alert">{{ requestError }}</p>
+    <div v-if="blocked || uncertain" class="actions"><button v-if="blocked" type="button" :disabled="submitting" @click="checkSession">Kiểm tra lại phiên</button><a class="ui-button" href="#/devices">Kiểm tra danh sách thiết bị</a></div>
+    <section v-show="step === 1 && !blocked && !uncertain" aria-labelledby="input-title">
       <h2 id="input-title">1. Nhập thông tin</h2>
-      <form novalidate @submit.prevent="submitValidate">
+      <form ref="formElement" novalidate :aria-busy="busy" @submit.prevent="submitValidate">
         <label for="code">Mã thiết bị</label>
-        <input id="code" v-model="form.code" name="code" type="text" maxlength="6" :disabled="submitting" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+        <input id="code" v-model="form.code" name="code" type="text" maxlength="6" :disabled="submitting" autocapitalize="characters" autocomplete="off" spellcheck="false" :aria-invalid="!!errors.code" :aria-describedby="errors.code ? 'code-error' : 'code-hint'" @input="codeRevision++; delete errors.code" />
         <p v-if="errors.code" id="code-error" class="error">{{ errors.code }}</p>
 
+        <p id="code-hint" class="hint">Đúng 6 ký tự A–Z/0–9, hai ký tự đầu bằng mã loại. Gợi ý không giữ chỗ; bạn có thể sửa bốn ký tự cuối thành chữ hoặc số.</p>
+        <p v-if="suggesting" role="status">Đang lấy mã gợi ý…</p>
+        <p v-if="suggestionError" role="alert">{{ suggestionError }}</p>
+        <button v-if="suggestionError" type="button" :disabled="submitting || suggesting" @click="suggestCode">Thử lại gợi ý mã</button>
+        <p v-if="optionsLoading" role="status">Đang tải loại thiết bị…</p>
+        <p v-if="optionsError" role="alert">{{ optionsError }}</p>
+        <button v-if="optionsError" type="button" :disabled="busy" @click="loadDeviceTypes">Tải lại loại thiết bị</button>
         <label for="device_type_id">Loại thiết bị</label>
-        <select id="device_type_id" v-model="form.device_type_id" name="device_type_id" :disabled="submitting">
+        <select id="device_type_id" v-model="form.device_type_id" name="device_type_id" :disabled="busy || !!optionsError">
           <option value="">-- Chọn loại thiết bị --</option>
           <option v-for="type in deviceTypes" :key="type.id" :value="String(type.id)">{{ type.code }} — {{ type.name }}</option>
         </select>
         <p v-if="errors.device_type_id" id="device_type_id-error" class="error">{{ errors.device_type_id }}</p>
 
         <label for="name">Tên thiết bị</label>
-        <input id="name" v-model="form.name" type="text" maxlength="100" :disabled="submitting" />
+        <input id="name" name="name" v-model="form.name" type="text" maxlength="100" :disabled="submitting" />
         <p v-if="errors.name" class="error">{{ errors.name }}</p>
 
         <label for="description">Mô tả</label>
-        <textarea id="description" v-model="form.description" rows="5" :disabled="submitting"></textarea>
+        <textarea id="description" name="description" v-model="form.description" rows="5" :disabled="submitting"></textarea>
         <p v-if="errors.description" class="error">{{ errors.description }}</p>
 
         <label>Tình trạng thiết bị</label>
@@ -278,6 +357,7 @@ onBeforeUnmount(resetCreateDraft)
         <label for="image">Ảnh thiết bị</label>
         <input
           id="image"
+          name="image"
           ref="imageInput"
           type="file"
           accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
@@ -287,8 +367,8 @@ onBeforeUnmount(resetCreateDraft)
         <p v-if="errors.image" class="error">{{ errors.image }}</p>
         <img v-if="imagePreview" class="preview" :src="imagePreview" alt="Xem trước ảnh thiết bị" />
 
-        <p v-if="requestError" class="error">{{ requestError }}</p>
-        <button type="submit" :disabled="submitting">Xác nhận</button>
+        <p v-if="requestError" class="error" role="alert">{{ requestError }}</p>
+        <div class="actions"><a class="ui-button" href="#/devices">Hủy</a><button type="submit" :disabled="busy || !!optionsError || suggesting">{{ submitting ? 'Đang kiểm tra…' : 'Xác nhận' }}</button></div>
       </form>
     </section>
 
@@ -395,8 +475,12 @@ dt {
 dd {
   margin: 0 0 .75rem;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
+.flag-row input { width: auto; }
+.hint { margin: 0; font-size: 13px; color: #52667b; }
+@media (max-width: 600px) { .page { padding: 0; margin: 0 auto; } .actions > * { flex: 1 1 100%; } }
 .flag-row {
   display: flex;
   gap: 20px;

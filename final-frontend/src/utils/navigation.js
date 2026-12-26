@@ -12,10 +12,10 @@ const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/device-types',
     '#/device-types/create',
     '#/devices',
+    '#/devices/create',
     '#/history',
 ])
 const ADMIN_RESERVED_ROUTES = new Set([
-    '#/devices/create',
     '#/users',
 ])
 const ADMIN_ALLOWED_ROUTES = new Set([
@@ -155,7 +155,7 @@ export function getHeaderNavLinks(role) {
 
 /*
  * Return grouped menu items for the Admin Home shell.
- * Only merged T2 screens are active; T4 modules are clearly marked as pending.
+ * Implemented feature routes are active; unfinished modules remain clearly marked.
  */
 export function getAdminMenuGroups() {
     return [
@@ -208,8 +208,8 @@ export function getAdminMenuGroups() {
                 {
                     label: 'Thêm mới',
                     hash: '#/devices/create',
-                    implemented: false,
-                    statusLabel: 'T4 — B03 (sắp có)',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T4 — No9)',
                 },
             ],
         },
@@ -372,7 +372,7 @@ export function parseLoanHash(hash) {
 /*
  * Parse the device edit hash route (#/devices/edit?id=123).
  * Matches only the exact path; validates that id is the sole positive decimal integer query param.
- * Route reserved for B03 (sửa thiết bị) — placeholder until implemented.
+ * B03 renders invalid routes without issuing a detail request.
  */
 export function parseDeviceEditHash(hash) {
     if (typeof hash !== 'string') {
@@ -405,7 +405,7 @@ export function parseDeviceEditHash(hash) {
 
     const parsedId = Number(rawId)
 
-    if (!Number.isSafeInteger(parsedId) || parsedId < 1) {
+    if (!Number.isSafeInteger(parsedId) || parsedId < 1 || parsedId > 4294967295) {
         return { matched: true, id: null, invalidReason: 'ID thiết bị không hợp lệ.' }
     }
 
@@ -417,7 +417,7 @@ export function parseDeviceEditHash(hash) {
 /*
  * Check whether a hash belongs to an Admin route.
  * Preserve classroom editing (No4), device type editing (No7)
- * and device editing (reserved for B03).
+ * and device editing (No10/B03).
  */
 export function isAdminRoute(hash) {
     return (

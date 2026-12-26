@@ -41,6 +41,7 @@ import UserListView from './views/UserListView.vue'
 const hash = ref(window.location.hash)
 const notice = ref('')
 const listNotice = ref('')
+const deviceNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
 const deviceEditRoute = computed(() => parseDeviceEditHash(hash.value))
 const loanRoute = computed(() => parseLoanHash(hash.value))
@@ -58,6 +59,7 @@ const accountKey = computed(() => `${authSession.role}:${authSession.account?.id
 // Keep the 404 notice on arrival at No5, but never across routes or identities.
 watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
   if (targetHash !== '#/device-types' || identity !== previousIdentity) listNotice.value = ''
+  if (targetHash !== '#/devices' || identity !== previousIdentity) deviceNotice.value = ''
   if (targetHash !== '#/user/devices' || identity !== previousIdentity) loanNotice.value = ''
 }, { flush: 'sync' })
 // Batch authSession's separate reactive assignments: an initial/F5 guest->User
@@ -72,7 +74,7 @@ function editNotFound() {
   navigateTo('#/device-types')
 }
 function deviceEditNotFound() {
-  listNotice.value = 'Không tìm thấy thiết bị hoặc bản ghi đã bị xóa.'
+  deviceNotice.value = 'Không tìm thấy thiết bị hoặc bản ghi đã bị xóa.'
   navigateTo('#/devices')
 }
 const actionError = ref('')
@@ -267,7 +269,7 @@ onUnmounted(() => {
         :key="accountKey"
         @not-found="editNotFound"
       />
-      <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :notice="deviceNotice" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
       <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
       <DeviceCreateView
         v-else-if="hash === '#/devices/create'"
@@ -276,6 +278,7 @@ onUnmounted(() => {
       <DeviceEditView
         v-else-if="deviceEditRoute && deviceEditRoute.matched"
         :id="deviceEditRoute.id"
+        :invalid-route-message="deviceEditRoute.invalidReason"
         :key="`${accountKey}:${deviceEditRoute.id}`"
         @not-found="deviceEditNotFound"
       />
