@@ -12,6 +12,7 @@ import {
   parseActivateRoute,
   parseClassroomEditRoute,
   parseDeviceTypeEditHash,
+  parseDeviceEditHash,
   resolveGuardedHash,
 } from '../src/utils/navigation.js'
 
@@ -28,6 +29,23 @@ test('No7 exact dynamic route parser and role guard', () => {
     assert.equal(parseDeviceTypeEditHash(hash), null)
     assert.equal(isAdminRoute(hash), false)
     assert.equal(resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: hash }).targetHash, '#/admin')
+  }
+})
+
+test('No9/No10 routes are admin-only and reject malformed or overflowing IDs', () => {
+  for (const hash of ['#/devices/create', '#/devices/edit?id=1', '#/devices/edit?id=4294967295']) {
+    assert.equal(isAdminRoute(hash), true)
+    assert.equal(resolveGuardedHash({ authenticated: true, role: 'admin', currentHash: hash }).targetHash, hash)
+    assert.equal(resolveGuardedHash({ authenticated: true, role: 'user', currentHash: hash }).targetHash, '#/user')
+    assert.equal(resolveGuardedHash({ authenticated: false, role: null, currentHash: hash }).targetHash, '#/login')
+  }
+  assert.deepEqual(parseDeviceEditHash('#/devices'), { matched: false, id: null, invalidReason: '' })
+  assert.equal(parseDeviceEditHash('#/devices/edit?id=24').id, 24)
+  for (const hash of ['#/devices/edit', '#/devices/edit?id=0', '#/devices/edit?id=01', '#/devices/edit?id=-1', '#/devices/edit?id=1.5', '#/devices/edit?id=4294967296', '#/devices/edit?id=1&id=2', '#/devices/edit?id=1&extra=2']) {
+    const route = parseDeviceEditHash(hash)
+    assert.equal(route.matched, true)
+    assert.equal(route.id, null)
+    assert.ok(route.invalidReason)
   }
 })
 

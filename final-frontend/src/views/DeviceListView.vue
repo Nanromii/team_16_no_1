@@ -7,7 +7,7 @@ import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
 import AppDialog from '../components/AppDialog.vue'
 
-const props = defineProps({ storageKey: String })
+const props = defineProps({ storageKey: String, notice: String })
 const emit = defineEmits(['retry-session'])
 let storage
 try { storage = window.sessionStorage } catch { /* Optional preferences. */ }
@@ -72,6 +72,7 @@ function statusClass(item) {
       </form>
       <p v-if="error" role="alert" class="ui-alert">{{ error }}</p>
       <p v-if="optionsError" role="alert" class="ui-alert">Không tải được loại thiết bị: {{ optionsError }} <button type="button" :disabled="typesLoading" @click="loadTypes">Tải lại loại</button></p>
+      <p v-if="props.notice && !permissionDenied" role="status">{{ props.notice }}</p>
       <p v-if="notice" role="status">{{ notice }}</p>
       <button v-if="permissionDenied" type="button" @click="emit('retry-session')">Kiểm tra lại phiên đăng nhập</button>
       <button v-else-if="error" type="button" :disabled="busy" @click="load()">Tải lại danh sách</button>

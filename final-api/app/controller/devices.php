@@ -102,17 +102,169 @@ class DeviceController
         return (int) $value;
     }
 
+    public function suggestCode(array $query): void
+    {
+        $this->allowOnly($query, ['suggest_code', 'device_type_id']);
+        if (($query['suggest_code'] ?? null) !== '1') {
+            throw new ApiException(422, 'Tham số gợi ý không hợp lệ.', ['suggest_code' => 'Hãy gửi suggest_code=1.']);
+        }
+        $id = $this->writeId($query['device_type_id'] ?? null, 'device_type_id');
+        json_response(true, 'Đã gợi ý mã thiết bị; mã chưa được giữ chỗ.', ['code' => $this->model->suggestCode($id)]);
+    }
+
+    public function store(array $input, array $query = []): void
+    {
+        $this->allowOnly($query, []);
+        upload_require_multipart_request();
+        upload_require_request_within_post_limit();
+        $this->validatePostFields($input);
+        $step = $input['step'] ?? null;
+        if (!in_array($step, ['validate', 'create'], true)) {
+            throw new ApiException(422, 'Bước đăng ký không hợp lệ.', ['step' => 'Hãy chọn validate hoặc create.']);
+        }
+        [$data, $file] = $this->validateForm($input, true);
+        $this->model->validateWrite($data);
+        if ($step === 'validate') {
+            json_response(true, 'Thông tin hợp lệ.', ['valid' => true]);
+        }
+        $item = $this->model->create($data, $file);
+        json_response(true, 'Bạn đã đăng ký thành công thiết bị.', $item, 201);
+    }
+
+    public function update(array $input, array $query): void
+    {
+        $this->allowOnly($query, ['id']);
+        $id = $this->writeId($query['id'] ?? null, 'id');
+        upload_require_multipart_request();
+        upload_require_request_within_post_limit();
+        $this->validatePostFields($input);
+        $step = $input['step'] ?? null;
+        if (!in_array($step, ['validate', 'update'], true)) {
+            throw new ApiException(422, 'Bước sửa không hợp lệ.', ['step' => 'Hãy chọn validate hoặc update.']);
+        }
+        [$data, $file] = $this->validateForm($input, false);
+        $this->model->validateWrite($data, $id);
+        if ($step === 'validate') {
+            json_response(true, 'Thông tin hợp lệ.', ['valid' => true]);
+        }
+        $item = $this->model->update($id, $data, $file);
+        json_response(true, 'Bạn đã cập nhật thành công thiết bị.', $item);
+    }
+
+    private function validatePostFields(array $input): void
+    {
+        $errors = [];
+        foreach (array_diff(array_keys($input), ['step', 'code', 'device_type_id', 'name', 'description', 'available_flag']) as $field) {
+            $errors[$field] = 'Không gửi trường ngoài hợp đồng; ID chỉ nằm trong query.';
+        }
+        foreach (array_diff(array_keys($_FILES), ['image']) as $field) {
+            $errors[$field] = 'Chỉ gửi một ảnh trong trường image.';
+        }
+        if (array_key_exists('image', $input)) {
+            $errors['image'] = 'Hãy gửi ảnh dưới dạng tệp, không phải trường văn bản.';
+        }
+        if ($errors !== []) throw new ApiException(422, 'Thông tin không hợp lệ.', $errors);
+    }
+
+    /** Validate both steps identically, but never move/unlink a file during validate. */
+    private function validateForm(array $input, bool $create): array
+    {
+        $errors = [];
+        $data = [];
+        try {
+            $data = $this->validateFields($input, $create);
+        } catch (ApiException $error) {
+            if ($error->status !== 422) throw $error;
+            $errors = $error->errors;
+        }
+        $file = null;
+        try {
+            if (!array_key_exists('image', $_FILES)) {
+                if ($create) throw upload_field_error('image', 'Hãy chọn ảnh thiết bị.');
+            } elseif (!is_array($_FILES['image'])) {
+                throw upload_field_error('image', 'Tệp tải lên không hợp lệ.');
+            } elseif (!$create && ($_FILES['image']['error'] ?? null) === UPLOAD_ERR_NO_FILE) {
+                // A native empty file input means keep the existing image.
+            } else {
+                upload_validate_image_file($_FILES['image'], 'image', 'device');
+                $file = $_FILES['image'];
+            }
+        } catch (ApiException $error) {
+            if ($error->status !== 422) throw $error;
+            $errors = array_merge($errors, $error->errors);
+        }
+        if ($errors !== []) throw new ApiException(422, 'Thông tin không hợp lệ.', $errors);
+        return [$data, $file];
+    }
+
+    private function validateFields(array $input, bool $create): array
+    {
+        $errors = [];
+        $data = [];
+        $code = $input['code'] ?? null;
+        if (!is_string($code) || !preg_match('/\A[A-Z0-9]{6}\z/', $code)) {
+            $errors['code'] = 'Mã thiết bị phải đúng 6 ký tự chữ in hoa/chữ số.';
+        } else {
+            $data['code'] = $code;
+        }
+        if ($create || array_key_exists('device_type_id', $input)) {
+            try {
+                $data['device_type_id'] = $this->writeId($input['device_type_id'] ?? null, 'device_type_id');
+            } catch (ApiException $error) {
+                $errors = array_merge($errors, $error->errors);
+            }
+        }
+        foreach (['name' => 100, 'description' => 1000] as $field => $limit) {
+            $value = $input[$field] ?? null;
+            if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
+                $errors[$field] = 'Hãy nhập văn bản UTF-8 hợp lệ.';
+                continue;
+            }
+            if (class_exists('Normalizer')) {
+                $value = Normalizer::normalize($value, Normalizer::FORM_C);
+                if ($value === false) throw new ApiException(500, 'Không thể chuẩn hóa văn bản.');
+            }
+            $value = preg_replace('/\A[\p{Z}\x09-\x0D\x{FEFF}]+|[\p{Z}\x09-\x0D\x{FEFF}]+\z/u', '', $value);
+            if ($value === null) throw new ApiException(500, 'Không thể chuẩn hóa văn bản.');
+            if ($value === '' || mb_strlen($value, 'UTF-8') > $limit) {
+                $errors[$field] = 'Hãy nhập từ 1 đến ' . $limit . ' ký tự.';
+            } else {
+                $data[$field] = $value;
+            }
+        }
+        if (array_key_exists('available_flag', $input)) {
+            if (!is_string($input['available_flag']) || !in_array($input['available_flag'], ['0', '1'], true)) {
+                $errors['available_flag'] = 'Hãy chọn 0 hoặc 1.';
+            } else {
+                $data['available_flag'] = (int) $input['available_flag'];
+            }
+        } elseif ($create) {
+            $data['available_flag'] = 1;
+        }
+        if ($errors !== []) throw new ApiException(422, 'Thông tin không hợp lệ.', $errors);
+        return $data;
+    }
+
+    private function writeId(mixed $value, string $field): int
+    {
+        $id = $this->queryInteger($value, $field);
+        if ($id > 4294967295) {
+            throw new ApiException(422, 'Tham số không hợp lệ.', [$field => 'ID vượt giới hạn cho phép.']);
+        }
+        return $id;
+    }
+
     private function allowOnly(array $query, array $fields): void
     {
         if (array_diff(array_keys($query), $fields) !== []) {
-            throw new ApiException(422, 'Tham số truy vấn không được hỗ trợ.');
+            throw new ApiException(422, 'Tham số truy vấn không được hỗ trợ.', ['query' => 'Không gửi tham số ngoài hợp đồng.']);
         }
     }
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    $method = require_method(['GET', 'DELETE']);
+    $method = require_method(['GET', 'POST', 'DELETE']);
     require_csrf_for_write_methods();
     $pdo = auth_prepare_db(db());
     require_admin($pdo);
@@ -120,8 +272,16 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     $controller = new DeviceController(new DeviceModel($pdo));
     switch ($method) {
         case 'GET':
-            isset($_GET['id']) ? $controller->show($_GET) : $controller->index($_GET);
+            if (array_key_exists('suggest_code', $_GET)) {
+                $controller->suggestCode($_GET);
+            } else {
+                isset($_GET['id']) ? $controller->show($_GET) : $controller->index($_GET);
+            }
             break;
+        case 'POST':
+            isset($_GET['id']) ? $controller->update($_POST, $_GET) : $controller->store($_POST, $_GET);
+            break;
+
         case 'DELETE':
             $controller->destroy($_GET);
             break;

@@ -41,10 +41,10 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 ### No8/No11 — B02 #36 / PR50
 
 - Admin `#/devices` → [DeviceListView](<../final-frontend/src/views/DeviceListView.vue>), `#/history` → [HistoryListView](<../final-frontend/src/views/HistoryListView.vue>), Header/Home có entry thật; giữ No4/No7/No16/No17/No18/user management đã ghép.
-- `#/devices/create` và `#/devices/edit?id=...` vẫn [placeholder](<../final-frontend/src/views/PlaceholderFeatureView.vue>) B03 rõ ràng. Parser edit trả shape nhất quán kể cả không match, không đọc `.matched` từ null. B03 thay đúng placeholder sau gate, không rơi route về Home.
+- **B03/PR55 In Progress26/12:** `#/devices/create` → [DeviceCreateView](<../final-frontend/src/views/DeviceCreateView.vue>), `#/devices/edit?id=...` → [DeviceEditView](<../final-frontend/src/views/DeviceEditView.vue>), ba bước và một ảnh, không còn placeholder trên branch này. Parser edit trả shape nhất quán, chỉ một ID decimal dương≤UINT32; URL sai hiển thị lỗi không gọi detail. App key theo identity+ID, guard Admin và reverify session mỗi điều hướng; không nhận PR chưa merge là main.
 - Hai list key theo `accountKey`; 403 xóa protected data và có nút kiểm tra phiên qua `refreshAndGuard`, remount sau session check; không retry DELETE. Options/list có revision độc lập nhưng mất quyền vô hiệu cả hai.
 - F5/điều hướng về list giữ **applied** filters/size đã tải thành công trong sessionStorage theo identity, không rows/account/token/File. Mobile có data-label thực; History ảnh `/web/borrow/`, không dùng mặc định `/web/device/`.
-- [Bằng chứng No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) phân biệt login/API/DB/browser thật và status/image injections. **Completed:** PR50 merged main7c0e67f/#36 Closed/CI2+2 xanh, smoke exact-main PASS; B03 #37 Ready/gỡ blocked, chưa triển khai.
+- [Bằng chứng No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) phân biệt login/API/DB/browser thật và status/image injections. **Completed:** PR50 merged main7c0e67f/#36 Closed/CI2+2 xanh, smoke exact-main PASS; B03 #37 đã qua gate #13/#36, hiện In Progress tại PR55, xem [checkpoint](<checkpoints/t4-b03-device-create-edit.md>); chưa merge/Completed.
 
 ## 5. Lưu ý bảo mật và phân quyền
 

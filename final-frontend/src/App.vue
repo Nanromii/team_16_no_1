@@ -27,6 +27,8 @@ import ClassroomEditView from './views/ClassroomEditView.vue'
 import DeviceListView from './views/DeviceListView.vue'
 import DeviceTypeCreateView from './views/DeviceTypeCreateView.vue'
 import DeviceTypeListView from './views/DeviceTypeListView.vue'
+import DeviceCreateView from './views/DeviceCreateView.vue'
+import DeviceEditView from './views/DeviceEditView.vue'
 import HistoryListView from './views/HistoryListView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
@@ -39,6 +41,7 @@ import UserListView from './views/UserListView.vue'
 const hash = ref(window.location.hash)
 const notice = ref('')
 const listNotice = ref('')
+const deviceNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
 const deviceEditRoute = computed(() => parseDeviceEditHash(hash.value))
 const loanRoute = computed(() => parseLoanHash(hash.value))
@@ -56,6 +59,7 @@ const accountKey = computed(() => `${authSession.role}:${authSession.account?.id
 // Keep the 404 notice on arrival at No5, but never across routes or identities.
 watch([hash, accountKey], ([targetHash, identity], [, previousIdentity]) => {
   if (targetHash !== '#/device-types' || identity !== previousIdentity) listNotice.value = ''
+  if (targetHash !== '#/devices' || identity !== previousIdentity) deviceNotice.value = ''
   if (targetHash !== '#/user/devices' || identity !== previousIdentity) loanNotice.value = ''
 }, { flush: 'sync' })
 // Batch authSession's separate reactive assignments: an initial/F5 guest->User
@@ -68,6 +72,10 @@ watch(accountKey, (identity, previousIdentity) => {
 function editNotFound() {
   listNotice.value = 'Không tìm thấy loại thiết bị hoặc bản ghi đã bị xóa.'
   navigateTo('#/device-types')
+}
+function deviceEditNotFound() {
+  deviceNotice.value = 'Không tìm thấy thiết bị hoặc bản ghi đã bị xóa.'
+  navigateTo('#/devices')
 }
 const actionError = ref('')
 const loggingOut = ref(false)
@@ -261,27 +269,18 @@ onUnmounted(() => {
         :key="accountKey"
         @not-found="editNotFound"
       />
-      <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :notice="deviceNotice" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
       <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
-      <PlaceholderFeatureView
+      <DeviceCreateView
         v-else-if="hash === '#/devices/create'"
         :key="accountKey"
-        title="Thêm thiết bị"
-        stage="Giai đoạn T4 — B03 (sắp có)"
-        description="Màn hình thêm thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
-        back-hash="#/devices"
-        back-label="Quay lại danh sách thiết bị"
-        @navigate="handleNavigate"
       />
-      <PlaceholderFeatureView
+      <DeviceEditView
         v-else-if="deviceEditRoute && deviceEditRoute.matched"
+        :id="deviceEditRoute.id"
+        :invalid-route-message="deviceEditRoute.invalidReason"
         :key="`${accountKey}:${deviceEditRoute.id}`"
-        title="Sửa thiết bị"
-        stage="Giai đoạn T4 — B03 (sắp có)"
-        description="Màn hình sửa thiết bị (B03) sẽ được triển khai trong giai đoạn tiếp theo. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
-        back-hash="#/devices"
-        back-label="Quay lại danh sách thiết bị"
-        @navigate="handleNavigate"
+        @not-found="deviceEditNotFound"
       />
       <UserListView v-else-if="hash === '#/users'" :key="accountKey" />
       <AdminHomeView
