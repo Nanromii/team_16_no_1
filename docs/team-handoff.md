@@ -1,5 +1,7 @@
 # Bàn giao nhóm và điểm tích hợp A/B/C
 
+> **Bàn giao ALL01:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56), reviewer A đã được yêu cầu, không đồng nghĩa approval. #41 đã gỡ blocked dependency, vẫn Open/In Progress. Gate review/CI HEAD/merge/smoke main sau merge/Closed giữ mở.
+
 ## 1. Snapshot hiện hành — T4-ALL01, 26/12/2026 (UTC+7)
 
 Main ban đầu **`1f70f5e`**, issue cá nhân **#32–#40 Closed**; PR **#43/#44/#45/#46/#47/#49/#50/#53/#55 merged** theo đối chiếu điều phối/chủ repo. Không còn coi C03/B03/A02/A03 là branch chưa merge hoặc History chưa có. **#41 In Progress, đã gỡ blocked theo bằng chứng dependency26/12**, `test/t4-integration` chưa PR; local technical progress không phải Completed/review/merge/Closed/nghiệm thu ALL01. Riêng #37 đã merged/Closed nhưng còn thiếu smoke exact-main/AC cuối trong body, phải đối chiếu trước chứng nhận Completed. Không thao tác Git/GitHub trong đợt đồng bộ docs này.
@@ -57,4 +59,4 @@ Client singleton [api.js](<../final-frontend/src/services/api.js>) và [authSess
 
 **Follow-up cuối đang xác minh:** C03 fresh427 HTTP/assertions +28 browser PASS mới. Register uncertain lock/strict response/Unicode native maxlength đã fix và rerun frontend PASS; backend Registration không sửa thêm (test89 đã kiểm active rollback confirmed/closed acklost); unit153/153 và build79modules đã PASS do điều phối xác nhận.
 
-**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.
+**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../PROGRESS.md>). #41 PR56 đã mở; review/merge/Closed chưa đủ, không tick nghiệm thu.
