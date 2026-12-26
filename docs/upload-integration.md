@@ -7,7 +7,7 @@ Không tạo endpoint upload công khai, token temp-upload, nhiều ảnh, resiz
 
 Helper dùng chung cho:
 
-- Avatar User đăngký/No15 và phòng: preset `avatar`, field `avatar`, thư mục `final-api/web/avatar`.
+- Avatar phòng: preset `avatar`, field `avatar`, thư mục `final-api/web/avatar`.
 - Thiết bị: preset `device`, field `image`, thư mục `final-api/web/device`.
 - Mượn/trả: preset `borrow`, field `image`, thư mục `final-api/web/borrow`.
 
@@ -106,22 +106,25 @@ extension/MIME không khớp, toàn bộ `UPLOAD_ERR_*`, preset 2/5 MiB, tên an
 dọn file, hai ảnh cùng tên gốc, lỗi save và mô phỏng lỗi DB giữ ảnh cũ.
 Không tạo endpoint upload công khai hoặc dữ liệu upload thật.
 
-## 6. C03 sử dụng preset borrow (PR47/56 đã merge)
+## 6. C03 sử dụng preset borrow (PR47/PR56 đã merge và kiểm hồi quy)
 
 [LoanModel](<../final-api/app/model/loan.php>) dùng nguyên helper trên: Controller validate một file image trước ghi, trong transaction sau INSERT mượn/UPDATE trả mới save file rồi INSERT transaction_images phase1/2. Lỗi save/DB rollback và xóa đúng basename mới; không xóa ảnh mượn cũ lúc trả. MIME client không đáng tin; ảnhpng nội dung script/GIF/quá5MiB/array/thiếu bị422.5MiB chính xác được nhận. [Ma trận C03](<checkpoints/t4-c03-borrow-return.md>) kiểm HTTP thật, DB fault sau file save và filesystem fault trong API copy; không tạo endpoint upload test. Cleanup filesystem cũng có thể bị OS từ chối: báo/log lỗi, cần vận hành kiểm, không bảo đảm atomic filesystem qua crash hay mất kết nối commit chưa xác định. Giới hạn SAPI413 lịch sử ở mục4 vẫn áp dụng, không tự nhận chạy lại CGI413 nếu chưa chạy.
 
 
 ## 7. ALL01 — ownership/outcome và bằng chứng mới
 
-**Hiện hành26/12/2026:** PR56 đã merged `02ba1db`, #41 Closed; CI main [run51942550228](https://github.com/Nanromii/team_16_no_1/actions/runs/51942550228) SUCCESS. Không còn blocked/chờPR T4. No15 và Tổng quan Admin đã bổ sung/test trên `feat/project-completion-audit` / [#57](https://github.com/Nanromii/team_16_no_1/issues/57), chờ PR mới merge. 24/27BB đã main,27/27BB trên branch,NC0/8. [Kiểm chứng toàn dự án](<checkpoints/project-completion.md>); không giả review APPROVED hoặc mail live mới.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Các ví dụ helper T2 không tự chứng minh mọi writer T4 đã kiểm; dùng ma trận kết quả cuối.
 
 - Classroom đọc projection trước commit và theo dõi outcome; COMMIT attempted rồi mất ack luôn unknown, không dọn ảnh mới hoặc báo rollback chắc chắn. DELETE lấy avatar/history sau room lock, refcheck ảnh giữa users/classrooms để tránh stale/shared unlink.
 - Loan/Device writer đọc response trước commit; abort unknown giữ generated filename, không lộ path/secret và không replay. Loan outcome23 mới kiểm PDO injection + file owned thật, **không real disconnect/crash**; Device outcome6 PDO fault (không DB) PASS mới, cùng COMMIT irreversible boundary; không real disconnect. Phase1 giữ nguyên lúc thêm phase2; Device chỉ thay primary, giữ extra rows/order (không làm NC UI nhiều ảnh).
 - Register post-mail commit unknown giữ avatar theo exception flag; SMTP DATA250 rồi QUIT lỗi không làm coi mail thất bại. Ảnh cũ chỉ dọn sau commit/refcheck; postcommit cleanup failure là log/operational debt, không fake rollback. DELETE đã commit cleanup lỗi202 pending, UI không retry DELETE.
-- Upload48, B03final2789CGI413 và borrow/returnJSON413 từngkiểm trongALL01; khôngcònfinalpending. Built-inHTML413khônglàenvelope. DB+filesystemkhôngatomicquaOScrash.
+- Upload helper48 PASS **mới ALL01**; B03final2789 đã PASS toàn source có CGI413;2792 chỉ là intermediate; không kế thừa CGI413 lịch sử thành test mới form khác. Built-in HTML413 không là envelope PASS. DB+filesystem không atomic qua OS crash/unlink denial/mất kết nối.
 
-Xem [ma trận](<../PROGRESS.md>) và [kiểm chứnghiện hành](<checkpoints/project-completion.md>).
+Xem [ma trận](<../PROGRESS.md>) và [contract outcome](<api-contract.md#12-all01-—-outcome-mail-và-lifecycle-theo-source-hiện-hành>); final results đã chốt tại ma trận T4; không dùng kết quả cũ thay lượt mới.
 
-## 8. No15avatar
 
-No15optionalFileavatar≤2MiB, bỏtrốnggiữcũ; validatekhôngnhậnbasename/pathclient. Savefilenameowned→Userrowlock/update→commit→oldavatarrefcheck(users+classrooms) rồiunlinkgenerated. Seed/sharedgiữnguyên. Unknowncommit/rollbackkhôngdọnfilemớivà500đốisoát; confirmedrollbackprecommitmớidọnsaucheckreference. Cleanupoldfailtrả200cleanup_pending, khôngretryPOST. Browserverifypreview/Header/F5vàunknown/403/unmount; HTTPverifyreplace/keep/Unicode/session.
+**Sổ kết quả hiện hành:** T4 đã main qua PR56/#41 Closed và có postmerge smoke riêng. Kết quả trước merge giữ đúng lượt tại PROGRESS; không còn ghi các suite final đã đạt là đang chạy. Không suy ra review mới hoặc T5 hoàn tất.
+
+**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; T5 placeholder giữ nguyên.
+
+**Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.

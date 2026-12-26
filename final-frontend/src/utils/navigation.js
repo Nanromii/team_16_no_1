@@ -14,7 +14,6 @@ const ADMIN_IMPLEMENTED_ROUTES = new Set([
     '#/devices',
     '#/devices/create',
     '#/history',
-    '#/history?overdue=1',
 ])
 const ADMIN_RESERVED_ROUTES = new Set([
     '#/users',
@@ -109,8 +108,8 @@ export function getAccountMenuItems(role) {
                 key: 'profile',
                 label: 'Hồ sơ cá nhân',
                 hash: '#/user/profile',
-                implemented: true,
-                statusLabel: 'Đã sẵn sàng (No15)',
+                implemented: false,
+                statusLabel: 'T5 — Chưa triển khai',
             },
             {
                 key: 'logout',
@@ -265,8 +264,8 @@ export function getUserMenuGroups() {
                 {
                     label: 'Hồ sơ cá nhân',
                     hash: '#/user/profile',
-                    implemented: true,
-                    statusLabel: 'Đã sẵn sàng (No15)',
+                    implemented: false,
+                    statusLabel: 'T5 — Chưa triển khai',
                 },
             ],
         },

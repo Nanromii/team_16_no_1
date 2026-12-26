@@ -1,83 +1,76 @@
-# Kiểm chứng hoàn thiện toàn dự án — 26/12/2026
+# Bổ sung chốt T4 — toàn bộ BB đến T4 và mọi docs liên quan
 
-## 1. Nguồn, Git và cách đọc checklist
+## 1. Phạm vi được chủ repo xác nhận
 
-Yêu cầu chủ repo: kiểm **mọi docs/checklist toàn dự án**, phần BB thiếu phải hoàn thiện trước khi tích. Nhánh mới **`feat/project-completion-audit`** từ main **`02ba1db45db3a9a06355474058f2d1a0c0cb19a2`**, Git ban đầu sạch; [issue #57](https://github.com/Nanromii/team_16_no_1/issues/57), [PR #58](https://github.com/Nanromii/team_16_no_1/pull/58). Không prefix codex, force-push, tự merge hoặc sửa trực tiếp main.
+[Issue #57](https://github.com/Nanromii/team_16_no_1/issues/57) và [PR #58](https://github.com/Nanromii/team_16_no_1/pull/58) là **bổ sung rà soát/hoàn thiện T4 và đồng bộ mọi docs/checklist liên quan**, không phải T5-ALL hoặc hoàn thiện sớm toàn đồ án. Giữ tên nhánh đã public `feat/project-completion-audit` để không viết lại lịch sử; commit sửa tiếp, không force-push.
 
-Đã đối chiếu bảng phân công BB/NC, đặc tả No1/HTML, 37 Markdown đang track, code backend/frontend, test, issue/PR/review và CI. Không sửa nguồn requirements hoặc tài liệu các đề khác để làm đẹp trạng thái No1. Kho đề gốc ngoài Git và worktree cũ không phải docs ứng dụng cần cập nhật.
+Đợt trước trợ lý đã hiểu sai và triển khai No15/profile/password, Tổng quan Admin, tests và báo cáo cuối T5. **Toàn bộ phần làm dư đã gỡ khỏi kết quả PR58**; code ứng dụng và tests không còn T5; ngoài main T4 `02ba1db` chỉ có fix/regression No13 Unicode nêu dưới. Những comment/commit cũ nói27/27 BB toàn dự án hoặc T5 đã triển khai là lịch sử bị thay thế, không phải trạng thái hiện hành.
 
-**Phát hiện:** T4 đã merge PR #56 / #41 Closed nhưng hồ sơ còn nhiều câu blocked/chưa PR và ô chức năng bỏ trống. Đồng thời No15 (2BB) và Tổng quan Admin (1BB) thật sự vẫn là placeholder: main sau T4 chỉ **24/27BB**, không phải 27/27. Hai phần đã được triển khai và kiểm thử rồi mới tích. **27/27BB code + test trên branch; 24/27BB trên main trước PR mới.**
+- **T4:** phần BB đến mốc này đã có trên main qua PR56; không trì hoãn nghiệp vụ khó sang T5.
+- **T5:** No15/hồ sơ/đổi mật khẩu và Tổng quan Admin **chưa triển khai**, giữ placeholder không gọi API/không KPI giả. Các checkbox T5 và NC để trống.
+- Không thay yêu cầu gốc, phân công, schema/seed/starter/CI/protection/lockfile hoặc giảm test để đổi trạng thái.
 
-`[x]` ở checklist chức năng nghĩa đã có code + test và ghi rõ main hay branch. **Completed/main/nộp cuối** chỉ ghi khi gate tương ứng xảy ra. Tách mục T4/T5, chuẩn bị hồ sơ/nộp cuối và kỹ thuật/xác nhận nhóm; không để việc đã xong vẫn trống nhưng cũng không giả review/approval/demo A/B/C. NC **0/8** tùy chọn giữ trống.
+## 2. Trạng thái GitHub T4 và nguồn
 
-## 2. Ma trận BB toàn dự án
+[PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) merged ngày26/12/2026 lúc18:40:57 UTC+7, main **`02ba1db45db3a9a06355474058f2d1a0c0cb19a2`**; #41 Closed. Required CI HEAD6f03b6f và [main run51942550228](https://github.com/Nanromii/team_16_no_1/actions/runs/51942550228) SUCCESS. Chín issue cá nhân #32–40 và PR43/44/45/46/47/49/50/53/55 đã Closed/merged.
 
-| Yêu cầu và điểm theo nguồn | Hiện thực / bằng chứng | Hiện trạng |
+Review cá nhân theo đúng nguồn **COMMENTED hoặc issue comment** và phản hồi được xử lý; PR56 không có review mới (`reviews=[]`). Không biến lời đồng ý thành GitHub APPROVED hoặc tự xác nhận có buổi demo nhóm mới. Phân biệt hoàn thành kỹ thuật/test/merge T4 với review PR58 docs bổ sung và nghiệm thu/nộp cuối T5 chưa diễn ra.
+
+## 3. Đối chiếu toàn bộ phần bắt buộc T4 cộng dồn
+
+| Phần | Bằng chứng code/test đã có | Chốt |
 |---|---|---|
-| A: No1 Login/Home/forgot — 3 | [A02 T2](<t2-a02-login-logout.md>), [A02 T4](<t4-a02-user-management-reset.md>); auth46/login54, forgot neutral/rate/session | main PR56; PASS |
-| A: No12 users/reset email — 2 | [A02](<t4-a02-user-management-reset.md>); backend101, HTTP/2PDO, receipt reset lịch sử có ảnh đã che | main PR49/56; PASS |
-| A: No13 register — 2; No14 activate — 1 | [A03](<t4-a03-register-activate.md>); backend90/CGI413/exact expiry, Accounts13 browser, receipt activation lịch sử | main PR53/56; PASS |
-| A: No15 profile/password — 2 | [Profile API](<../../final-api/app/controller/my_profile.php>), [password API](<../../final-api/app/controller/change_password.php>), [model](<../../final-api/app/model/profile.php>), [Vue](<../../final-frontend/src/views/ProfileView.vue>); HTTP183/fault19/browser22/unit6 | PR58; chờ merge |
-| B: No2–4 rooms — 3 | [No2](<t2-b02-classroom-search.md>), [No3](<t2-b03-classroom-create.md>), [No4](<t4-b01-classroom-edit.md>); 52/414/230 HTTP, fault42/browser36 tại ALL01 | main PR22/28/46/56; PASS |
-| B: No8 search — 2; No9 create — 1; No10 edit — 1; No11 history — 1 | [Thiết bị](<t4-b03-device-create-edit.md>), [History](<t4-b02-history.md>); ALL01 final2789/CGI413/browser49, History135/browser28 | main PR50/55/56; PASS |
-| C: No5–7 types — 3 | [No5](<t2-c02-device-type-search.md>), [No6](<t2-c03-device-type-create.md>), [No7](<t4-c01-device-type-edit.md>); 27/553/644 HTTP, browser34 | main PR19/20/43/56; PASS |
-| C: No16 search — 2; No17 borrow — 2; No18 return — 1 | [No16](<t4-c02-user-device-search.md>), [C03](<t4-c03-borrow-return.md>); 1248/427 HTTP, 39/28 browser; 2 workers/races/ownership/history | main PR44/47/56; PASS |
-| C: Tổng quan hôm nay — 1 | [Dashboard API](<../../final-api/app/controller/dashboard.php>), [SQL model](<../../final-api/app/model/dashboard.php>), [Overview](<../../final-frontend/src/components/AdminOverview.vue>); SQL counts/empty/boundary/top5/return/History, HTTP183/browser22 | PR58; chờ merge |
-| **Tổng** | **A10 + B8 + C9 = 27; helper/review không cộng điểm** | **24/27 main; 27/27 code + test branch** |
+| T2 cộng dồn: auth/login/Header, phòng No2/3, loại No5/6, SQL/upload/client | [T2](<t2-integration.md>), [audit](<t2-readiness-audit.md>); giữ xác nhận chủ repo20/12 và các lượt hồi quy riêng | Đã main/nghiệm thu T2; không mở lại hoặc gọi lịch sử là mới |
+| A: mail/forgot/users/reset | [A01](<t4-a01-shared-mail.md>), [A02](<t4-a02-user-management-reset.md>); mail71/backend101/Accounts13, inbox reset lịch sử có ảnh | Main PR45/49/56, #32/#33 Closed |
+| A: register/activate No13/14 | [A03](<t4-a03-register-activate.md>); backend90/CGI413/expiry/rollback/refcheck, Accounts13 browser | Main PR53/56, #34 Closed |
+| B: No4 sửa phòng | [No4](<t4-b01-classroom-edit.md>); HTTP230/fault42/browser36, room lock/current avatar/history | Main PR46/56, #35 Closed |
+| B: No8/9/10 thiết bị, No11 History | [Thiết bị](<t4-b03-device-create-edit.md>), [History](<t4-b02-history.md>); B02edge378, History135/browser28, B03final2789 cóCGI413/browser49 | Main PR50/55/56, #36/#37 Closed |
+| C: No7 loại | [No7](<t4-c01-device-type-edit.md>); HTTP644/browser34, current locks/child/max_hours | Main PR43/56, #38 Closed |
+| C: No16 tìm User; No17/18 mượn/trả | [No16](<t4-c02-user-device-search.md>), [C03](<t4-c03-borrow-return.md>);1248/427HTTP,39/28browser; hai User/hai workers, own-open/maxhours/photos/history | Main PR44/47/56, #39/#40 Closed |
+| Liên thông/ca khó/outcome | [Ma trận50 nhóm AC](<../../PROGRESS.md>); real type/create/transfer/borrow/edit/delete races, create→borrow→history→return→history; Loan outcome23/Device6 injection | Đã test và main PR56; không gọi injection là physical disconnect |
 
-NC 0/8: A cron xóa pending1; B nhiều ảnh create/edit2 + CSV1; C popup/nhiều ảnh borrow1 + popup return1 + cron mail2. Trang BB riêng và một ảnh thông thường không tự trở thành NC.
+Số trong bảng là các lượt ALL01 trước merge26/12, giữ ngày/source/phạm vi. Không cộng intermediate hoặc assertion thành số AC/tỷ lệ. No15 và dashboard không nằm trong ma trận T4; hợp đồng T5 chỉ là kế hoạch.
 
-## 3. Code bổ sung và expected/actual
+## 4. Smoke exact-main và hồi quy sau khi thu gọn
 
-- **No15:** GET chính User từ session, từ chối query/body ID/email/status. Name1–50, introduction≤1000 ký tự NFC Unicode; avatar optional, MIME thật, ≤2MiB; không File thì giữ ảnh cũ. Khóa User row cùng thứ tự với Admin lock/reset/delete. Expected: DB/Header/session/F5 đúng, không sửa người khác; actual HTTP và browser PASS.
-- **Đổi mật khẩu:** verify current dưới khóa, mật khẩu mới 8–32 ký tự có chữ/số, khác cũ, confirmation khớp; update hash, regenerate ID(true), rotate CSRF, sync session. Expected: login cũ403/mới200, cookie/token đổi, password được xóa sau mọi kết quả; actual HTTP/browser PASS.
-- **Unicode:** bcrypt giới hạn72 byte nhưng đề cho32 Unicode có thể128 byte. User hash mới ở register/reset/profile dùng Argon2id; `password_verify()` vẫn đọc bcrypt cũ; Admin bcrypt/schema giữ nguyên. HTTP đổi/login mật khẩu32 Unicode và phân biệt phần cuối PASS; A02/A03 hồi quy101/90 PASS. Không truncate hoặc giảm giới hạn đề.
-- **Dashboard:** Admin GET, repeatable-read snapshot; SQL UTC+7 và chung `as_of` cho counts/top5 kể cả qua giây/ngày. Available flag1/broken0, borrowed chưa trả, overdue end<as_of, today theo created. Expected: counts SQL độc lập, top5 oldest, đúng NOW chưa quá hạn, returned không còn open, empty/mobile/F5/link History; actual PASS.
-- **Lifecycle/file:** 403 xóa protected data/File/password; busy/revision/dispose chống double-click và phản hồi cũ. Unknown network/500/malformed response khóa writer đến GET reconcile, không tự POST lại. Unknown COMMIT/rollback giữ file; rollback được xác nhận mới dọn file mới; ảnh cũ dọn sau commit/refcheck, seed/shared giữ nguyên. Validation lỗi nhưng rollback chưa xác định phải500, không giả retry-safe422. Fault19 là injection, không physical disconnect.
+**Lượt postmerge đã thực chạy trước khi sửa phạm vi:** git archive main02ba1db, API copy có source hash toàn PHP khớp trừ private db.php, Vue archive cài đúng Node26.14. **2641 HTTP/PDO +49 browser PASS** riêng trên exact-main; optional413 không bật ở lượt này. Không dùng code branch có T5 hoặc main cũ1f70f5e thay bằng chứng sau PR56.
 
-## 4. Kiểm thử mới thực chạy
+**Lượt sau khi gỡ T5:** trước fix No13 bên dưới, application/tests có diff rỗng so với main02ba1db. PHP8.6.0/Node26.14.0/Vue3.5.47/MariaDB10.4.32, DB/API/files/session/log biệt lập43361, không đụng DB3306. [Suite B03](<../../tests/device_create_edit_check.php>) source-hashed chạy lại **2649 HTTP/PDO PASS**, gồm actual endpoint concurrency và luồng mượn/trả/history. Optional413 không bật lượt này; không biến bằng chứng CGI413 ALL01 thành rerun mới.
 
-PHP **8.6.0**, Node **26.14.0**, Vue **3.5.47**, Vite **8.4.1**, MariaDB **10.4.32** test instance43361. DB `final_course_project_bb` tạo mới từ schema/seed; API/files/session/log riêng, không đụng DB3306. Browser dùng external Playwright + Chrome thật, không thêm dependency ứng dụng.
+Hồi quy **sau khi thu gọn** đã chạy, không dùng test No15/dashboard đã xóa làm bằng chứng T4:
 
-| Suite/lệnh | Actual / phạm vi |
+| Kiểm tra | Kết quả |
 |---|---|
-| PHP `-n -l` toàn app/tests/database | **71 files PASS** |
-| `node --test final-frontend/tests/*.test.js` | **159/159 PASS**, gồm6 profile state tests, không skip |
-| `npm --prefix final-frontend run build` | **82 modules PASS** |
-| `php tests/project_completion_check.php <apiCopy>` trên Apache/PHP8.6 CGI | **183 HTTP/PDO checks PASS**, gồm request12MiB+1 trả413 JSON chuẩn; lượt180 trước khi bật optional413 không cộng vào183 |
-| `php tests/profile_outcome_check.php` | **19 PASS** deterministic PDO/validation; không physical network disconnect |
-| `node final-frontend/tests/project-completion.browser.mjs` | **22 PASS** real Vue/PHP/DB; unknown transport/403 injection ghi riêng; fixture cleanup đúng ID |
-| Header/Home browser hồi quy | **39 PASS** real PHP/DB + injected failure/race; assert profile placeholder cũ đổi thành hai form thật, không skip guard |
-| A02/A03 PHP trên API copy mới | **101/90 PASS** HTTP, 2PDO, CGI413, injected mail; không live inbox mới |
-| Auth/login/mail/upload | **46/54/71/48 PASS** mới; mail test double + TCP loopback, không Internet |
-| Current B03 source-hashed toàn app | **2639 PASS** HTTP/PDO (rerun source sau review cuối; lượt trước2640), real endpoint races/create→borrow→return→history/snapshot cleanup; optional413 không bật trong lượt B03 này |
-| Docs UTF-8/local targets/heading fragments | **39 Markdown, 931 local targets, 19 heading fragments, 0 missing** tại lượt kiểm cuối, không đếm trùng hai tài liệu mới sau khi đã track |
+| PHP8.6 lint app/tests/database | **62 files PASS** |
+| Frontend unit / Vite production build | **153/153 PASS /79 modules PASS** |
+| Auth / login / mail / upload | **46 /54 /71 /48 PASS** |
+| Classroom write / Loan outcome / Device outcome | **42 /23 /6 PASS**, injection có nhãn, không physical disconnect |
+| Header/Home browser | **39 PASS**, gồm xác minh No15 vẫn placeholder **không form** |
+| No9/No10 browser | **49 PASS** real API/DB; failure/delay injections ghi riêng |
+| Full B03 HTTP/PDO/concurrency | **2647 PASS** source cuối có fixNo13, chạy tuần tự; lượt2649 trước fix giữ riêng. Optional413 không bật |
+| Docs local links/heading fragments | **38 Markdown,888 local targets,21 heading fragments,0 lỗi** ở lượt chốt |
+| Diff application/tests so với merged T4 main02ba1db | Chỉ model đăng ký No13 và2 assertion Unicode trong suite A03; không code/tests T5 |
 
-Không có npm lint/typecheck script trong repository JS; không giả đã chạy. CI chỉ PHP lint/Frontend build, không thay thế test nghiệp vụ. Số B03 phụ thuộc vòng pump/barrier, không cộng các lượt thành AC hoặc tỷ lệ BB.
+Lượt auth đầu thiếu biến DSN đã dừng lỗi harness; đặt rõ DB test43361 rồi chạy lại46/54 PASS, không đổi code/test để né lỗi. Một lượt final integration chạy trùng account writer đã fail snapshot cleanup; không nhận PASS. Sau khi account suite xong, chạy lại tuần tự cùng assertion/timeout đạt **2647 PASS**, source hash khớp cả model đăng ký mới. Không import đè DB3306 hoặc ghi secret/config/runtime artifact vào Git.
 
-## 5. Smoke riêng exact-main sau PR56 merge
+## 5. Docs và checklist đã sửa
 
-PR56 merged26/12 lúc18:40:57 UTC+7, main **02ba1db**; #41 Closed; CI main run51942550228 SUCCESS. Dùng git archive, API copy riêng có mọi PHP source hash khớp trừ private db.php. Frontend archive cài npm ci bằng đúng Node26.14, Vue/API cùng exact-main, không dùng current branch thay bằng chứng postmerge.
+- Rà toàn bộ37 Markdown cũ: README/PROGRESS/DB/setup/API/auth/client/shell/mail/upload/handoff và các checkpoint T2/T4. Requirements gốc và fixture guide đã đúng giữ nguyên; không rewrite đề khác hoặc worktree cũ.
+- Cập nhật không chỉ banner: owner/status tables, T4 gates, pending final-suite paragraphs, contract implementation state, chỉ dẫn mail/transaction lỗi thời và checkbox cá nhân còn sót.
+- Tích các mục BB/KT **T4** có code/test/main/Closed; tách CH/RV/KT gộp T4/T5 để không giữ việc T4 đã xong vẫn trống. **T5/No15/dashboard/NC giữ chưa bắt đầu.** Không tự nhận báo cáo/nộp cuối đã hoàn thành.
+- Snapshot lịch sử giữ ngày/SHA và loại mock/fixture/real; chốt hiện hành ở đầu hoặc phần kết tương ứng. Không lấy review/CI cũ thay PR58 HEAD mới.
+- Sửa tên/nội dung #57 và title/body PR58 về T4; các comment sai phạm vi cũ có đính chính rõ, không xóa lịch sử.
 
-- [Suite tích hợp thiết bị](<../../tests/device_create_edit_check.php>): **2641 HTTP/PDO checks PASS**, gồm endpoint concurrency và create/borrow/return/history. Optional413 không bật; CGI413 có bằng chứng ALL01 trước merge, không nhận là đã chạy mới trên main.
-- Browser No9/No10 **49 PASS** exact-main02ba1db: Unicode/ảnh/stale/dispose/session/CSRF, transport injections có nhãn. Npm ci và Vue5173 phục vụ source archive đã xác minh.
-- Không cộng2641 với2640/2789. Không nhận test main cũ1f70f5e là test sau PR56.
+## 6. Giới hạn và gate PR bổ sung
 
-## 6. Hồ sơ/checklist và giới hạn
+Không SMTP/Gmail live mới26/12; receipt21–23/12 là lịch sử đã đối chiếu, mail loopback không thay inbox. Không Oracle MySQL/physical COMMIT disconnect/OS crash; SQL+SMTP+filesystem không nguyên tử qua crash. Unknown outcome giữ file/đọc lại/đối soát, không hứa rollback hoặc tự replay.
 
-- [x] Đối chiếu37 Markdown ban đầu,48 ô trống, ma trận50 AC T4 và27 BB toàn dự án; nguồn requirements giữ nguyên.
-- [x] Đồng bộ34/37 tài liệu cũ; giữ2 requirements và fixture guide đã đúng. Thêm [báo cáo cuối/đóng góp](<../final-report.md>) và checkpoint này, tổng39 Markdown.
-- [x] Cập nhật README/PROGRESS/DB/setup/API/auth/shell/upload/mail/client/handoff và mọi checkpoint T2/T4; lịch sử giữ ngày/SHA, không gọi pending cũ là hiện trạng.
-- [x] Chức năng đã code/test được tích; tách gate merge/nộp cuối. Chốt PR56/#41/CI và smoke exact-main thật, không giả review mới.
-- [x] Không sửa schema/seed/requirements/starterDB/API/CI/protection/lockfile, không thêm NC chưa làm, secret hoặc runtime artifact.
-- [ ] Review PR58 đúng người, CI HEAD cuối, merge/smoke main mới và nhóm xác nhận nghiệm thu/nộp cuối. Không tự merge/close hoặc nhận giảng viên đã chấm.
+- [x] Gỡ phần T5 làm dư, khôi phục ứng dụng/tests T4 và checklist T5 chưa triển khai.
+- [x] Đối chiếu T4 đã main, kết quả cuối và postmerge smoke; sửa docs/checklist T4 bị bỏ sót.
+- [ ] PR58 bổ sung docs/sửa phạm vi: CI HEAD cuối, reviewer A, merge theo quy trình; không tự merge/close. Kết quả commit/push/CI ghi bằng comment sau khi xảy ra, không giả trước.
 
-**Giới hạn/owner:** A phụ trách SMTP/inbox mới nếu cần (chưa có recipient mới được ủy quyền); B/C phụ trách Oracle MySQL, physical disconnect/OS crash và operational cleanup; A/B/C phụ trách review/demo/nghiệm thu cuối. SQL + SMTP + filesystem không nguyên tử qua OS crash; không thêm outbox/schema/cron ngoài phạm vi. Inbox21–23/12 có ảnh đã che/đối chiếu là lịch sử, không gửi live mới26/12. Các giới hạn này không là lý do giữ mọi BB đã làm vẫn “Chưa bắt đầu”, cũng không cho phép claim chưa đo.
+T5/nghiệm thu/nộp cuối giữ kế hoạch riêng và **chưa bắt đầu**, không phải blocker để bỏ trống các ô T4 đã làm.
 
-## 7. Sai lệch test harness đã xử lý
+### Sửa lỗi BB T4 No13 — mật khẩu Unicode
 
-API-copy guard từ chối source root trùng archive: tạo copy riêng rồi chạy lại PASS. Đường dẫn Node sai được dừng và cài lại bằng26.14. Fixture array và expected login status sửa theo contract thực, không sửa ứng dụng để né test. Parser heading xử lý CRLF rồi kiểm lại toàn bộ links.
-
-Current B03 lượt đầu timeout tại PROCESSLIST barrier khi máy bận; **không nhận PASS**. Chạy lại tuần tự đạt2640 với cùng code/assertions/timeout, không skip hoặc tăng timeout. Logs failed được giữ private; không đưa cookie/secret/artifact vào Git.
-
-Endpoint No15 giữ tên `my_profile.php` đã dự kiến trong contract gốc, không thêm alias trùng. Sau review cuối đã kiểm CGI JSON413 và profile fault19; dashboard dùng một `as_of` để không lệch counts/top5 qua giây/ngày.
+Sau khi gỡ T5, đối chiếu lại No13 cho phép8–32 ký tự có chữ/số.32 ký tự Unicode có thể vượt72byte khiến bcryptPHP8.6 lỗi khi `create` dù validate đã nhận. Sửa **chỉ RegistrationModel T4** dùng `PASSWORD_ARGON2ID` cho tài khoản đăng ký mới, kiểm runtime hỗ trợ; `password_verify` vẫn đọc bcrypt cũ. Không thay Admin/reset/T5, không helper password mới, không schema. Bổ sung2 assertion trong suite A03: create thực32Unicode>72byte và verify nguyên mật khẩu; khác phần cuối sau72byte phải bị từ chối. **A03 mới92/92 PASS**, gồm HTTP/CGI và2PDO của suite; **A02 hồi quy101 PASS** với reset/Admin không đổi. Mail callback injection, không inbox live.

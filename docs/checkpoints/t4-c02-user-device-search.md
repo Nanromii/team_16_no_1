@@ -1,10 +1,10 @@
 # T4-C02 — No16: Tìm kiếm thiết bị phía User
 
-> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
 
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
-**Hiện hành:** chức năng cá nhân và sửaALL01đã main; PR56merged/#41Closed. Nguồn/test lịch sử giữtheomục; gate mới của#57 riêng, không NCdone.
+**Chốt hiện hành:** T4 đã main qua PR56/02ba1db, #41 Closed; CI HEAD/main và smoke sau merge2641HTTP/49browser PASS. Chức năng cá nhân đã có đủ bằng chứng theo nguồn cuối tài liệu. PR56 không có review mới; T5/No15/dashboard/NC chưa làm. [Ma trận T4](<../../PROGRESS.md>).
 
 > **Lưu trữ lịch sử C02/No16:** toàn bộ các mục đánh số bên dưới là snapshot triển khai/test/gate tại ngày và SHA được ghi (20–26/12 trước ALL01). Các câu chưa merge/Open/In Progress/Ready/disabled/B endpoint chưa có chỉ đúng khi ghi, không hiện hành; giữ nguyên số test và loại fixture/mock/real, không biến thành rerun mới. Phần “ALL01 bổ sung” cuối tài liệu tách riêng kết quả mới.
 
@@ -25,7 +25,7 @@
 
 [View No16](<../../final-frontend/src/views/UserDeviceListView.vue>) tại `#/user/devices`, Home/Header/guard chung, [state](<../../final-frontend/src/composables/userDeviceState.js>) tách draft/applied; chỉ lưu search preferences, không protected rows/account. Read luôn syncSession, request revision + identity + dispose chống stale; lỗi xóa rows/count/actions. Vượt cuối sửa tối đa một lần, tránh loop. [DeviceImage](<../../final-frontend/src/components/DeviceImage.vue>) basename allowlist, backend origin `/web/device/`, alt/kích thước/fallback, không popup NC.
 
-Rảnh có Mượn, của mình có Trả, người khác không có hành động; nút **disabled với ghi chú C03 chưa triển khai**, không route chết/POST/success giả. [Descriptor C03](<../../final-frontend/src/composables/userDeviceState.js>) borrow dùng device.id, return dùng own current_transaction_id. Event dự kiến `open-loan-action` chưa emit, route hành động chưa đăng ký. Chi tiết return state/reload/Hủy/server recheck ở [shell integration](<../home-shell-integration.md#6-t4-c02-39-—-no16-dưới-user-shell-đã-merge>) và [handoff](<../team-handoff.md#3-giao-thức-dữ-liệukhóa-phải-giữ>).
+Rảnh có Mượn, của mình có Trả, người khác không có hành động; nút **disabled với ghi chú C03 chưa triển khai**, không route chết/POST/success giả. [Descriptor C03](<../../final-frontend/src/composables/userDeviceState.js>) borrow dùng device.id, return dùng own current_transaction_id. Event dự kiến `open-loan-action` chưa emit, route hành động chưa đăng ký. Chi tiết return state/reload/Hủy/server recheck ở [shell integration](<../home-shell-integration.md#6-t4-c02-39-—-no16-dưới-user-shell-đã-merge>) và [handoff](<../team-handoff.md#3-giao-thức-khóa-và-dữ-liệu-liên-thông>).
 
 ## 3. Môi trường thực chạy và dựng lại an toàn
 
@@ -149,9 +149,9 @@ Các ô dưới là **bản chuẩn bị local**, chưa chỉnh issue GitHub. Ch
 
 - [x] 13.1 No16 tìm kiếm thật, quyền/privacy server.
 - [x] 13.2 Filter/page/trạng thái/point C03 rõ, không bắt popup/Admin writer.
-- [x] 13.3 ReviewerA COMMENTED cónguồn và tácgiảphản hồi/xửlý trongPR44; không formalapprovalgiả.
-- [x] 13.4 PR44Closes39, CIHEADcuốibe230ac/mainSUCCESS; mã đã main.
-- [x] 13.5 PR44merged92efc8f/#39Closed, smokeexactmainvàxácnhậnchủrepo ởmục9; khônggiữpendinglịch sử.
+- [x] 13.3 Reviewer A đã review COMMENTED và phản hồi đã xử lý theo mục9; không giả APPROVED.
+- [x] 13.4 PR44 liên kếtCloses39, CI HEADbe230ac/main SUCCESS và trao đổi đã chốt; nguồn mục9.
+- [x] 13.5 PR44 đã merge main92efc8f, smoke main và #39 Closed theo mục9; Completed cá nhân, T4 tổng đã chốt riêng qua PR56.
 
 Không tích C-BB-05/06/C-BB-03 hoặc các mục gộp T4/T5 từ C02. Prerequisite #39 tại #40/#41 còn chưa tích; ALL01 vẫn blocked bởi các issue cá nhân chưa gate.
 
@@ -227,11 +227,11 @@ C03 branch đã emit open-loan-action, parser exact `#/user/devices/{device_id}/
 - **Classroom update230/fault42/browser36 PASS mới**, actual PHP/DB/CGI413/COMMIT rồi throw; **No2 52/No3 414/B02edge378(gồm device218)/History135 PASS mới**. Không cộng count con hoặc số cũ.
 - **Loan outcome23 PASS mới**: PDO injected + file owned thật, thay số9 baseline chứ không cộng. **Device outcome6 PASS mới**: PDO fault, không DB. COMMITattempt là boundary irreversible; rollback throw/false/noactive giữ ảnh và500, confirmed rollback hoặc deadlock1213 auto rollback xác định mới cleanup/conflict. Không real network disconnect/crash.
 - **B03first2792 PASS** HTTP/PDO/CGI413 + real borrow/DELETE hai thứ tự; API copy lúc đó chưa gồm toàn fixes A/Classroom đang song song nên **chưa final toàn patch**. **B03 browser49 PASS mới**, gồm Unicode100emoji/101reject/NFC; fault/delay injection không là outage DB thật.
-- Chốt lượt ALL01: No16HTTP1248/browser39, B03final2789CGI413/browser49, Historybrowser28 PASS. Các số nhỏ hơn/intermediate không cộng vào lượt cuối. PR56 đã main02ba1db/#41Closed, [kiểm chứng](<project-completion.md>).
+- Chốt ALL01: No16HTTP1248/browser39, B03final2789CGI413/browser49, Historybrowser28 PASS; PR56 đã main02ba1db/#41 Closed. Không cộng số intermediate.
 - Receipt Gmail21–23/12 chỉ là artifact lịch sử. Chưa có credentials/recipient được ủy quyền cho live mới; không gọi loopback SMTP là inbox. Oracle MySQL/máy A-B mới/real disconnect chưa chứng minh.
-- Chốt lại26/12: #37 có smoke exact-main1f70f5e2483/44; PR56 đãmerge02ba1db/#41Closed. Những dòng pending trướcđây là snapshot lịch sử. No15/dashboard mới thuộc#57, NC0/8.
+- **Chốt sau ALL01:** #37 có smoke exact-main và final2789/browser49; PR56 đã merged main02ba1db, #41 Closed và postmerge2641HTTP/49browser PASS. Không còn blocker/chờ PR cũ. T5/NC chưa triển khai.
 
-**Chốt ALL01 sau merge:** PR56/main02ba1db và #41Closed, CI main51942550228SUCCESS. LượtALL01trướcmerge PHP62/unit153/build79; C01644/browser34,C021248/browser39,C03427/browser28,B03final2789CGI413/browser49,History135/browser28,Accounts13 đãPASS. Postmerge exact-main02ba1db HTTP2641/browser49 PASS riêng. [Sổ kiểm chứng hiện hành](<project-completion.md>). Không giữ “đang chạy/chưaPR” là hiện trạng.
+**Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
 
 ## Kiểm chứng ALL01 mới — 26/12/2026
 

@@ -81,7 +81,7 @@ test('account dropdown items strictly separate admin and user roles', () => {
   assert.deepEqual(adminItems.map((item) => item.key), ['logout'])
   const userItems = getAccountMenuItems('user')
   assert.deepEqual(userItems.map((item) => item.key), ['profile', 'logout'])
-  assert.equal(userItems[0].implemented, true)
+  assert.equal(userItems[0].implemented, false)
 })
 
 // Verify user menu exposes zero admin routes and admin menu reflects T2 integration points.
@@ -108,9 +108,7 @@ test('home menu groups separate admin and user scopes cleanly', () => {
 test('No16 is an exact User route; profile and unknown prefixes remain guarded', () => {
   assert.equal(getUserMenuGroups()[0].items[0].hash, '#/user/devices')
   assert.equal(getUserMenuGroups()[0].items[0].implemented, true)
-  assert.equal(getUserMenuGroups()[1].items[0].implemented, true)
-  assert.equal(isAdminRoute('#/history?overdue=1'), true)
-  assert.equal(resolveGuardedHash({ authenticated: true, role: 'user', currentHash: '#/history?overdue=1' }).deniedAdmin, true)
+  assert.equal(getUserMenuGroups()[1].items[0].implemented, false)
   for (const role of [null, 'admin', 'user']) {
     const decision = resolveGuardedHash({ authenticated: role !== null, role, currentHash: '#/user/devices' })
     assert.equal(decision.targetHash, role === 'user' ? '#/user/devices' : role === 'admin' ? '#/admin' : '#/login')

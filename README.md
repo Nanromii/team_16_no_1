@@ -59,7 +59,7 @@ team_16_no_1/
 
 ## 5. Cài đặt và khởi chạy
 
-**Yêu cầu:** PHP **8.6.0** với `PDO`, `pdo_mysql`, `mbstring`, `fileinfo`, `intl`, hỗ trợ `password_algos()` chứa `argon2id` (mật khẩu User Unicode); `openssl` cho SMTP TLS; Node.js **26.14.0**, npm và MySQL-compatible.
+**Yêu cầu:** PHP **8.6.0** với `PDO`, `pdo_mysql`, `mbstring`, `fileinfo`, `intl`; Node.js **26.14.0**, npm và MySQL-compatible.
 
 1. Clone repository và vào thư mục dự án:
 
@@ -86,9 +86,9 @@ Truy cập **http://127.0.0.1:5173/#/login** bằng tài khoản demo trong hư�
 
 Thiết lập runtime, build, cấu hình Windows/XAMPP và giới hạn upload: xem [hướng dẫn môi trường phát triển](<docs/development-setup.md>).
 
-Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **No15/profile và Tổng quan Admin đã được bổ sung/test trong nhánh hoàn thiện toàn dự án; NC chưa làm**.
+Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile/dashboard T5 và NC chưa triển khai**.
 
-**Trạng thái26/12/2026:** PR56 merged `02ba1db`, #41 Closed và CI main xanh. T4 đáp ứng24/27điểm BB; hai phần BB còn thiếu thực sự (No15:2; Tổngquan:1) đã hoàn thiện/test trên `feat/project-completion-audit` / #57, chưa coi đã merge. Checklist đã tách chức năng, gate merge và hồ sơ cuối. [Tiến độ](<PROGRESS.md>) · [Kiểm chứng](<docs/checkpoints/project-completion.md>) · [Báo cáo và đóng góp](<docs/final-report.md>). NC0/8 tùy chọn, không tích sai.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** [Tiến độ và ma trận T4](<PROGRESS.md>) · [Đối chiếu T4/docs](<docs/checkpoints/project-completion.md>).
 
 ## 6. Quy trình phát triển và CI
 
@@ -109,6 +109,6 @@ Quy tắc bàn giao và nghiệm thu: [bàn giao nhóm](<docs/team-handoff.md#5-
 | [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>) | Yêu cầu nghiệp vụ chi tiết |
 | [Bảng phân công](<docs/requirements/assigne_list.md>) | Phạm vi bắt buộc/nâng cao và trách nhiệm thành viên |
 | [Giao diện tham khảo](<docs/requirements/No1_muon_tra_thiet_bi.html>) | Mẫu minh họa các màn hình |
-| [Báo cáo cuối kỳ](<docs/final-report.md>) | Phạm vi BB/NC, kiến trúc, đóng góp có nguồn và giới hạn |
-| [Kiểm chứng toàn dự án](<docs/checkpoints/project-completion.md>) | Ma trận BB, kết quả mới, checklist hồ sơ và gate còn lại |
 | [Tiến độ dự án](<PROGRESS.md>) | Trạng thái, checklist và bằng chứng kiểm thử |
+
+**Runtime No13 (T4):** PHP8.6 phải có `argon2id` trong `password_algos()`. Đăng ký mới dùng Argon2id để giữ đủ32 ký tự Unicode vượt72byte bcrypt; bcrypt tài khoản cũ vẫn verify bình thường, Admin/reset không đổi. Đây là fix đăng ký T4, không triển khai đổi mật khẩu/profile T5.

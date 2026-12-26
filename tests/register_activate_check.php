@@ -1014,6 +1014,24 @@ function run_a03_checks(): void
             $results
         );
 
+        // No13 must store all32 valid Unicode characters, not fail/truncate at bcrypt's72 bytes.
+        $unicodeEmail = "a03.unicode.{$suffix}@example.com";
+        $trackedEmails[] = $unicodeEmail;
+        $unicodePassword = str_repeat('漢', 31) . '1';
+        $unicodeDifferentTail = str_repeat('漢', 30) . '語1';
+        $unicodeResp = $registerController->create(
+            ['email' => $unicodeEmail, 'password' => $unicodePassword, 'password_confirmation' => $unicodePassword,
+                'name' => 'Unicode password', 'introduction' => ''],
+            null,
+            static fn (string $to, string $name, string $token): array => ['ok' => true, 'error_code' => null, 'message' => 'OK']
+        );
+        $unicodeHash = (string) $pdo->query('SELECT password FROM users WHERE email=' . $pdo->quote($unicodeEmail))->fetchColumn();
+        assert_a03($unicodeResp['status'] === 201 && mb_strlen($unicodePassword, 'UTF-8') === 32
+            && strlen($unicodePassword) > 72 && password_verify($unicodePassword, $unicodeHash),
+            'No13 tạo tài khoản với32 Unicode (>72byte) và xác minh nguyên mật khẩu', $results);
+        assert_a03(!password_verify($unicodeDifferentTail, $unicodeHash),
+            'No13 không cắt mật khẩu Unicode: khác phần sau72byte phải bị từ chối', $results);
+
         // 5. step=create success + status=0 (<24h), status=1, status=2 (locked) duplicate rejection.
         $capturedToken = '';
         $createResp = $registerController->create(

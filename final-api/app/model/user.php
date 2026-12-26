@@ -1,6 +1,5 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../common/password.php';
 
 /*
  * Database access layer for No1 forgot-password flagging and No12 admin user management.
@@ -292,7 +291,7 @@ class UserModel
                 throw new ApiException(409, 'Yêu cầu cấp lại mật khẩu đã được xử lý hoặc không còn hiệu lực.');
             }
 
-            $passwordHash = user_hash_password($newPassword);
+            $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
             $updateStatement = $this->db->prepare(
                 'UPDATE users '
                 . 'SET password = :password, reset_requested = 0, reset_requested_at = NULL '

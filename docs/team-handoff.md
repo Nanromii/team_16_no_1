@@ -1,45 +1,62 @@
 # Bàn giao nhóm và điểm tích hợp A/B/C
 
-## 1. Trạng thái hiện hành toàn dự án — 26/12/2026
+> **Chốt T4:** PR56 đã merged main02ba1db / #41 Closed, CI HEAD/main SUCCESS và smoke exact-main2641 HTTP/49 browser PASS. [Đối chiếu T4 và docs](<checkpoints/project-completion.md>). T5/No15/dashboard và NC chưa làm.
 
-- **T2:** PR #31, main `bde2f62`, #13 Closed; 64 bước demo và xác nhận chủ repo cho A/B/C. Không nhận là đã chạy lại trên ba máy.
-- **T4:** chín PR cá nhân đã vào main; [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) merged `02ba1db` lúc 18:40:57 UTC+7, #41 Closed. CI HEAD `6f03b6f` và main `02ba1db` / run `51942550228` SUCCESS. Không giữ trạng thái blocked/chưa PR. PR #56 không có review mới, không ghi giả A APPROVED.
-- Audit toàn dự án phát hiện **24/27 BB** trên main sau T4: No15 (2 điểm) và Tổng quan Admin (1 điểm) vẫn là placeholder. Hai phần đã được triển khai và kiểm thử tại `feat/project-completion-audit` / [#57](https://github.com/Nanromii/team_16_no_1/issues/57): **27/27 BB trên branch**, chờ PR mới merge; NC **0/8**. Không sửa nguồn phân công để gọi T4 là 27 điểm.
-- [PROGRESS](<../PROGRESS.md>) là checklist hiện hành; [kiểm chứng toàn dự án](<checkpoints/project-completion.md>) ghi lệnh, expected/actual và phạm vi; [báo cáo và đóng góp](<final-report.md>) dẫn đúng actor/PR, không gán code mới cho A tự viết.
+## 1. Snapshot hiện hành — T4-ALL01, 26/12/2026 (UTC+7)
 
-## 2. Mảng đã bàn giao
+Main hiện hành T4 **02ba1db** có toàn bộ phần BB đến T4 và fixes integration qua PR56. Chín issue cá nhân #32–40 và ALL01#41 đều Closed, các PR nghiệp vụ đã merge. #37 có smoke riêng exact-main1f70f5e2483HTTP/44browser lịch sử và sau PR56 có2641HTTP/49browser. Không còn blocker cũ/chờ PR. Không có review mới trên PR56, không ghi giả approval. PR58/#57 chỉ bổ sung rà soát/chốt docs và checklist T4; không T5-ALL.
 
-| Mảng | Hiện thực | Hồ sơ |
+Nguồn checklist/gate và ma trận **yêu cầu → spec/issues → wiring → lệnh/kết quả → trạng thái → thiếu**: [PROGRESS phần T4](<../PROGRESS.md>). Review thực tế giữ đúng **COMMENTED hoặc issue comment**, không giả APPROVED. T5 (No15/profile, dashboard) và toàn bộ NC vẫn chưa done.
+
+| Mảng trên main | Bàn giao | Hồ sơ |
 |---|---|---|
-| A / T2 | Auth, session, CSRF, login/logout, Header, menu, guard | [Auth](<auth-integration.md>), [shell](<home-shell-integration.md>) |
-| A / T4 | Mail, forgot/reset, users, register/activate | [Mail](<mail-integration.md>), [A02](<checkpoints/t4-a02-user-management-reset.md>), [A03](<checkpoints/t4-a03-register-activate.md>) |
-| A / No15 mới | `my_profile.php`, `change_password.php`, ProfileModel/Vue, chính User từ session | [API](<api-contract.md>), [checkpoint](<checkpoints/project-completion.md>) |
-| B | Phòng list/create/edit/delete; thiết bị CRUD/ảnh; History | [No4](<checkpoints/t4-b01-classroom-edit.md>), [No9/10](<checkpoints/t4-b03-device-create-edit.md>), [History](<checkpoints/t4-b02-history.md>) |
-| C | Type CRUD/options, User search, borrow/return; dashboard mới | [C03](<checkpoints/t4-c03-borrow-return.md>), [checkpoint mới](<checkpoints/project-completion.md>) |
-| Chung | Schema, seed, 105 ảnh fixture, API client, upload | [DB](<../database/README.md>), [client](<api-client.md>), [upload](<upload-integration.md>) |
+| A / T2 | Session, CSRF, login/logout, Header/menu/Home/guard | [Auth](<auth-integration.md>), [shell](<home-shell-integration.md>), [T2](<checkpoints/t2-integration.md>) |
+| A / #32–34 | SMTP mail, quên/reset và user Admin; đăng ký/kích hoạt | [Mail](<mail-integration.md>), [A01](<checkpoints/t4-a01-shared-mail.md>), [A02](<checkpoints/t4-a02-user-management-reset.md>), [A03](<checkpoints/t4-a03-register-activate.md>) |
+| B / T2 + #35 | Phòng list/create/edit/delete, một avatar, ba bước | [No2](<checkpoints/t2-b02-classroom-search.md>), [No3](<checkpoints/t2-b03-classroom-create.md>), [No4](<checkpoints/t4-b01-classroom-edit.md>) |
+| B / #36–37 | Devices GET/DELETE/suggest/create/edit và History thật | [No8](<checkpoints/t4-b02-device-list.md>), [No11](<checkpoints/t4-b02-history.md>), [No9/10](<checkpoints/t4-b03-device-create-edit.md>) |
+| C / T2 + #38 | API client, loại list/options/create/edit/delete | [Client](<api-client.md>), [No7](<checkpoints/t4-c01-device-type-edit.md>) |
+| C / #39–40 | User devices/privacy và routes/options/borrow/return thật | [No16](<checkpoints/t4-c02-user-device-search.md>), [No17/18](<checkpoints/t4-c03-borrow-return.md>) |
 
-## 3. Giao thức dữ liệu/khóa phải giữ
+T2 đã nghiệm thu ngày20/12, 9/9 issue cá nhân + #13/PR31, chủ repo thực hiện64 bước demo và xác nhận A/B/C. Đây là **lịch sử T2**, không tỷ lệ hoàn thành T4/T5. Các checkpoint giữ test tại đúng ngày/SHA; không chuyển số lịch sử thành test mới ALL01.
 
-- **Type writer:** parent `device_types FOR UPDATE` → current children/unique/update. Device create/transfer: khóa source/target type IDs tăng dần → device/current type/free/prefix. Không lấy count/prefix từ snapshot trước khi chờ khóa.
-- **Device DELETE:** device → current history; có bất kỳ lịch sử nào trả 409. Commit rồi cleanup có refcheck; 202 pending không cho replay. **Borrow:** type hint → parent → device/recheck → open loan → current max seconds → room/User shared → transaction + image → commit.
-- **Return:** own-open hint → device → User shared → conditional UPDATE id + owner + NULL → phase2. Giữ ảnh mượn, `returned_date` do server UTC+7. Trả 404 chung cho other/missing/already để bảo vệ riêng tư.
-- **Room update/delete:** khóa room; DELETE đọc avatar/history sau khóa. **Profile/password/lock/reset/delete:** cùng khóa User row; không nhận user ID/email/status từ client để sửa hồ sơ.
-- **Dashboard:** read-only repeatable-read snapshot; dùng cùng `as_of` UTC+7 cho counts và top5. History `overdue=1` đọc DB thật. Không tự thêm chart/cron/NC.
+## 2. Môi trường, cài đặt và bằng chứng mới
 
-## 4. File, mật khẩu và vòng đời frontend
+1. Giữ PHP **8.6.0**, Node **26.14.0**, Vue **3.5.47** theo lockfile; [setup](<development-setup.md>). Không hạ version/engine-strict/lockfile để né runtime, không đổi XAMPP/runtime toàn máy.
+2. Tạo DB local **mới/rỗng**, schema → seed → verify và [fixtures](<../database/fixtures/README.md>); [DB guide](<../database/README.md>). Không import đè DB cần giữ. Tài khoản seed `.invalid` chỉ local, không gửi email thật tới seed.
+3. Vue/PHP cùng host127.0.0.1, frontend5173/backend8000 mặc định; login thật bằng form, không tạo bypass auth/fixture cookie trong ứng dụng. Config API copy/SMTP/cookie/log/test session phải ngoài Git.
+4. Upload trần8M/post12M không thay giới hạn nghiệp vụ2/5MiB. Built-in có thể trả HTML413 trước PHP; JSON413 phải xác nhận trên SAPI/CGI thực, không chỉ status. Không restart server người khác.
+5. Các suite snapshot và browser writer phải chạy tuần tự trên DB tương ứng. Harness B02/B03 xác minh DSN/config/source hash/HTTP marker trước ghi; real races phải có hai workers/kết nối và barrier quan sát khóa, không gọi request tuần tự là concurrency.
 
-[Helper upload](<upload-integration.md>) chỉ save/remove basename an toàn. Transaction owner chỉ cleanup file mới khi rollback được xác nhận; unknown COMMIT giữ file và log để đối soát. Ảnh cũ chỉ dọn sau commit/refcheck; seed/shared không xóa. Cleanup lỗi sau commit không được báo DB rollback. Không cam kết DB + filesystem nguyên tử qua OS crash.
+**Kết quả ALL01 đã chốt:** unit153/build79, PHP62 lint; auth46/login54/upload48/schema142; mail71/A02101/A0390; No4230/fault42/browser36; No252/No3414/B02edge378/History135; No7644/browser34, No161248/browser39, C03427/browser28; B03final2789 cóCGI413/browser49, Accounts13. Lượt trước2792 và unit144/152 là intermediate, không cộng. Các kết quả được ghi theo đúng source/ngày tại PROGRESS; không gọi test socket là inbox live.
 
-User password mới dùng `user_hash_password()` / Argon2id để không cắt ở 72 byte bcrypt trong khi đề cho 32 ký tự Unicode. `password_verify()` đọc được bcrypt của seed/user cũ; Admin bcrypt trong cột 64 giữ nguyên. PHP8.6 cần hỗ trợ Argon2id; kiểm runtime theo [setup](<development-setup.md>). Không migration hoặc giảm giới hạn của đề.
+## 3. Giao thức khóa và dữ liệu liên thông
 
-SMTP `DATA 250` là acceptance; `QUIT` best-effort, không gửi lại. DB + SMTP không nguyên tử; kết quả sau mail chưa xác định phải đối soát. Inbox ngày 21–23/12 là bằng chứng lịch sử có ảnh; không gửi live mới ngày 26/12 và không gọi socket test là inbox.
+- **Loại No7/DELETE:** parent `device_types FOR UPDATE` → current/locking read child devices → kiểm mã/count/unique → update/delete. Không lấy count/prefix từ snapshot trước chờ. Đổi mã khi có child409; unique422; timeout/deadlock409 sau rollback. `max_hours` mới chỉ áp lần mượn sau, history cũ không đổi.
+- **Thiết bị create/edit/transfer:** hint source → begin → khóa các type IDs source/target **tăng dần** → device → current-read source/free/openloan/prefix/unique. Source đổi409/read lại, không đuổi theo type khác sau device. Giữ GET/DELETE/options của cùng [devices controller](<../final-api/app/controller/devices.php>) và [model](<../final-api/app/model/devices.php>), không tạo API trùng.
+- **Thiết bị DELETE:** device → current-read history, không lấy parent type ngược. Có mọi lịch sử đều409; commit rồi dọn ảnh không tham chiếu, cleanup lỗi202/pending, không replay DELETE. Borrow sau delete phải bị chặn, không orphan.
+- **Borrow:** type hint → parent type → device/recheck type/available → openloan current → current max_hours/duration giây → phòng/User shared → transaction + ảnh phase1 → public result → commit. Chỉ1 lượt mở; generated UNIQUE là lớp bảo vệ bổ sung, không thay khóa.
+- **Return:** own-open hint → device → User shared → conditional UPDATE id+owner+returned_date NULL → phase2 → commit. Loser/missing/other/already404 cùng nghĩa riêng tư; returned_date server UTC+7, không sửa dữ liệu mượn gốc hay recheck max_hours lịch sử.
+- **Phòng:** update/delete khóa room; DELETE đọc avatar/history sau khóa để không xóa nhầm avatar stale hoặc bỏ qua history, map conflict409. Borrow shared room lock serialize FK/reference. Chi tiết source và outcome ở [ClassroomModel](<../final-api/app/model/classroom.php>); fixes ALL01 đã main PR56 và có kiểm chứng; không giả buổi demo nhóm mới.
+- **A:** status mỗi request; user delete có khóa/FK lịch sử; register cùng email khóa/thay status0 quá24h nguyên tử, không xóa user vừa activate. Forgot chỉ bật cờ; chỉ Admin reset khi cờ1, gửi mail trước commit đúng nghiệp vụ; SMTP/DB không phải một atomic transaction.
 
-Vue dùng singleton [client](<../final-frontend/src/services/api.js>) / [session](<../final-frontend/src/services/authSession.js>), không JWT hoặc lưu token/password trong browser storage. Đặt busy trước await, dùng revision/identity/dispose chống phản hồi cũ. 403 xóa protected data, 422 giữ draft, unknown writer khóa replay. No15 xóa mật khẩu sau mọi kết quả; thành công sync session/Header. GET reconcile không tự gửi POST. Preferences No16/History không lưu row/File/token; deep-link `#/history?overdue=1` áp bộ lọc trước lần tải đầu.
+**Test lịch sử:** các fixture DB writer ở C01/C03 chỉ chứng minh protocol tại lúc đó, không endpoint B thật. Hiện endpoint B03/History đã main, suite [B03 integration](<../tests/device_create_edit_check.php>) có C01create/transfer hai thứ tự, source stale/ordered parents, borrow/edit và full create→borrow→History→return→History; ALL01 đã kiểm borrow/delete endpoint thật hai thứ tự trong final2789. Không sửa ý nghĩa số test cũ hồi tố.
+
+## 4. File, uncertainty và frontend lifecycle
+
+[Upload helper](<upload-integration.md>) chỉ validate/save/remove một ảnh; **Model/Controller nghiệp vụ sở hữu transaction và file**, không unlink lần hai sau model đã quản lý. Validate không move/unlink/ghi DB/gửi mail. Cleanup chỉ basename mới thuộc request và khi rollback xác nhận an toàn; commit/rollback chưa xác định phải bảo toàn ảnh để đối soát, trả500 an toàn/đọc lại, không khẳng định rollback hoặc tự gửi lại. Ảnh cũ chỉ dọn sau commit known và refcheck (user/phòng có thể dùng chung avatar; device giữ primary ID/order và extra rows). Cleanup postcommit lỗi là nợ vận hành, không biến thành update thất bại; DELETE dùng202 pending đúng contract. Không tuyên bố filesystem+DB atomic qua crash/unlink denial/disconnect.
+
+SMTP **DATA final250** là chấp nhận vào queue, QUIT thất bại sau đó không làm gửi thất bại/rollback credentials và không resend. Không có outbox/queue/cron mới. Inbox nhận thật và test socket phải ghi riêng.
+
+Client singleton [api.js](<../final-frontend/src/services/api.js>) và [authSession](<../final-frontend/src/services/authSession.js>) chia sẻ cookie/CSRF trong memory, tuần tự hóa refresh/login/logout; không wrapper trùng/token/password browser storage. Không tự retry writer. Lỗi422 giữ dữ liệu hợp lệ/File theo form;403 xóa protected state/draft và reverify session;404/409 đọc lại; network/500/sai envelope sau final POST/PUT/DELETE có thể là outcome chưa xác định. Loan/Device/Classroom có chặn writer/đọc lại theo implementation; Register follow-up ALL01 bổ sung uncertain lock/no manual replay, strict code/shape validate200/create201+matchedemail/status0 và dọn password/File; unit153/153 PASS mới, build79modules PASS, backend Registration có reference-safe cleanup regression trong test90; active rollback confirmed vs closed ack-lost đã kiểm, không gộp bảo đảm mạnh giống Loan/Device/Classroom. Không dùng152 trước follow-up chứng nhận thay đổi mới. Busy trước await; revision+identity+dispose ngăn response/focus cũ, revoke objectURL khi đổi File/rời/mất quyền. No16 lưu applied preferences, không rows/transaction IDs/File/token; xóa khi logout/đổi User, giữ qua thành công/Hủy/F5 đúng identity.
 
 ## 5. PR, checklist và tài liệu
 
-- Nhánh mới từ main `02ba1db`, Conventional Commits, PR về main; không prefix codex, force-push, auto-merge hoặc bypass.
-- Review **B→A, C→B, A→C**; PR mới do C tạo nên yêu cầu A. Formal approval không bắt buộc nhưng không giả review đã diễn ra. Required **PHP lint / Frontend build** phải xanh trên HEAD cuối; không thay test nghiệp vụ.
-- `[x]` trong checklist chức năng nghĩa đã có code + test và ghi rõ main hay branch. **Completed/main/nộp cuối** chỉ ghi sau gate tương ứng. Tách review/nộp cuối khỏi BB thực hiện để việc đã xong không còn bị bỏ trống. NC 0/8 giữ trống đúng nguồn.
-- Giảng viên chấm GitHub public/main, không thêm gate email nộp riêng. Hạn kế hoạch T5 10/01/2027, vấn đáp 14/01/2027; giờ/phòng theo thông báo giảng viên.
-- Không commit secret/config/runtime/log/dump/node_modules/dist/upload thật. Test ghi chạy DB/API/files/session riêng; snapshot suite và browser writer chạy tuần tự. Không đụng DB3306 hoặc server người khác.
+- Review chéo **B review A, C review B, A review C**, nguồn COMMENTED/comment giữ nguyên, không biến lời đồng ý thành APPROVED. Required PHP lint/Frontend build tại HEAD cuối không thay test nghiệp vụ hoặc nghiệm thu.
+- **Completed** cần checklist/test/PR merged main/Issue Closed có nguồn. T4 đã có đủ bằng chứng kỹ thuật và main/smoke; các ô đã làm được tích. PR58 docs bổ sung chưa merge không bị gọi là đã có main. Xác nhận nhóm/review mới chưa xảy ra không được giả.
+- Không tick T4/T5/NC chỉ vì các issue cá nhân Closed; không đẩy nghiệp vụ BB khó T4 sang T5. T5 profile/dashboard và mọi NC vẫn chưa done.
+- README bảng tài liệu chỉ giữ tài liệu lâu dài; checkpoint/audit/ảnh qua PROGRESS/tài liệu mảng. Không commit dependency/build/upload thật/secret/config/log/dump/runtime. Mỗi thành viên sở hữu trọn DB→PHP→Vue theo [phân công](<requirements/assigne_list.md>).
+- Lịch sử T2 và máy A/B/C theo xác nhận chủ repo ngày20/12, giảng viên tự truy cập repo public/main, không thêm điều kiện gửi riêng hoặc giả có log máy mới. Starter giữ mẫu, ngoại lệ bổ sung validation [controller common](<../final-api/app/controller/common.php>) đã ghi từ B03 T2; không dùng hash lịch sử để khẳng định mọi file nguyên vẹn hiện tại.
+
+**Phạm vi dừng tại T4:** không No15/profile/password API, không dashboard hay link History từ dashboard, không báo cáo nộp cuối T5. Các component giữ chỗ T5 không gọi API hoặc hiện KPI giả.
+
+**Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.

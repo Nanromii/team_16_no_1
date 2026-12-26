@@ -8,9 +8,9 @@ Tài liệu này mô tả cấu trúc khung giao diện dùng chung do thành vi
 |---|---|
 | [navigation.js](../final-frontend/src/utils/navigation.js) | Cấu hình route/menu theo vai trò, hàm `resolveGuardedHash()`, định dạng thời điểm đăng nhập `Y-m-d H:i`, tạo URL avatar `web/avatar/{avatar}` |
 | [AppHeader.vue](../final-frontend/src/components/AppHeader.vue) | Header dùng chung ở mọi màn hình đã đăng nhập: avatar tròn `32×32`, tên tài khoản (`login_id` với Admin, `name` với User), menu con toggle/bấm ngoài tự đóng, giờ đăng nhập, Đăng xuất |
-| [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue) | Khung Trang chủ quản trị với 5 nhóm chức năng và [AdminOverview](<../final-frontend/src/components/AdminOverview.vue>) gọi dashboard thật |
+| [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue) | Khung Trang chủ quản trị với 5 nhóm chức năng và vùng chờ khối **Tổng quan hôm nay** (T5) |
 | [UserHomeView.vue](../final-frontend/src/views/UserHomeView.vue) | Khung Trang chủ người dùng chỉ hiển thị 2 nhóm của User (*Mượn và trả thiết bị* T4, *Tài khoản* T5) |
-| [ProfileView.vue](<../final-frontend/src/views/ProfileView.vue>) | Route No15 thật `#/user/profile`, hai form profile/password; componentplaceholder cũ không mount |
+| [PlaceholderFeatureView.vue](../final-frontend/src/views/PlaceholderFeatureView.vue) | Khung giữ chỗ cho route chưa triển khai `#/user/profile`, không gọi API |
 | [App.vue](../final-frontend/src/App.vue) | Lớp điều hướng hash tối thiểu dùng state phiên từ [authSession.js](../final-frontend/src/services/authSession.js) và [api.js](../final-frontend/src/services/api.js) |
 
 ## 2. Điểm gắn cho các màn hình T2 đã bàn giao
@@ -24,11 +24,10 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 
 **Cập nhật 20/12/2026:** [PR #28](https://github.com/Nanromii/team_16_no_1/pull/28) đã merge vào `main` (`615ccc3`) trong lúc xử lý review A03. Form ba bước, validate, File/preview và request revision của B được tách nguyên nghiệp vụ khỏi `App.vue` sang component trên để chạy dưới Header chung. Unmount/đổi danh tính hủy draft và response cũ; không sửa API/nghiệp vụ B03. Mục `Phòng học → Thêm mới` đã kích hoạt. Placeholder B03 trong ảnh ngày 19/12 chỉ là bằng chứng lịch sử, không còn là trạng thái hiện tại.
 
-## 3. Tổng quan Admin và Hồ sơ User đã tích hợp
+## 3. Điểm gắn cho Tổng quan quản trị (C — giai đoạn T5)
 
-[AdminOverview](<../final-frontend/src/components/AdminOverview.vue>) được mount cuối [AdminHomeView](<../final-frontend/src/views/AdminHomeView.vue>), GETdashboard4cards/top5oldest/UTC+7. KhônghardcodeKPI; loading/error/403clear/counts,readretryvàunmountrevision. Linkoverdue→`#/history?overdue=1` trongguardAdminexactvàHistoryinitialOverdueápfiltertrướcload; F5giữdeeplink.
-
-[ProfileView](<../final-frontend/src/views/ProfileView.vue>) mountNo15trongUserbranchvàkeyaccountKey. MenuHome/dropdownđãimplemented; GETmy_profile session-only, profile/passwordformsPOSTthật; syncSessionupdatename/avatar/CSRF. ThôngbáoT5placeholder cũ chỉlịch sử.
+- Trong [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue), khối `<section class="overview-slot">` ở cuối trang là vị trí dành riêng để thành viên **C** ghép component tổng quan (`dashboard.php` + 4 thẻ số liệu + bảng quá hạn tối đa 5 dòng) ở giai đoạn **T5**.
+- Ở giai đoạn T2, vùng này chỉ hiển thị thông báo giữ chỗ, **không** gọi API và **không** chứa dữ liệu KPI giả.
 
 ## 4. Điểm gắn cho các màn hình T4 / T5 khác
 
@@ -42,10 +41,10 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 ### No8/No11 — B02 #36 / PR50
 
 - Admin `#/devices` → [DeviceListView](<../final-frontend/src/views/DeviceListView.vue>), `#/history` → [HistoryListView](<../final-frontend/src/views/HistoryListView.vue>), Header/Home có entry thật; giữ No4/No7/No16/No17/No18/user management đã ghép.
-- **B03/PR55 đã merged/#37 Closed:** `#/devices/create` → [DeviceCreateView](<../final-frontend/src/views/DeviceCreateView.vue>), `#/devices/edit?id=...` → [DeviceEditView](<../final-frontend/src/views/DeviceEditView.vue>), ba bước và một ảnh, không còn placeholder trên main. Parser edit trả shape nhất quán, chỉ một ID decimal dương≤UINT32; URL sai hiển thị lỗi không gọi detail. App key theo identity+ID, guard Admin và reverify session mỗi điều hướng; gate #37 đã có2483HTTP/44browser vàPR56merged, không suy Completed từ mount route.
+- **B03/PR55 đã merged/#37 Closed:** `#/devices/create` → [DeviceCreateView](<../final-frontend/src/views/DeviceCreateView.vue>), `#/devices/edit?id=...` → [DeviceEditView](<../final-frontend/src/views/DeviceEditView.vue>), ba bước và một ảnh, không còn placeholder trên main. Parser edit trả shape nhất quán, chỉ một ID decimal dương≤UINT32; URL sai hiển thị lỗi không gọi detail. App key theo identity+ID, guard Admin và reverify session mỗi điều hướng; gate #37 đã đối chiếu bằng test/merge/Closed và smoke main02ba1db; không suy Completed chỉ từ mount route.
 - Hai list key theo `accountKey`; 403 xóa protected data và có nút kiểm tra phiên qua `refreshAndGuard`, remount sau session check; không retry DELETE. Options/list có revision độc lập nhưng mất quyền vô hiệu cả hai.
 - F5/điều hướng về list giữ **applied** filters/size đã tải thành công trong sessionStorage theo identity, không rows/account/token/File. Mobile có data-label thực; History ảnh `/web/borrow/`, không dùng mặc định `/web/device/`.
-- [Bằng chứng No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) phân biệt login/API/DB/browser thật và status/image injections. **Completed:** PR50 merged main7c0e67f/#36 Closed/CI2+2 xanh, smoke exact-main PASS; B03 #37 đã qua gate #13/#36, PR55 đã merged/#37 Closed, xem [checkpoint](<checkpoints/t4-b03-device-create-edit.md>); đã có smoke/ALL01PR56main vàClosed.
+- [Bằng chứng No8](<checkpoints/t4-b02-device-list.md>) / [No11](<checkpoints/t4-b02-history.md>) phân biệt login/API/DB/browser thật và status/image injections. **Completed:** PR50 merged main7c0e67f/#36 Closed/CI2+2 xanh, smoke exact-main PASS; B03 #37 đã qua gate #13/#36, PR55 đã merged/#37 Closed, xem [checkpoint](<checkpoints/t4-b03-device-create-edit.md>); gate đã chốt bằng test/merge/Closed và smoke main02ba1db.
 
 ## 5. Lưu ý bảo mật và phân quyền
 
@@ -59,7 +58,7 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 
 - Branch `feat/t4-c02-user-device-search`, owner C — Nanromii, review A — tuan-hoang-le. [Checkpoint](<checkpoints/t4-c02-user-device-search.md>) phân biệt local với main/CI.
 - Route chính xác **`#/user/devices`** → [UserDeviceListView](<../final-frontend/src/views/UserDeviceListView.vue>), mount trong nhánh `isUser` của [App](<../final-frontend/src/App.vue>). Không parser query trên hash; không allow prefix. URL có query/key/đuôi chưa hỗ trợ bị guard về Home; route mượn/trả chỉ mở bằng parser C03 exact tại mục sau.
-- [Navigation](<../final-frontend/src/utils/navigation.js>) kích hoạt Home User → Tìm kiếm thiết bị và quick link Header “Thiết bị”. Header User có đúng Home + No16, không Admin; Admin sửa hash không vào được No16. No15 hiện có form/API thật, không placeholder.
+- [Navigation](<../final-frontend/src/utils/navigation.js>) kích hoạt Home User → Tìm kiếm thiết bị và quick link Header “Thiết bị”. Header User có đúng Home + No16, không Admin; Admin sửa hash không vào được No16. Profile T5 vẫn placeholder.
 - [State No16](<../final-frontend/src/composables/userDeviceState.js>) tách draft/applied. Search/đổi size về page1; page/reload chỉ dùng applied; mọi lần đọc xác minh `syncSession()` rồi dùng singleton `api.get`. Lỗi/loading không để rows/count/actions cũ mô tả filter mới; 403 xóa protected data ngay, đồng bộ lại lifecycle chung, không retry request bị từ chối.
 - Giữ **chỉ** `{q,loan_statuses,mine,page,per_page}` trong `sessionStorage['no16.search.v1']`, validate khi đọc; không account/rows/transaction ID/token. F5/Hủy/quay lại route phục hồi applied đã tải thành công; draft chưa gửi không lưu. Storage bị cấm/hỏng thì default 1/10, không chặn UI.
 - Request revision + identity `account.id:logged_in_at`, watch đồng bộ và dispose khi unmount/logout/đổi User loại response cũ; không cache protected data. Nếu tập dữ liệu thay đổi, GET vượt trang cuối chỉ sửa trang **một lần**; tiếp tục co lại thì báo lỗi, người dùng Tải lại, không loop.
@@ -70,13 +69,14 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 
 C03 trên main: `#/user/devices/{id}/borrow` (device ID), `#/user/loans/{id}/return` (transaction ID) dùng [parseLoanHash](<../final-frontend/src/utils/navigation.js>) exact cho cả guard/mount, không startsWith/query/suffix/leadingzero/ID vượtUINT. [LoanActionView](<../final-frontend/src/views/LoanActionView.vue>) được key theo identity+hash, GET server không tin snapshot. Thành công và Hủy về No16 → reverify session → GET applied/page/size; thông báo success chỉ lần ghé list, xóa khi rời/đổi identity. Page vượt cuối được sửa một lần. [Checkpoint C03](<checkpoints/t4-c03-borrow-return.md>) ghi test thật/injection và giới hạn ALL01/history.
 
-Lịch sử hướng dẫn trước merge C02/C01: fetch main, giữ đầy đủ hunk shell/tests/docs và không lấy mã chưa merge để tiện test. Hiện cả C01/C02/C03 đã main; hướng dẫn fetch/ff-only/regression trước PR bên trên là lịch sử cá nhân, ALL01 tiếp tục regression toàn hệ thống trước PR tích hợp.
+Lịch sử hướng dẫn trước merge C02/C01: fetch main, giữ đầy đủ hunk shell/tests/docs và không lấy mã chưa merge để tiện test. Hiện cả C01/C02/C03 đã main; hướng dẫn fetch/ff-only/regression trước PR bên trên là lịch sử cá nhân, ALL01 đã regression và merge PR56/main02ba1db.
 
 ## 7. C03 lifecycle và bàn giao hiện hành
 
-**Hiện hành toàn dự án26/12:** PR56 merged02ba1db/#41Closed, CI main xanh; No15/dashboard đãcode+test branch#57, không cònplaceholder. [Bằng chứng](<checkpoints/project-completion.md>). NC0/8, không giả review mới.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.**
 
 No16 chỉ lưu applied preferences ở key cũ, giữ qua No17/18/Hủy/thành công/F5. **Logout/đổi danh tính User xóa key** theo góp ý review C02; watch post-flush tránh nhầm các field hydration session cập nhật tuần tự với đổi User, không phá F5. Không lưu File/token/rows/ID lượt hoặc draft C03 vào storage. No17/18 giữ File trong memory, revoke objectURL khi đổi ảnh/unmount/mất quyền; revision+identity chặn late response, busy đặt trước await chống double submit. POST không retry, unknown outcome yêu cầu đọc lại;403 xóa data/draft rồi dùng syncSession chung.
 
+**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; T5 placeholder giữ nguyên.
 
-Testshellcũassertprofileplaceholder được cậpnhậtthành2formNo15; khôngskipguard/menu/sessionrace. [Bằngchứnghiện hành](<checkpoints/project-completion.md>).
+**Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.

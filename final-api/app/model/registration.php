@@ -1,6 +1,5 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../common/password.php';
 
 /* A failed COMMIT acknowledgement is not proof that the transaction rolled back. */
 class RegistrationCommitException extends ApiException
@@ -112,7 +111,12 @@ class RegistrationModel
             }
 
             $activationToken = ($tokenGenerator ?? static fn (): string => bin2hex(random_bytes(32)))();
-            $passwordHash = user_hash_password($data['password']);
+            // No13 accepts up to32 Unicode characters, which may exceed bcrypt's72-byte limit.
+            // Existing bcrypt users remain readable with password_verify(); only new registrations change.
+            if (!defined('PASSWORD_ARGON2ID') || !in_array('argon2id', password_algos(), true)) {
+                throw new ApiException(500, 'Máy chủ chưa hỗ trợ thuật toán mật khẩu đăng ký.');
+            }
+            $passwordHash = password_hash($data['password'], PASSWORD_ARGON2ID);
 
             $insertStatement = $this->db->prepare(
                 'INSERT INTO users '

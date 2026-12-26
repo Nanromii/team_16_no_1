@@ -73,7 +73,7 @@ Các FK từ lịch sử tới user/phòng/thiết bị đều **RESTRICT** khi 
 1. `id int(10)` / mặc định 1 trong bảng mô tả được hiện thực thành `INT UNSIGNED AUTO_INCREMENT` bắt đầu từ 1; không đặt tất cả id mặc định là 1. Tất cả FK cùng kiểu.
 2. Giữ tên trường của đặc tả. `updated`/`created` có default timestamp; riêng API mẫu dùng `created_at`/`updated_at`. Không yêu cầu client tự gửi trường audit.
 3. `admins.password` giữ VARCHAR(64). Đặc tả chỉ nói “cơ chế cũ” nhưng không cung cấp thuật toán; **nhóm chọn bcrypt (`PASSWORD_BCRYPT`, 60 ký tự) + `password_verify()` cho admin demo**. Đây là quyết định mới được ghi rõ, không suy đoán SHA-256/MD5 là yêu cầu gốc. Không đổi sang `PASSWORD_DEFAULT` khi cột vẫn giới hạn 64. Đây là quyết định từ bộ nền; A02 hiện đã triển khai login/logout thật và T2 đã nghiệm thu.
-4. User seed bcrypt vẫn `password_verify()` được; user hash mới qua `user_hash_password()`/Argon2id cho32Unicode không vướng72bytebcrypt, cột VARCHAR255 đãđủ, khôngmigration. Không lưu mật khẩu gốc vào cột DB.
+4. User dùng bcrypt seed tương thích `password_verify()`; khi triển khai, A dùng `password_hash()` theo đề, cột user đã đủ VARCHAR(255). Không lưu mật khẩu gốc vào cột DB.
 5. Token kích hoạt dùng chuỗi 64 hex cho user chưa kích hoạt, rỗng sau kích hoạt theo đề; **không UNIQUE token** vì nhiều user đã kích hoạt cùng chuỗi rỗng. Có index `(activation_token, status)`.
 6. Unique email/tên loại theo `utf8mb4_unicode_ci` (không phân biệt hoa/thường, collation có thể coi một số dấu là tương đương). API chuẩn hóa email/trim và kiểm tra cùng quy tắc DB; không thêm các luật unique ngoài đề.
 7. Bảng phòng/thiết bị giữ VARCHAR(250) theo DB mẫu, nhưng **form/API giới hạn tên 100 ký tự**; TEXT không đồng nghĩa input không giới hạn. Mô tả/giới thiệu/ghi chú vẫn theo giới hạn 1000 ký tự của màn hình.
@@ -137,16 +137,15 @@ Không migration/seed/index/trigger nghiệp vụ mới. [LoanModel](<../final-a
 
 ## 10. ALL01 — kiểm chứng mới và ranh giới schema (26/12/2026)
 
-Main ban đầu1f70f5e đã có writers T4/History, #32–40 Closed/PR43/44/45/46/47/49/50/53/55 merged theo điều phối; #41 đãClosed sauPR56merge02ba1db; hồ sơBBmớiNo15/dashboardbranch#57 kiểmriêng.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Không migration/seed/trigger ứng dụng/dependency mới.
 
-**Lượt ALL01 trước merge26/12:** database/check142 PASS trên schema/seed fresh `final_course`, MariaDB10.4.32 instance43361; DB3306 không đụng. Guard từ chối tên DB B03 đúng thiết kế. B03 first2792 chỉ là intermediate, không final toàn patch; final2789 gồm CGI413 và endpoint races đã PASS. Auth46/login54/upload48, Loan outcome23 injection cũng PASS. Các số giữ đúng lượt, không cộng hoặc gọi là đang chạy. Postmerge exact-main02ba1db HTTP2641/browser49 và kiểm chứng No15/dashboard PR58 ghi tại [checkpoint toàn dự án](<../docs/checkpoints/project-completion.md>).
+**database/check.php142 PASS mới** trên schema/seed fresh `final_course` trong MariaDB10.4.32 isolated43361; DB3306 không đụng. Guard từ chối tên DB B03 đúng thiết kế, không sửa guard để chạy. Auth46/login54/upload48 mới PASS. B03 first2792 checks gồm CGI413+real borrow/DELETE hai thứ tự, nhưng copy lúc chạy chưa gồm toàn fixes A/Classroom song song, không final toàn patch. Loan outcome23 injected+owned files PASS, không real disconnect. Các kết quả final khác đã chốt theo [ma trận](<../PROGRESS.md>), không còn đang chạy.
 
 Row locks/FK/check/generated UNIQUE không chứng minh filesystem/SMTP atomicity. COMMIT acknowledgement mất/rollback throw/false/noactive phải bảo toàn file có thể còn tham chiếu,500/đọc lại/đối soát thay vì hứa rollback. Classroom DELETE lấy avatar/history current dưới room lock, không dùng pre-lock snapshot để unlink; Loan/Device giữ parent-device order đã chốt. Test fault triggers chỉ temporary DB thử và được cleanup, không đưa schema app. Oracle MySQL/chạy máy A-B mới/crash/real disconnect chưa chứng minh; ảnh inbox mail là lịch sử, không gửi `.invalid` hoặc công bố secret.
 
 
-**Hiện hành:** PR56 đã merged/#41 Closed, smoke main mới có bằng chứng, không còn gate ALL01 “đang chạy”. Số test ở checkpoint cũ giữ ngày/SHA; không lấy local PASS để giả review/approval. [PROGRESS](<../PROGRESS.md>) tách T4 đã main khỏi PR58 đang chờ merge.
+**Sổ kết quả hiện hành:** T4 đã main qua PR56/#41 Closed và có postmerge smoke riêng. Kết quả trước merge giữ đúng lượt tại PROGRESS; không còn ghi các suite final đã đạt là đang chạy. Không suy ra review mới hoặc T5 hoàn tất.
 
-**Frontend:** ALL01153/153/build79 là lượt trước merge; đợt toàn dự án159/159/build82 PASS. Accounts browser13 và Header39 có kiểm chứng thực; không có live Gmail mới. Schema/seed không đổi; User hash mới Argon2id vẫn nằm trong cột hiện có, Admin bcrypt giữ nguyên.
+**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; T5 placeholder giữ nguyên.
 
-
-[Kiểm chứng toàn dự án](<../docs/checkpoints/project-completion.md>) ghi postmerge02ba1db và No15/dashboardmới. Schema/seedkhông đổi; không gọi24/27mainthành27/27trướckhimerge#57.
+**Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.

@@ -1,6 +1,6 @@
 # Checkpoint T4-A01 — Email dùng chung (#32)
 
-> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
 
 - **Issue:** [T4-A01 — #32](https://github.com/Nanromii/team_16_no_1/issues/32)
 - **Pull Request:** [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)
@@ -33,7 +33,7 @@
 - Phát hiện và sửa lỗi thực: SMTP đã trả `250` nhận `DATA` nhưng `QUIT` lỗi khiến helper báo thất bại, có thể làm A02/A03 rollback dù thư đã được SMTP nhận. `QUIT` nay chỉ đóng phiên best-effort sau mốc `DATA 250`; không resend.
 - Bổ sung 4 regression qua tiến trình SMTP loopback thật: nhận `DATA` rồi đóng socket / trả lỗi `QUIT` / timeout `QUIT` đều thành công, và từ chối `DATA` vẫn thất bại.
 - Chạy PHP **8.6.0**: `tests/mail_check.php` **71/71 PASS** (67 cũ + 4 mới). Không gửi SMTP bên ngoài, không đọc/in cấu hình mail cá nhân; bằng chứng Gmail cũ bên dưới vẫn là bằng chứng lịch sử, không phải thư mới ngày 26/12.
-- Tệp helper và test mới lint đạt. Các thay đổi trong đợt này chưa được coi là đã merge/CI/GitHub nghiệm thu chỉ từ kết quả local.
+- Tệp helper và test mới lint đạt. Lượt local bên dưới là lịch sử; hiện PR45/mail và PR56/fixes đã main, #32/#41 Closed, CI/test có nguồn ở đầu tài liệu. Không gọi local test là review hoặc inbox mới.
 
 ## 2. Lệnh kiểm chứng cục bộ
 

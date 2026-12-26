@@ -4,7 +4,7 @@
 
 - [mail.php](<../final-api/app/common/mail.php>): helper gửi email SMTP thuần PHP (không thêm Composer hay thư viện ngoài), hỗ trợ `STARTTLS` (`587`), `SSL` (`465`) và relay nội bộ (`none`), kèm bộ dựng nội dung tiếng Việt UTF-8 (`multipart/alternative` gồm `text/plain` + `text/html`) cho email cấp lại mật khẩu (No12) và email kích hoạt tài khoản (No13/No14).
 - [.env.mail.example](<../.env.mail.example>): tệp mẫu biến cấu hình SMTP và URL frontend không chứa thông tin nhạy cảm.
-- [mail_check.php](<../tests/mail_check.php>): bộ kiểm thử CLI gồm test double và SMTP TCP loopback thật (không gửi ra Internet).
+- [mail_check.php](<../tests/mail_check.php>): bộ kiểm thử tự động qua CLI dùng test double (không gửi mạng thật).
 - [mail_live_smoke.php](<../tests/mail_live_smoke.php>): tập lệnh CLI gửi email thử có kiểm soát tới hộp thư được phép và che địa chỉ người nhận khi in kết quả.
 
 > Phạm vi T4-A01 **không** tạo endpoint HTTP gửi email công khai, **không** ghi DB bên trong `mail.php` và **không** chỉnh sửa starter/DB/CI.
@@ -72,31 +72,19 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 
 ## 4. Mẫu tích hợp cho T4-A02 và T4-A03
 
-> **Ranh giới trách nhiệm & kiểm thử:** `final-api/app/common/mail.php` không mở transaction DB và không xóa tệp. Việc kiểm chứng **rollback DB thực tế** khi gửi email reset thất bại và **xóa bản ghi user + ảnh đại diện tạm thực tế** khi gửi email kích hoạt thất bại đã được triển khai/test trong **PR T4-A02 (#33)** và **PR T4-A03 (#34)**.
+> **Ranh giới trách nhiệm & kiểm thử:** `final-api/app/common/mail.php` không mở transaction DB và không xóa tệp. Việc kiểm chứng **rollback DB thực tế** khi gửi email reset thất bại và **xóa bản ghi user + ảnh đại diện tạm thực tế** khi gửi email kích hoạt thất bại đã được triển khai/kiểm thử trong T4-A02 (#33, PR49) và T4-A03 (#34, PR53), cùng fixes ALL01 đã main qua PR56.
 
 ### 4.1. T4-A02 (#33 — No12: Admin xác nhận cấp lại mật khẩu)
 
-Không sao chép một transaction rút gọn vào controller khác. [UserModel](<../final-api/app/model/user.php>) là transaction owner: khóa User row, kiểm cờ reset hiện tại, sinh mật khẩu, băm bằng `user_hash_password()` (Argon2id), cập nhật rồi gọi mail trước commit.
+Không copy transaction rút gọn sang controller khác. [UserModel](<../final-api/app/model/user.php>) là transaction owner: khóa User row, kiểm cờ reset hiện tại, sinh mật khẩu, băm bằng `password_hash(..., PASSWORD_DEFAULT)`, cập nhật hash/cờ rồi gửi email trước commit.
 
-- Mail thất bại và rollback được xác nhận: trả502, mật khẩu/cờ cũ còn nguyên. Không tự gửi lại.
-- Mất COMMIT acknowledgement hoặc rollback không xác định: không hứa dữ liệu cũ được giữ; trả lỗi an toàn và yêu cầu đối soát. Thư có thể đã được SMTP nhận trước khi lỗi DB xảy ra.
-- Chỉ ghi thành công sau commit được xác nhận; không dùng `inTransaction() === false` làm bằng chứng rollback, không để một `rollBack()` ném lỗi che kết quả chưa xác định.
-
-[Hồi quy A02](<checkpoints/t4-a02-user-management-reset.md>) kiểm cả success/failure và injected commit outcome. Helper mail không tự quản lý DB/filesystem.
+- Mail lỗi và rollback được xác nhận: trả502, dữ liệu cũ được giữ.
+- COMMIT mất acknowledgement hoặc rollback chưa xác định: trả lỗi an toàn/đối soát, không hứa hash/cờ chắc chắn còn cũ, không tự reset/gửi lại. SMTP có thể đã nhận thư trước lỗi DB.
+- Không dùng `inTransaction() === false` làm bằng chứng rollback; không để rollback throw che kết quả chưa xác định. [Hồi quy A02](<checkpoints/t4-a02-user-management-reset.md>) kiểm success/failure/commit outcome.
 
 ### 4.2. T4-A03 (#34 — No13/No14: Đăng ký tài khoản và gửi email kích hoạt)
 
-Khi gửi email kích hoạt thất bại (`!$mailResult['ok']`), rollback bản ghi `users` vừa tạo và dọn tệp ảnh đại diện mới (nếu có) trước khi trả HTTP `502`. Khi `COMMIT` thất bại/mất acknowledgement sau gửi mail, **không** coi đó là bằng chứng rollback: nếu không rollback xác nhận được thì giữ avatar để tránh xóa tệp của tài khoản có thể đã commit, trả `500` hướng dẫn kiểm tra email/liên hệ quản trị viên. Đường cleanup/đối soát này không tự gửi lại mail hay triển khai outbox/schema mới. Ví dụ minh họa lỗi mail (không phải lỗi commit):
-
-```php
-$mailResult = mail_send_activation_email($email, $name, $activationToken);
-if (!$mailResult['ok']) {
-    // Controller/Model hiện có rollback transaction và cleanup ref-safe.
-    // Không gọi helper deletePendingUser/upload_delete_file: không có API đó.
-    // Unknown COMMIT giữ file và yêu cầu đối soát, không unlink mù.
-    throw new ApiException(502, $mailResult['message']);
-}
-```
+Khi gửi email kích hoạt thất bại (`!$mailResult['ok']`), rollback bản ghi `users` vừa tạo và dọn tệp ảnh đại diện mới (nếu có) trước khi trả HTTP `502`. Khi `COMMIT` thất bại/mất acknowledgement sau gửi mail, **không** coi đó là bằng chứng rollback: nếu không rollback xác nhận được thì giữ avatar để tránh xóa tệp của tài khoản có thể đã commit, trả `500` hướng dẫn kiểm tra email/liên hệ quản trị viên. Đường cleanup/đối soát này không tự gửi lại mail hay triển khai outbox/schema mới. Dùng [RegistrationModel](<../final-api/app/model/registration.php>) và [controller register](<../final-api/app/controller/register.php>) hiện có: rollback được xác nhận mới cho phép dọn avatar mới; refcheck trước unlink; ảnh cũ dọn sau successful commit. Không gọi helper `deletePendingUser`/`upload_delete_file` vì không có trong ứng dụng.
 
 ## 5. Cách kiểm thử cục bộ
 
@@ -104,7 +92,7 @@ if (!$mailResult['ok']) {
 $php = 'D:\duong-dan\php-8.6.0\php.exe'
 $phpIni = 'D:\duong-dan\php-local.ini'
 
-# 1. Test double + SMTP loopback TCP cục bộ, không Internet
+# 1. Test double + SMTP TCP loopback local; không Internet/inbox live
 & $php -c $phpIni tests/mail_check.php
 
 # 2. Gửi thử có kiểm soát qua SMTP thật tới hộp thư được phép (dùng .env.mail cục bộ)
