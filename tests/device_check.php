@@ -303,7 +303,8 @@ expect_json(curl_request($admin, ['extra' => '1'], []), 422);
 // ---- 10. HTTP method checks ----
 expect_json(raw_request($admin, [], '{}', 'application/json', 'PUT'), 405);
 expect_json(raw_request($admin, [], '{}', 'application/json', 'PATCH'), 405);
-expect_json(raw_request($admin, [], '{}', 'application/json', 'POST'), 405);
+// B03 adds POST, but it must still reject non-multipart writes.
+expect_json(raw_request($admin, [], '{}', 'application/json', 'POST'), 415);
 
 // ---- 11. DELETE disposable fixtures only; seed rows/files remain untouched. ----
 $fixtureIds = [];

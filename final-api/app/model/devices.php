@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Admin projection of devices: list/detail/delete.
+ * Admin devices: list/detail/delete and transactional create/edit with one primary image.
  * loan_status is derived from the open (unreturned) transaction, never a stored column.
  * Image is fetched via LIMIT-1 subqueries so a device row is never multiplied.
  */
@@ -12,88 +12,213 @@ class DeviceModel
     {
     }
 
-    public function duplicateCode(string $code, ?int $excludeId = null): array
+    public function duplicateCode(string $code, ?int $excludeId = null, bool $lock = false): array
     {
-        $stmt = $this->db->prepare('SELECT 1 FROM devices WHERE code = :code' . ($excludeId ? ' AND id <> :id' : '') . ' LIMIT 1');
-        $params = ['code'=>$code];
-        if ($excludeId) $params['id'] = $excludeId;
+        $stmt = $this->db->prepare('SELECT id FROM devices WHERE code = :code'
+            . ($excludeId !== null ? ' AND id <> :id' : '') . ' LIMIT 1' . ($lock ? ' FOR UPDATE' : ''));
+        $params = ['code' => $code];
+        if ($excludeId !== null) $params['id'] = $excludeId;
         $stmt->execute($params);
         return $stmt->fetchColumn() !== false ? ['code'] : [];
     }
 
-    public function create(array $data, string $filename): array
+    /** Informational only: no transaction/lock, reservation, or writes. */
+    public function suggestCode(int $typeId): string
     {
+        // One statement keeps the prefix and suffix scan in the same read view.
+        $stmt = $this->db->prepare("SELECT dt.code,
+            (SELECT MAX(CAST(SUBSTRING(d.code, 3, 4) AS UNSIGNED)) FROM devices d
+             WHERE d.device_type_id = dt.id AND LEFT(d.code, 2) = dt.code
+             AND SUBSTRING(d.code, 3, 4) REGEXP '^[0-9]{4}$') AS max_suffix
+            FROM device_types dt WHERE dt.id = :id");
+        $stmt->execute(['id' => $typeId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) throw self::invalidType();
+        $next = (int) ($row['max_suffix'] ?? 0) + 1;
+        if ($next > 9999) {
+            throw new ApiException(409, 'Đã hết gợi ý mã số. Hãy nhập mã có hậu tố chữ/số khác.', [
+                'code' => 'Không còn mã gợi ý số; bạn vẫn có thể nhập hậu tố chữ/số.',
+            ]);
+        }
+        return $row['code'] . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    /** Preview only. A successful validate never grants permission to a later write. */
+    public function validateWrite(array $data, ?int $id = null): void
+    {
+        if ($id !== null) {
+            $item = $this->find($id);
+            if ($item === null) throw new ApiException(404, 'Không tìm thấy thiết bị.');
+            if ($item['loan_status'] !== 'free') throw self::writeConflict();
+        }
+        $typeId = $data['device_type_id'] ?? $item['device_type_id'];
+        $stmt = $this->db->prepare('SELECT code FROM device_types WHERE id = :id');
+        $stmt->execute(['id' => $typeId]);
+        $prefix = $stmt->fetchColumn();
+        if ($prefix === false) throw self::invalidType();
+        self::requirePrefix($data['code'], (string) $prefix);
+        if ($this->duplicateCode($data['code'], $id) !== []) throw self::duplicateError();
+    }
+
+    /** Model owns upload lifetime so controllers must never unlink after this call. */
+    public function create(array $data, array $file): array
+    {
+        return $this->write($data, null, $file);
+    }
+
+    public function update(int $id, array $data, ?array $file): array
+    {
+        return $this->write($data, $id, $file);
+    }
+
+    private function write(array $data, ?int $id, ?array $file): array
+    {
+        $sourceId = null;
+        if ($id !== null) {
+            // Hint outside the transaction; do not take a device lock before parents.
+            $hint = $this->db->prepare('SELECT device_type_id FROM devices WHERE id = :id');
+            $hint->execute(['id' => $id]);
+            $source = $hint->fetchColumn();
+            if ($source === false) throw new ApiException(404, 'Không tìm thấy thiết bị.');
+            $sourceId = (int) $source;
+        }
+        $targetId = $data['device_type_id'] ?? $sourceId;
+        $parentIds = array_values(array_unique(array_filter([$sourceId, $targetId], fn ($v) => $v !== null)));
+        sort($parentIds, SORT_NUMERIC);
+        $filename = null;
+        $oldImages = [];
+        $committing = false;
         $this->db->beginTransaction();
         try {
-            $typeId = (int)$data['device_type_id'];
-            $type = $this->db->prepare('SELECT code FROM device_types WHERE id = :id FOR UPDATE');
-            $type->execute(['id'=>$typeId]);
-            if ($type->fetchColumn() === false) {
-                $this->db->rollBack();
-                return ['duplicates'=>['device_type_id'], 'item'=>null];
+            $types = [];
+            foreach ($parentIds as $typeId) {
+                $type = $this->db->prepare('SELECT code FROM device_types WHERE id = :id FOR UPDATE');
+                $type->execute(['id' => $typeId]);
+                $types[$typeId] = $type->fetchColumn();
             }
-            $stmt = $this->db->prepare('INSERT INTO devices (code, device_type_id, name, description, available_flag) VALUES (:code,:device_type_id,:name,:description,:available_flag)');
-            $stmt->execute($data);
-            $id = (int)$this->db->lastInsertId();
-            $img = $this->db->prepare('INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:device_id,:file_name,1)');
-            $img->execute(['device_id'=>$id,'file_name'=>$filename]);
-            $this->db->commit();
-            return ['duplicates'=>[], 'item'=>$this->find($id)];
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
-            if ($e instanceof PDOException && ($e->errorInfo[1] ?? null) === 1062) {
-                return ['duplicates'=>['code'], 'item'=>null];
+            if ($id !== null) {
+                $device = $this->db->prepare('SELECT id, device_type_id FROM devices WHERE id = :id FOR UPDATE');
+                $device->execute(['id' => $id]);
+                $row = $device->fetch(PDO::FETCH_ASSOC);
+                if ($row === false) throw new ApiException(404, 'Không tìm thấy thiết bị.');
+                if ((int) $row['device_type_id'] !== $sourceId || $types[$sourceId] === false) {
+                    // Never chase a changed source by acquiring another parent after device.
+                    throw self::writeConflict();
+                }
+                $loan = $this->db->prepare('SELECT id FROM transactions WHERE device_id = :id AND returned_date IS NULL FOR UPDATE');
+                $loan->execute(['id' => $id]);
+                if ($loan->fetchColumn() !== false) throw self::writeConflict();
             }
-            throw $e;
+            if (($types[$targetId] ?? false) === false) throw self::invalidType();
+            // Must use the CURRENT prefix read after waiting for the parent lock,
+            // including edits which omitted device_type_id.
+            self::requirePrefix($data['code'], (string) $types[$targetId]);
+            if ($this->duplicateCode($data['code'], $id, true) !== []) throw self::duplicateError();
+            if ($id === null) {
+                $stmt = $this->db->prepare('INSERT INTO devices (code, device_type_id, name, description, available_flag)
+                    VALUES (:code, :device_type_id, :name, :description, :available_flag)');
+                $stmt->execute($data);
+                $id = (int) $this->db->lastInsertId();
+            } else {
+                $fields = [];
+                $params = ['id' => $id];
+                foreach (['code', 'device_type_id', 'name', 'description', 'available_flag'] as $field) {
+                    if (array_key_exists($field, $data)) {
+                        $fields[] = "$field = :$field";
+                        $params[$field] = $data[$field];
+                    }
+                }
+                $this->db->prepare('UPDATE devices SET ' . implode(', ', $fields) . ' WHERE id = :id')->execute($params);
+            }
+            if ($file !== null) {
+                $images = $this->db->prepare('SELECT id, file_name FROM device_images WHERE device_id = :id
+                    ORDER BY sort_order, id LIMIT 1 FOR UPDATE');
+                $images->execute(['id' => $id]);
+                $primaryImage = $images->fetch(PDO::FETCH_ASSOC);
+                $filename = upload_save_image($file, 'image', 'device');
+                if ($primaryImage === false) {
+                    $this->db->prepare('INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:id, :filename, 1)')
+                        ->execute(['id' => $id, 'filename' => $filename]);
+                } else {
+                    // BB replaces only the displayed primary image. Preserve extra
+                    // existing/NC image rows, their order, and any shared files.
+                    $oldImages[] = $primaryImage['file_name'];
+                    $this->db->prepare('UPDATE device_images SET file_name = :filename WHERE id = :image_id')
+                        ->execute(['image_id' => $primaryImage['id'], 'filename' => $filename]);
+                }
+            }
+            // Read the public result BEFORE COMMIT: read failure rolls everything back.
+            // Nothing fallible after commit may enter rollback/new-file cleanup.
+            $item = $this->find($id);
+            if ($item === null) throw new RuntimeException('Device disappeared inside transaction.');
+            $committing = true;
+            if (!$this->db->commit()) throw new RuntimeException('Device commit was not acknowledged.');
+        } catch (Throwable $error) {
+            $rollbackKnown = !$committing;
+            try {
+                if ($this->db->inTransaction()) {
+                    if (!$this->db->rollBack()) throw new RuntimeException('Device rollback was not acknowledged.');
+                    $rollbackKnown = true;
+                }
+            } catch (Throwable $rollbackError) {
+                $rollbackKnown = false;
+                error_log('Device transaction rollback failed; reconcile images: ' . $rollbackError->getMessage());
+            }
+            if ($filename !== null) {
+                if ($rollbackKnown) {
+                    try {
+                        $this->removeUnreferencedImage($filename);
+                    } catch (Throwable $cleanupError) {
+                        error_log('Device new image cleanup pending: ' . $filename . ': ' . $cleanupError->getMessage());
+                        throw new ApiException(500, 'Không thể dọn ảnh sau khi lưu thất bại. Hãy tải lại trạng thái.');
+                    }
+                } else {
+                    error_log('Device commit/rollback outcome unknown; keep image for reconciliation: ' . $filename);
+                }
+            }
+            if (!$rollbackKnown) {
+                throw new ApiException(500, 'Chưa xác định được kết quả lưu. Hãy tải lại trạng thái trước khi thao tác.');
+            }
+            if ($error instanceof PDOException) {
+                $number = (int) ($error->errorInfo[1] ?? 0);
+                if (in_array($number, [1205, 1213, 1452], true)) throw self::writeConflict();
+                if ($number === 1062 && preg_match("/'(?:devices\\.)?uq_devices_code'\\z/", $error->errorInfo[2] ?? '')) {
+                    throw self::duplicateError();
+                }
+            }
+            throw $error;
+        }
+        // Post-commit cleanup failure is operational debt, never a failed update.
+        foreach (array_unique($oldImages) as $oldImage) {
+            try {
+                $this->removeUnreferencedImage((string) $oldImage);
+            } catch (Throwable $cleanupError) {
+                error_log('Device old image cleanup pending: ' . $oldImage . ': ' . $cleanupError->getMessage());
+            }
+        }
+        return $item;
+    }
+
+    private static function invalidType(): ApiException
+    {
+        return new ApiException(422, 'Loại không tồn tại.', ['device_type_id' => 'Loại thiết bị không tồn tại.']);
+    }
+
+    private static function requirePrefix(string $code, string $prefix): void
+    {
+        if (substr($code, 0, 2) !== $prefix) {
+            throw new ApiException(422, 'Mã không hợp lệ.', ['code' => 'Hai ký tự đầu phải bằng mã loại hiện tại.']);
         }
     }
 
-    public function update(int $id, array $data, ?string $newImage): array
+    private static function duplicateError(): ApiException
     {
-        $this->db->beginTransaction();
-        try {
-            $device = $this->db->prepare('SELECT id, available_flag FROM devices WHERE id = :id FOR UPDATE');
-            $device->execute(['id'=>$id]);
-            $row = $device->fetch(PDO::FETCH_ASSOC);
-            if ($row === false) { $this->db->rollBack(); return ['status'=>404]; }
-            // loan check
-            $loan = $this->db->prepare('SELECT id FROM transactions WHERE device_id = :id AND returned_date IS NULL FOR UPDATE');
-            $loan->execute(['id'=>$id]);
-            if ($loan->fetchColumn() !== false) { $this->db->rollBack(); return ['status'=>409]; }
-            // type lock if changed
-            if (isset($data['device_type_id'])) {
-                $type = $this->db->prepare('SELECT code FROM device_types WHERE id = :id FOR UPDATE');
-                $type->execute(['id'=>$data['device_type_id']]);
-                if ($type->fetchColumn() === false) { $this->db->rollBack(); return ['status'=>422,'duplicates'=>['device_type_id']]; }
-            }
-            $dup = $this->duplicateCode($data['code'] ?? '', $id);
-            if ($dup) { $this->db->rollBack(); return ['status'=>422,'duplicates'=>$dup]; }
-            $fields = [];
-            $params = ['id'=>$id];
-            foreach (['code','device_type_id','name','description','available_flag'] as $f) {
-                if (array_key_exists($f,$data)) { $fields[] = "$f = :$f"; $params[$f]=$data[$f]; }
-            }
-            if ($fields) {
-                $this->db->prepare('UPDATE devices SET '.implode(',',$fields).' WHERE id = :id')->execute($params);
-            }
-            $oldImage = null;
-            if ($newImage !== null) {
-                $imgStmt = $this->db->prepare('SELECT file_name FROM device_images WHERE device_id = :id');
-                $imgStmt->execute(['id'=>$id]);
-                $oldImage = $imgStmt->fetchColumn() ?: null;
-                $this->db->prepare('DELETE FROM device_images WHERE device_id = :id')->execute(['id'=>$id]);
-                $this->db->prepare('INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:device_id,:file_name,1)')->execute(['device_id'=>$id,'file_name'=>$newImage]);
-            }
-            $this->db->commit();
-            if ($oldImage && $oldImage !== $newImage) {
-                try { $this->removeUnreferencedImage($oldImage); } catch (Throwable $e) {}
-            }
-            return ['status'=>200, 'duplicates'=>[], 'item'=>$this->find($id)];
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
-            if ($newImage) @unlink(upload_destination_path('device') . DIRECTORY_SEPARATOR . $newImage);
-            throw $e;
-        }
+        return new ApiException(422, 'Thông tin đã tồn tại.', ['code' => 'Mã thiết bị đã tồn tại.']);
+    }
+
+    private static function writeConflict(): ApiException
+    {
+        return new ApiException(409, 'Thiết bị đang được mượn hoặc dữ liệu vừa thay đổi. Hãy tải lại trước khi thao tác.');
     }
 
     private const BASE = 'FROM devices d
