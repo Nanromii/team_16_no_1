@@ -1,10 +1,12 @@
 # Checkpoint T4-A03 — Đăng ký và kích hoạt tài khoản (#34)
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 - **Issue:** [T4-A03 — #34](https://github.com/Nanromii/team_16_no_1/issues/34)
 - **Branch:** `feat/t4-a03-register-activate` *(đã đồng bộ mới nhất với `main` `fdcdb67` sau khi T4-A02 `#49` và T4-B02 `#50` merge)*
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện hành 26/12:** PR [#53](https://github.com/Nanromii/team_16_no_1/pull/53) đã merged tại `2787c40`, #34 Closed; câu In Progress/chờ push/review/merge của ngày23/12 là lịch sử. Các sửa lỗi bổ sung ALL01 đang ở `test/t4-integration`, chưa được coi đã có trên main hoặc nghiệm thu toàn T4.
+- **Trạng thái hiện hành 26/12:** PR [#53](https://github.com/Nanromii/team_16_no_1/pull/53) đã merged tại `2787c40`, #34 Closed; câu In Progress/chờ push/review/merge của ngày23/12 là lịch sử. Các sửa lỗi ALL01 đã main qua PR56/02ba1db, #41 Closed; không nhận T5 đã làm.
 
 ## 1. Phạm vi triển khai
 
@@ -30,7 +32,7 @@
 - Sửa validation email frontend: kiểm local-part ASCII dot-atom/quoted, không cho `a(b)@example.com` hoặc local Unicode lọt frontend rồi backend từ chối; không chặn sai TLD 1 ký tự hay address literal hợp lệ theo `FILTER_VALIDATE_EMAIL`.
 - Suite bắt buộc DSN/tên DB kỳ vọng/API copy ngoài source; không mặc định DB3306 hoặc silently skip HTTP. PHP **8.6.0**, MariaDB **10.4.32** DB/API disposable: **90/90 PASS** (HTTP + CGI JSON413 thực, concurrency 2 PDO connections, rollback và cleanup); Node **26.14.0** account/navigation suites: **30/30 PASS**. Không gửi email ngoài; Gmail và browser ngày 23/12 bên dưới giữ nguyên là lịch sử.
 - Follow-up ALL01: state đăng ký kiểm đúng `200/valid=true` ở validate và `201/email khớp/status=0` ở create. Lỗi mạng/response/5xx ở create khóa gửi lại và Sửa lại, xóa password/File/preview, yêu cầu kiểm email/đối soát thay vì báo thành công giả. Không có GET công khai dò email. Bỏ native maxlength đếm UTF-16 ở password/name/introduction; luật Unicode hiện hành vẫn được kiểm ở state/server. Toàn frontend sau follow-up **153/153 PASS**, build **79 modules PASS**.
-- Kết quả local mới không tự xác nhận đã push/CI/merge bản sửa ALL01. Các số kiểm thử ở phần ngày23/12 bên dưới là lịch sử, không phải chạy lại ngày26/12.
+- Kết quả test cũ không tự chứng minh CI/merge; hiện sửa ALL01 đã mainPR56/#41 Closed theo bằng chứng ở đầu tài liệu. Các số kiểm thử ở phần ngày23/12 bên dưới là lịch sử, không phải chạy lại ngày26/12.
 
 ## 2. Lệnh kiểm chứng cục bộ
 
@@ -103,10 +105,14 @@ npm run build
 - [x] No13 đăng ký (`register.php` + `#/register`): 3 bước Nhập → Xác nhận (che mật khẩu, `Sửa lại` giữ input/File) → Hoàn tất; validate không side effect; thay thế nguyên tử `status=0` quá 24h; gửi email kích hoạt thật, rollback/dọn tệp khi gửi lỗi hoặc lỗi commit.
 - [x] No14 kích hoạt (`activate.php` + `#/activate?token=...`): token 64 hex một lần, thành công đổi `status=1` xóa token/hạn và đăng nhập được; thiếu/sai/đã dùng trả `400`, hết hạn trả `410` kèm link đăng ký lại; chống race condition (`409`) và hủy phản hồi cũ trên frontend.
 - [x] Chạy lại đầy đủ PHP 8.6.0 lint (`37/37`), test tự động backend/concurrency/HTTP+CGI (`87/87`), hồi quy T2/T4-A01/T4-A02 (`266/266`), unit test frontend (`93/93`) và `vite build` (`75 modules`) sau bản sửa review PR `#53`.
-- [ ] PR `#53` liên kết `Closes #34` có CI xanh trên HEAD cuối, được B xác nhận lại sau sửa review, merge vào `main`, smoke `main` đạt và Issue `#34` chuyển `Closed`.
+- [x] PR `#53` liên kết `Closes #34` có CI xanh trên HEAD cuối, được B xác nhận lại sau sửa review, merge vào `main`, smoke `main` đạt và Issue `#34` chuyển `Closed`. **Chốt26/12:** PR đã merge, issue Closed, phản hồi B COMMENTED/comment đã xử lý; CI/test/smoke và sửa ALL01/main02ba1db có nguồn. Đây không phải approval mới.
 
 Bổ sung guard cleanup26/12: trước khi unlink avatar mới ở nhánh lỗi bất ngờ, đọc lại tham chiếu DB; còn reference hoặc không đọc được thì giữ ảnh/log để đối soát. Regression model lỗi bất ngờ với avatar đã được tài khoản khác tham chiếu PASS; tổng A03 backend90.
 
 ## Browser ALL01 mới — 26/12/2026
 
 [Suite account browser](<../../final-frontend/tests/t4-accounts.browser.mjs>) cùng [fixture CLI biệt lập](<../../tests/t4_accounts_browser_fixture.php>) **13 checks PASS**: quên mật khẩu ghi cờ → Admin tìm/khóa/Hủy/mở khóa/mobile; register validate thật với50 Unicode/Sửa lại/che password; fixture token activate → F5 replay bị từ chối → login thật. Fixture có chữ ký riêng, cleanup đúng2ID về DB ban đầu. Không gửi final register/reset email; không thay bằng chứng inbox Gmail lịch sử. Một lượt script đầu dùng sai nhãn nút dialog đã sửa selector theo UI và rerun PASS.
+
+### Sửa lỗi BB T4 No13 — mật khẩu Unicode
+
+Sau khi gỡ T5, đối chiếu lại No13 cho phép8–32 ký tự có chữ/số.32 ký tự Unicode có thể vượt72byte khiến bcryptPHP8.6 lỗi khi `create` dù validate đã nhận. Sửa **chỉ RegistrationModel T4** dùng `PASSWORD_ARGON2ID` cho tài khoản đăng ký mới, kiểm runtime hỗ trợ; `password_verify` vẫn đọc bcrypt cũ. Không thay Admin/reset/T5, không helper password mới, không schema. Bổ sung2 assertion trong suite A03: create thực32Unicode>72byte và verify nguyên mật khẩu; khác phần cuối sau72byte phải bị từ chối. Mail callback injection, không inbox live.

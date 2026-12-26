@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-**Snapshot implementation ALL01 — 26/12/2026:** nền T2 đã nghiệm thu; endpoint BB T4 A/B/C (mail/user/register/activate/classroom/device/type/User search/borrow/return/History) đã wired trên main ban đầu `1f70f5e`. #32–40 Closed, PR43/44/45/46/47/49/50/53/55 merged theo điều phối. **Không đồng nghĩa toàn T4 Completed**: #37 thiếu smoke exact-main/AC cuối trong body còn đối chiếu; #41 blocked chờ audit/fix/test, `test/t4-integration` chưa PR/review/merge/Closed. Profile/change password/dashboard T5 và NC vẫn là **hợp đồng dự kiến**, chưa done. Review nguồn COMMENTED hoặc issue comment, không giả approval. [Ma trận/kết quả ALL01](<../PROGRESS.md>) tách khỏi test lịch sử checkpoint. Không thêm framework/router/ORM/JWT/dependency.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Profile/change-password/dashboard trong contract chỉ là dự kiến T5, không endpoint đã có.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -149,15 +149,15 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 | `classrooms.php?id=…` POST multipart | Admin + CSRF | step=validate/update, name,building,description,avatar tùy chọn | 200 `{valid:true}` hoặc phòng sau update; **T4-No4 Completed**, [PR #46](https://github.com/Nanromii/team_16_no_1/pull/46) merged main `d5e0894`, #35 Closed. [Checkpoint No4](<checkpoints/t4-b01-classroom-edit.md>): CI HEAD/main xanh + smoke exact-main22/12 HTTP/DB **212**/Chrome **28** PASS; hồi quy No3 **414**/No2 **52** đạt. Create kèm query ID →422 `errors.id`; no-op update200; ảnh bỏ trống giữ cũ, dọn ảnh cũ sau commit có kiểm tham chiếu, cleanup lỗi log nhưng vẫn200 bản ghi đã lưu (không retry POST). |
 | `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
 | `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; No8 GET/DELETE Completed qua PR50/main7c0e67f, #36 Closed, CI/smoke main đạt; [checkpoint](<checkpoints/t4-b02-device-list.md>) |
-| `devices.php?suggest_code=1&device_type_id=…` GET | Admin | chỉ hai query trên; ID nguyên dương UINT | 200 `{code}`: prefix hiện tại + max suffix số + 1, không giữ chỗ; B03/PR55 merged, #37 Closed; gate cuối còn đối chiếu |
-| `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag tùy chọn,image bắt buộc cả hai step | 200 `{valid:true}` hoặc 201 + thiết bị; B03/PR55 merged, #37 Closed; gate cuối còn đối chiếu |
-| `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update,code,name,description; type/flag/image bỏ trống giữ DB | 200 `{valid:true}` hoặc thiết bị; chỉ đang rảnh, giữ ảnh cũ nếu không gửi File; B03/PR55 merged, #37 Closed; gate cuối còn đối chiếu |
+| `devices.php?suggest_code=1&device_type_id=…` GET | Admin | chỉ hai query trên; ID nguyên dương UINT | 200 `{code}`: prefix hiện tại + max suffix số + 1, không giữ chỗ; B03/PR55 merged, #37 Closed; đã có final ALL01 và smoke sau PR56 merge |
+| `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag tùy chọn,image bắt buộc cả hai step | 200 `{valid:true}` hoặc 201 + thiết bị; B03/PR55 merged, #37 Closed; đã có final ALL01 và smoke sau PR56 merge |
+| `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update,code,name,description; type/flag/image bỏ trống giữ DB | 200 `{valid:true}` hoặc thiết bị; chỉ đang rảnh, giữ ảnh cũ nếu không gửi File; B03/PR55 merged, #37 Closed; đã có final ALL01 và smoke sau PR56 merge |
 | `devices.php?id=…` DELETE | Admin + CSRF | Không | 200 null; chỉ đang rảnh và không có lịch sử; 202 `{cleanup:"pending"}` nếu DB đã xóa nhưng dọn ảnh lỗi; không retry DELETE. [No8](<checkpoints/t4-b02-device-list.md>) |
 | `history.php` GET | Admin | id hoặc device_q,borrower_q,overdue,page,per_page | lượt hoặc items/pagination; No11 read-only Completed qua PR50/main7c0e67f, #36 Closed, CI/smoke main đạt; [checkpoint](<checkpoints/t4-b02-history.md>) |
 
 Phòng public: `{id,name,building,description,avatar}`. Thiết bị admin: `{id,code,device_type_id,device_type:{id,code,name,max_hours},name,description,available_flag,loan_status,image}`; image object `{id,file_name,sort_order}` hoặc null, không có path máy. `loan_status` là `free`/`borrowed` suy từ lượt chưa trả, không phải cột trạng thái lưu thêm.
 
-History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`. Ảnh lúc trả null nếu chưa trả. Overdue thiếu/rỗng/0 = không lọc; 1 = chưa trả và end<NOW(); bộ lọc này phục vụ link từ tổng quan, không mở thêm chức năng báo cáo.
+History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`. Ảnh lúc trả null nếu chưa trả. Overdue thiếu/rỗng/0 = không lọc; 1 = chưa trả và end<NOW(); bộ lọc T4 này đã có; link từ tổng quan là kế hoạch T5 chưa triển khai, không mở thêm báo cáo.
 
 ### C — Loại thiết bị, danh mục cho user, mượn–trả và tổng quan
 
@@ -181,7 +181,7 @@ History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name
 
 Thiết bị user không trả thông tin người khác đang mượn: `{id,code,name,description,device_type:{id,code,name,max_hours},image,loan_status,is_mine,current_transaction_id}`. `current_transaction_id` chỉ có giá trị với lượt của chính user, ngược lại null. `available_flag=1` luôn được áp dụng phía server; không cho user chọn flag để xem đồ hỏng.
 
-Dashboard: `{summary:{devices_total,devices_available,devices_broken,open_loans,overdue_loans,loans_today},overdue_items:[…]}`; item quá hạn dùng thông tin history cần thiết + `overdue_seconds`. “Hôm nay” = `transactions.created` trong khoảng [00:00 hôm nay,00:00 ngày mai) UTC+7; quá hạn lâu nhất trước (end ASC,id ASC). Không biểu đồ/Chart.js, không cron.
+Dashboard **dự kiến T5, chưa triển khai**: `{summary:{devices_total,devices_available,devices_broken,open_loans,overdue_loans,loans_today},overdue_items:[…]}`; item quá hạn dùng thông tin history cần thiết + `overdue_seconds`. “Hôm nay” = `transactions.created` trong khoảng [00:00 hôm nay,00:00 ngày mai) UTC+7; quá hạn lâu nhất trước (end ASC,id ASC). Không biểu đồ/Chart.js, không cron.
 
 ## 7. Validate và luồng xác nhận
 
@@ -221,7 +221,7 @@ POST `device_types.php` không nhận query: có `id` trả 400, khóa dư khác
 
 Text tùy chọn khi không có thì chuẩn hóa: description loại/introduction/borrow_note/return_note thành chuỗi rỗng khi ghi tương ứng (return_note vẫn SQL NULL khi chưa trả); không bỏ cột TEXT NOT NULL khỏi INSERT. `mine`, `reset_requested`, `overdue` là flag 0/1, bỏ trống/0 không lọc, 1 áp dụng bộ lọc. `status` quản lý user chỉ nhận 0/1/2. Login: `login` tối thiểu4, password tối thiểu6 theo màn hình; không áp rule đăng ký8–32 lên login tài khoản cũ.
 
-### No9/No10 — POST thiết bị (T4-B03 #37 / PR #55 đã merged, gate cuối còn đối chiếu)
+### No9/No10 — POST thiết bị (T4-B03 #37 / PR #55 đã merged, đã có final ALL01 và smoke sau PR56 merge)
 
 - Tạo chỉ nhận query rỗng; sửa chỉ nhận `id` decimal dương không leading zero, trong UINT32. ID hợp lệ nhưng mất trả404; query dư/ID malformed422. Body chỉ nhận `step,code,device_type_id,name,description,available_flag`, file chỉ `image`; không nhận ID/audit/trạng thái mượn từ client.
 - `code` đúng6 A–Z/0–9, không trim/uppercase; unique trừ chính ID. `device_type_id` phải tồn tại; prefix bằng mã loại **hiện tại**. Name1–100, description1–1000 sau NFC/trim Unicode; flag chỉ chuỗi multipart `0|1`, tạo bỏ qua mặc định1, sửa không gửi giữ giá trị DB. Sửa không gửi type giữ loại hiện tại nhưng vẫn kiểm prefix.
@@ -308,7 +308,7 @@ ID/count/max_hours/sort_order là number, is_mine boolean; image null nếu khô
 
 ## 11. T4-C03 #40 — Mượn và trả
 
-**PR47 đã merged / #40 Closed**, C — Nanromii, reviewer A — tuan-hoang-le (nguồn COMMENTED, không APPROVED). Audit/rerun ALL01 chưa nghiệm thu; Giữ chính xác endpoint/input/public shape tại mục6C; không đổi schema/seed/contract response. Controller [borrow_options](<../final-api/app/controller/borrow_options.php>), [borrow](<../final-api/app/controller/borrow.php>), [return](<../final-api/app/controller/return.php>), [validation](<../final-api/app/controller/loan_common.php>), [LoanModel](<../final-api/app/model/loan.php>).
+**PR47 đã merged / #40 Closed**, C — Nanromii, reviewer A — tuan-hoang-le (nguồn COMMENTED, không APPROVED). ALL01 đã kiểm thử và merge PR56/#41 Closed; Giữ chính xác endpoint/input/public shape tại mục6C; không đổi schema/seed/contract response. Controller [borrow_options](<../final-api/app/controller/borrow_options.php>), [borrow](<../final-api/app/controller/borrow.php>), [return](<../final-api/app/controller/return.php>), [validation](<../final-api/app/controller/loan_common.php>), [LoanModel](<../final-api/app/model/loan.php>).
 
 - Quyền User status1 trước validate/query, POST có CSRF phía server. Query options chỉ device_id; return GET chỉ transaction_id; POST không query. Multipart fields allowlist: borrow device_id/classroom_id/start_transaction_plan/end_transaction_plan/borrow_note, return transaction_id/return_note; một file image. Dư user_id/returned_date/audit/field khác →422, không tin client.
 - ID decimal dương không leading zero, tối đa INT UNSIGNED. Ngày đúng `YYYY-MM-DD HH:mm:ss`, UTC+7, năm1000–9999, parse/roundtrip nghiêm (không rollover); end>start, duration giây≤max_hours×3600 dưới khóa. Không có luật start≥now. Note UTF8 trim hai phía ≤1000 code points; optional thành chuỗi rỗng. Một ảnh borrow preset jpg/jpeg/png≤5MiB, MIME/cấu trúc thật; GIF/array/missing bị422.
@@ -327,7 +327,7 @@ ID/count/max_hours/sort_order là number, is_mine boolean; image null nếu khô
 
 ## 12. ALL01 — outcome, mail và lifecycle theo source hiện hành
 
-Các sửa integration đang local/test, không nhận đã lên main hoặc gate ALL01 hoàn tất. Contract ở đây mô tả source đã đọc, không báo test PASS khi chưa có kết quả; [PROGRESS](<../PROGRESS.md>) là sổ lần chạy mới.
+Các sửa integration đã lên main qua PR56/02ba1db, #41 Closed; không còn local/chờ merge. Contract ở đây mô tả source đã đọc, không báo test PASS khi chưa có kết quả; [PROGRESS](<../PROGRESS.md>) là sổ lần chạy mới.
 
 - **Phòng create/update/delete:** [ClassroomModel](<../final-api/app/model/classroom.php>) theo dõi `writeOutcome` (`not_started/active/unknown/committed/rolled_back`). Projection đọc trước commit. Một khi COMMIT đã được thử mà không ack thì giữ `unknown` kể cả rollback callback trả thành công; rollback throw/false cũng không được coi rollback known. Controller giữ ảnh mới khi chưa xác định, chỉ dọn khi rollback known; không trả retry-able conflict thay unknown500. DELETE khóa row rồi lấy **avatar/history current** dưới khóa, tránh dọn avatar stale do update cạnh tranh; constraint/lock conflict known409. Cleanup ảnh cũ sau commit/refcheck là postcommit, không fake rollback.
 - **Loan/device writers:** không dọn file chỉ vì `inTransaction()` false; outcome chưa xác định trả500 an toàn và preserve ảnh để đối soát. Loan ALL01 tách abort handler, COMMIT boundary không đảo ngược; rollback throw/false/noactive giữ file, confirmed rollback hoặc deadlock1213 auto rollback xác định mới cleanup/conflict. Loan outcome23 là **PDO injected + owned files thật**, không real network disconnect/crash. Device outcome6 PDO fault(không DB) PASS mới; Device writer cũng coi COMMITattempt là boundary irreversible, đọc public projection trước commit và giữ file khi rollback chưa xác nhận; chỉ thay primary image, giữ secondary row/order. Không đồng nhất các model thành bảo đảm distributed transaction.

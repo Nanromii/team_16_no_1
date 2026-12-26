@@ -1,8 +1,10 @@
 # T4-B03 — Đăng ký và sửa thiết bị (No9/No10)
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
-#37 Closed / PR55 merged theo kiểm tra điều phối, main ban đầu ALL01 `1f70f5e`. **Merged/Closed chưa chứng nhận Completed**: smoke exact-main1f70f5e HTTP2483/browser44 PASS mới, CI main51929309913 xanh; không giữ trạng thái PR Open/In Progress như hiện tại. **#41 In Progress, đã gỡ blocked theo bằng chứng dependency26/12**, branch `test/t4-integration` chưa PR. Không tick acceptance review/merge/Closed/nghiệm thu ALL01; T5/profile/dashboard và NC chưa done. Review đúng nguồn **COMMENTED hoặc issue comment**, không giả APPROVED. [Ma trận AC đầy đủ và kết quả mới ALL01](<../../PROGRESS.md>) là nguồn trạng thái tổng.
+**Chốt hiện hành:** T4 đã main qua PR56/02ba1db, #41 Closed; CI HEAD/main và smoke sau merge2641HTTP/49browser PASS. Chức năng cá nhân đã có đủ bằng chứng theo nguồn cuối tài liệu. PR56 không có review mới; T5/No15/dashboard/NC chưa làm. [Ma trận T4](<../../PROGRESS.md>).
 
 > **Lưu trữ lịch sử B03/No9–10:** toàn bộ các mục đánh số bên dưới là snapshot triển khai/test/gate tại ngày và SHA được ghi (20–26/12 trước ALL01). Các câu chưa merge/Open/In Progress/Ready/disabled/B endpoint chưa có chỉ đúng khi ghi, không hiện hành; giữ nguyên số test và loại fixture/mock/real, không biến thành rerun mới. Phần “ALL01 bổ sung” cuối tài liệu tách riêng kết quả mới.
 
@@ -100,7 +102,7 @@ Số assertion không phải số checkbox hay tỷ lệ nghiệm thu. Test nhá
 - Mục11 triển khai9/9 và mục12 kiểm thử7/7 được đối chiếu source + kết quả trên; không dùng checkbox cũ chưa kiểm làm bằng chứng.
 - AC No9/No10 và khóa/rollback/hồi quy: có bằng chứng chức năng. Review7nhóm đã sửa, có review lại nội bộ phát hiện2P2 frontend (NFC boundary, pending suggestion khi bỏ chọn) và regression mới đã xử lý; không giả formal approval.
 - PR phải có `Closes #37`, CI **HEAD cuối** PHP lint/Frontend build xanh và trao đổi cần xử lý đã phản hồi. CI cũ không đủ; ghi nguồn chính xác trong PR sau push.
-- **Giữ AC merge main/smoke exact-main/Closed/Completed chưa chọn.** Yêu cầu phiên này là kiểm tra + hoàn thiện + commit/push, không merge/close hay nghiệm thu ALL01/T4/T5.
+- **Chốt gate cá nhân:** PR55 đã merged/#37 Closed, smoke exact-main1f70f5e2483HTTP/44browser và final ALL01/main02ba1db có nguồn; không giữ AC đã xảy ra là chưa chọn. Không nhận T5/nghiệm thu nhóm mới.
 - Không đụng schema/seed/starter/lockfile/runtime toàn máy/workflow/protection; không nhiều ảnh UI/CSV/popup/profile/dashboard/cron NC.
 
 ## 7. Bàn giao và giới hạn
@@ -118,14 +120,14 @@ Số assertion không phải số checkbox hay tỷ lệ nghiệm thu. Test nhá
 - **Classroom update230/fault42/browser36 PASS mới**, actual PHP/DB/CGI413/COMMIT rồi throw; **No2 52/No3 414/B02edge378(gồm device218)/History135 PASS mới**. Không cộng count con hoặc số cũ.
 - **Loan outcome23 PASS mới**: PDO injected + file owned thật, thay số9 baseline chứ không cộng. **Device outcome6 PASS mới**: PDO fault, không DB. COMMITattempt là boundary irreversible; rollback throw/false/noactive giữ ảnh và500, confirmed rollback hoặc deadlock1213 auto rollback xác định mới cleanup/conflict. Không real network disconnect/crash.
 - **B03first2792 PASS** HTTP/PDO/CGI413 + real borrow/DELETE hai thứ tự; API copy lúc đó chưa gồm toàn fixes A/Classroom đang song song nên **chưa final toàn patch**. **B03 browser49 PASS mới**, gồm Unicode100emoji/101reject/NFC; fault/delay injection không là outage DB thật.
-- Suite No16/B03 final cùng browser/regression khác **đang chạy/chưa xác nhận tại ALL01** tới khi điều phối gửi final; không kế thừa644/1248/427/2591/113 hoặc browser cũ thành lần mới. [Ma trận PROGRESS](<../../PROGRESS.md>) là nguồn cập nhật tổng.
+- Chốt ALL01: No16HTTP1248/browser39, B03final2789CGI413/browser49, Historybrowser28 PASS; PR56 đã main02ba1db/#41 Closed. Không cộng số intermediate.
 - Receipt Gmail21–23/12 chỉ là artifact lịch sử. Chưa có credentials/recipient được ủy quyền cho live mới; không gọi loopback SMTP là inbox. Oracle MySQL/máy A-B mới/real disconnect chưa chứng minh.
-- #37 smoke exact-main/AC cuối cần đối chiếu; #41 vẫn blocked, chưa PR/review/merge/Closed/nghiệm thu ALL01. Không commit trong đợt docs này, không suy T5/NC done.
+- **Chốt sau ALL01:** #37 có smoke exact-main và final2789/browser49; PR56 đã merged main02ba1db, #41 Closed và postmerge2641HTTP/49browser PASS. Không còn blocker/chờ PR cũ. T5/NC chưa triển khai.
 
-**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.
+**Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
 
 ## Chốt kiểm chứng ALL01 — 26/12/2026
 
 - Exact-main `1f70f5e` (archive độc lập, executable code/hash nguyên bản) có HTTP2483 + Chrome44 PASS mới; không bật optional413 trong lượt exact-main. CI main run51929309913 SUCCESS. PR55 merged/#37 Closed được đối chiếu GitHub.
 - Bản sửa ALL01: final2789 HTTP/PDO/CGI413 + browser49 PASS, thêm real DELETE/borrow hai thứ tự, native Unicode100/101 và outcome6 injected. Một lượt snapshot fail do browser fixture do điều phối tạo đồng thời đã dọn và chạy lại độc lập; không tính lượt fail là pass.
-- Fixes chưa có trên main trước PR tích hợp; không coi postmerge smoke cá nhân là nghiệm thu #41.
+- Fixes ALL01 đã lên main qua PR56/02ba1db, có postmerge smoke riêng; không lấy smoke cá nhân cũ thay lượt này.

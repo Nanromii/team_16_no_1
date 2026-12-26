@@ -86,9 +86,9 @@ Truy cập **http://127.0.0.1:5173/#/login** bằng tài khoản demo trong hư�
 
 Thiết lập runtime, build, cấu hình Windows/XAMPP và giới hạn upload: xem [hướng dẫn môi trường phát triển](<docs/development-setup.md>).
 
-Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile/dashboard T5 và NC chưa done**.
+Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile/dashboard T5 và NC chưa triển khai**.
 
-**Snapshot T4-ALL01 26/12/2026:** main ban đầu `1f70f5e`; #32–40 Closed, PR43/44/45/46/47/49/50/53/55 merged theo điều phối. **Tổng T4 vẫn In Progress, #41 blocked chờ audit/fix/test**, `test/t4-integration` chưa PR. #37 merged/Closed nhưng thiếu smoke exact-main/AC cuối trong body, chưa chứng nhận Completed. Local fixes/test không thay review/merge/Closed/nghiệm thu ALL01; review nguồn là COMMENTED/comment, không giả approval. [Tiến độ và ma trận AC](<PROGRESS.md>) tách kết quả mới khỏi số test lịch sử.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** [Tiến độ và ma trận T4](<PROGRESS.md>) · [Đối chiếu T4/docs](<docs/checkpoints/project-completion.md>).
 
 ## 6. Quy trình phát triển và CI
 
@@ -110,3 +110,5 @@ Quy tắc bàn giao và nghiệm thu: [bàn giao nhóm](<docs/team-handoff.md#5-
 | [Bảng phân công](<docs/requirements/assigne_list.md>) | Phạm vi bắt buộc/nâng cao và trách nhiệm thành viên |
 | [Giao diện tham khảo](<docs/requirements/No1_muon_tra_thiet_bi.html>) | Mẫu minh họa các màn hình |
 | [Tiến độ dự án](<PROGRESS.md>) | Trạng thái, checklist và bằng chứng kiểm thử |
+
+**Runtime No13 (T4):** PHP8.6 phải có `argon2id` trong `password_algos()`. Đăng ký mới dùng Argon2id để giữ đủ32 ký tự Unicode vượt72byte bcrypt; bcrypt tài khoản cũ vẫn verify bình thường, Admin/reset không đổi. Đây là fix đăng ký T4, không triển khai đổi mật khẩu/profile T5.

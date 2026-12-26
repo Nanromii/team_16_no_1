@@ -111,7 +111,12 @@ class RegistrationModel
             }
 
             $activationToken = ($tokenGenerator ?? static fn (): string => bin2hex(random_bytes(32)))();
-            $passwordHash = password_hash($data['password'], PASSWORD_DEFAULT);
+            // No13 accepts up to32 Unicode characters, which may exceed bcrypt's72-byte limit.
+            // Existing bcrypt users remain readable with password_verify(); only new registrations change.
+            if (!defined('PASSWORD_ARGON2ID') || !in_array('argon2id', password_algos(), true)) {
+                throw new ApiException(500, 'Máy chủ chưa hỗ trợ thuật toán mật khẩu đăng ký.');
+            }
+            $passwordHash = password_hash($data['password'], PASSWORD_ARGON2ID);
 
             $insertStatement = $this->db->prepare(
                 'INSERT INTO users '

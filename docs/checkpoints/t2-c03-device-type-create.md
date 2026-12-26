@@ -1,5 +1,7 @@
 # T2-C03 · No6 — Đăng ký loại thiết bị
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 [Issue #12](https://github.com/Nanromii/team_16_no_1/issues/12) · [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19) · C — Vũ Quang Nam · review: A — Hoàng Lê Tuấn · **Completed**: PR #19 merge vào `main` tại [`74ff41a`](https://github.com/Nanromii/team_16_no_1/commit/74ff41a733e51442b393a05308efe65d28bf91ac) ngày 19/12/2026 lúc 10:59 UTC+7; #12 Closed, checklist 28/28. Kiểm thử ban đầu 17/12/2026; xử lý review A ngày 18/12 và chạy lại bản kết hợp C02/C03 ngày **19/12/2026 (UTC+7)**. Nhánh tách từ `20d1d11` sau khi #4/#10 đủ gate, nay đã ghép `main` tại `5d0b355` (bao gồm PR #20). Chỉ ghi Completed sau khi đã xác nhận required CI, merge/Closed và đồng bộ checklist; nghiệm thu toàn T2 đã chốt tại [ALL01](<t2-integration.md>).

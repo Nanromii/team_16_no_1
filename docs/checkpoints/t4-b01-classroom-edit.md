@@ -1,5 +1,7 @@
 # T4-B01 — No4: Sửa phòng học
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 ## 1. Định danh, nguồn và trạng thái hiện hành
 
 - [Issue #35](https://github.com/Nanromii/team_16_no_1/issues/35), owner **B — Snowyn-856**, reviewer **C — Nanromii** (C → B). Giữ chủ sở hữu; lượt bổ sung theo yêu cầu chủ repo không phải đóng góp/approval giả của B.
@@ -115,7 +117,7 @@ npm --prefix final-frontend run build
 
 Probe unlink thất bại dùng OS Windows `FileShare.Read` (không Delete); PHP `fopen` hiện cho delete-sharing nên không dùng nó làm bằng chứng unlink thất bại. Ca này chỉ chạy Windows; nền Unix cần tái hiện bằng quyền thư mục trong DB/API test riêng. Không có test mode/bypass/route fixture trong production. Các lỗi File/DB/race có chủ đích không được coi là lỗi dịch vụ thật.
 
-Giữ `#41 blocked` vì B01 xong không có nghĩa tất cả A/B/C đã đủ gate; không tick toàn T4/T5 hoặc NC.
+**Lịch sử sau B01:** khi đó các dependency khác chưa đủ nên #41 blocked. Hiện toàn T4 đã main PR56/#41 Closed; T5/NC chưa làm.
 
 ## Bổ sung audit T4 — 26/12/2026 (chưa thay thế kết quả runtime lịch sử)
 
@@ -136,5 +138,5 @@ node final-frontend/tests/classroom-edit.browser.mjs # browser + API thật, env
 - [PR46](https://github.com/Nanromii/team_16_no_1/pull/46) HEAD `ebe7ac0`, [C review COMMENTED](https://github.com/Nanromii/team_16_no_1/pull/46#pullrequestreview-6459721286), [CI PR2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/51055956806); merge commit `d5e0894679a2989f39ee52afc78763ecb6455208`, #35 Closed. Branch protection enforce_admins=true/checks2/approval0 giữ nguyên; không `--admin`, không auto-merge/force-push.
 - Checkout exact-main `d5e0894` vào nhánh tài liệu, đối chiếu source app/tests trùng HEAD được test, chạy mới HTTP/DB **212**, browser **28**, unit **72** và build **51 modules** đều PASS; [CI main2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/51056128726). Không gọi test trước merge là smoke main.
 - Checklist Issue mục11 **8/8**, mục12 **6/6**, mục13 **5/5** (tổng19/19, cộng dependency20/20) đã đủ theo bằng chứng thật. Đây là số checkbox, không phải test count. PROGRESS/README/contract/handoff được đồng bộ Completed **sau** merge/smoke/Closed qua PR docs liên quan.
-- Kiểm dependency #41: #35 đã đủ4 điều kiện, cập nhật đúng dòng #35 và dẫn bằng chứng; còn #33/#34/#36/#37/#40 Open nên **giữ blocked**, không sửa checklist nghiệm thu ALL01 hay tự bắt đầu tích hợp T4.
+- Kiểm dependency #41: #35 đã đủ4 điều kiện, cập nhật đúng dòng #35 và dẫn bằng chứng; ở lượt lịch sử đó #33/#34/#36/#37/#40 còn Open. Hiện các issue đã Closed và T4 chốt qua PR56; không giữ blocker cũ làm hiện trạng.
 - Không còn blocker No4 từ review; cleanup cũ lỗi vẫn cần vận hành dọn file pending theo log an toàn, không tự retry POST đã commit. Không nhận phần T4 khác/NC đã hoàn tất. Test services/DB/sessions/upload scratch thuộc lượt này được dừng/dọn riêng, không đụng dịch vụ hoặc DB người khác.

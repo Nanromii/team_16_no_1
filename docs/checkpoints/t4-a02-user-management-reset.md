@@ -1,10 +1,12 @@
 # Checkpoint T4-A02 — Quên mật khẩu và quản lý user (#33)
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 - **Issue:** [T4-A02 — #33](https://github.com/Nanromii/team_16_no_1/issues/33)
 - **Branch:** `feat/t4-a02-user-management-reset`
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện hành 26/12:** PR [#49](https://github.com/Nanromii/team_16_no_1/pull/49) đã merged tại `ad3e305`, #33 Closed. Các kết quả30 lint/99 backend/167 hồi quy/72 unit/build61 và câu chờ push/review/merge bên dưới là lịch sử ngày23/12. Sửa lỗi ALL01 ở `test/t4-integration` chưa có trên main và không tự xác nhận nghiệm thu cuối.
+- **Trạng thái hiện hành 26/12:** PR [#49](https://github.com/Nanromii/team_16_no_1/pull/49) đã merged tại `ad3e305`, #33 Closed. Các kết quả30 lint/99 backend/167 hồi quy/72 unit/build61 và câu chờ push/review/merge bên dưới là lịch sử ngày23/12. Sửa lỗi ALL01 đã main qua PR56/02ba1db; bộ số ngày23/12 vẫn là lịch sử, không thay bằng kết quả26/12.
 
 ## 1. Phạm vi triển khai
 
@@ -30,7 +32,7 @@
 - Giao diện No12 có nút **Kiểm tra lại phiên** qua session singleton T2: sau `403` xóa dữ liệu bảo vệ, người dùng chủ động làm mới session/CSRF rồi chỉ tải GET; không tự phát lại lock/delete/reset. Nếu không còn Admin vẫn fail closed; response sau unmount bị bỏ.
 - Suite không còn mặc định DB3306 hoặc âm thầm bỏ HTTP vì tên DB khác `final_course`: bắt buộc `NO1_TEST_DSN`, `NO1_TEST_EXPECT_DATABASE`, `NO1_TEST_API_ROOT` (API copy riêng); kiểm đúng tên DB trước ghi.
 - Trên PHP **8.6.0**, MariaDB **10.4.32** disposable port riêng: `tests/user_management_reset_check.php` **101/101 PASS** (bao gồm 2 ca COMMIT-lost-ack mới; HTTP guest/User/Admin thực và cleanup số dòng đạt). Các suite state/navigation/register chạy Node **26.14.0**: **30/30 PASS**, gồm 2 ca recovery mới. Không gửi email ngoài; bằng chứng Gmail phía dưới là lịch sử.
-- Kết quả local mới không tự xác nhận đã push/CI/merge. Dòng trạng thái 23/12 ở đầu là snapshot trước merge PR #49; GitHub hiện báo PR merged và issue closed nhưng body/checklist issue cũ chưa đồng bộ.
+- Kết quả local mới không tự xác nhận đã push/CI/merge. Dòng trạng thái 23/12 ở đầu là snapshot trước merge PR #49; GitHub hiện báo PR merged và issue closed nhưng checklist issue đã được đối chiếu và đồng bộ sau merge.
 
 ## 2. Lệnh kiểm chứng cục bộ
 
@@ -107,7 +109,7 @@ npm run build
 - [x] No1 quên mật khẩu (`forgot_password.php` + `#/forgot-password`): validate, thông báo chung không lộ tồn tại/trạng thái, chỉ bật cờ user hoạt động, chặn lần thứ 6 trong 10 phút (`429`), không gửi mail ở bước yêu cầu.
 - [x] No12 quản lý user (`users.php`, `user_status.php`, `user_reset_password.php` + `#/users`): lọc kết hợp, phân trang 10/20, khóa/mở khóa `1 ↔ 2` kèm thu hồi phiên ngay, xóa nguyên tử chặn user đang mượn/có lịch sử (`FOR UPDATE` + `fk_transactions_user RESTRICT`), cleanup avatar phản ánh đúng trạng thái, cấp lại mật khẩu sinh 10 ký tự + gửi email thật + rollback khi lỗi + chống race condition 2 kết nối.
 - [x] Chạy lại đầy đủ PHP 8.6.0 lint (`30/30`), test tự động backend/concurrency/HTTP (`99/99`), hồi quy T2/T4-A01 (`167/167`), unit test frontend (`72/72`) và `vite build` (`61 modules`) sau bản sửa review PR `#49`.
-- [ ] PR `#49` liên kết `Closes #33` có CI xanh trên HEAD cuối, được B xác nhận lại sau sửa review, merge vào `main`, smoke `main` đạt và Issue `#33` chuyển `Closed`.
+- [x] PR `#49` liên kết `Closes #33` có CI xanh trên HEAD cuối, được B xác nhận lại sau sửa review, merge vào `main`, smoke `main` đạt và Issue `#33` chuyển `Closed`. **Chốt26/12:** PR đã merge, issue Closed, phản hồi B COMMENTED/comment đã xử lý; CI/test/smoke và sửa ALL01/main02ba1db có nguồn. Đây không phải approval mới.
 
 ## Browser ALL01 mới — 26/12/2026
 

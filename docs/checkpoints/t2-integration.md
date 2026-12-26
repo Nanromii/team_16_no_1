@@ -1,5 +1,7 @@
 # T2-ALL01 — Thực nghiệm demo và nghiệm thu T2
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 ## 1. Phạm vi và trạng thái
 
 - Nhánh: `test/t2-integration`, tạo từ `main b1349fa` sau PR #30. Theo dõi [Issue #13](https://github.com/Nanromii/team_16_no_1/issues/13).

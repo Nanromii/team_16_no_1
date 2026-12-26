@@ -72,47 +72,19 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 
 ## 4. Mẫu tích hợp cho T4-A02 và T4-A03
 
-> **Ranh giới trách nhiệm & kiểm thử:** `final-api/app/common/mail.php` không mở transaction DB và không xóa tệp. Việc kiểm chứng **rollback DB thực tế** khi gửi email reset thất bại và **xóa bản ghi user + ảnh đại diện tạm thực tế** khi gửi email kích hoạt thất bại sẽ được triển khai và kiểm thử trực tiếp trong **PR T4-A02 (#33)** và **PR T4-A03 (#34)**.
+> **Ranh giới trách nhiệm & kiểm thử:** `final-api/app/common/mail.php` không mở transaction DB và không xóa tệp. Việc kiểm chứng **rollback DB thực tế** khi gửi email reset thất bại và **xóa bản ghi user + ảnh đại diện tạm thực tế** khi gửi email kích hoạt thất bại đã được triển khai/kiểm thử trong T4-A02 (#33, PR49) và T4-A03 (#34, PR53), cùng fixes ALL01 đã main qua PR56.
 
 ### 4.1. T4-A02 (#33 — No12: Admin xác nhận cấp lại mật khẩu)
 
-Chỉ gọi gửi email **sau khi** cập nhật mật khẩu tạm trong transaction DB; nếu `$mailResult['ok'] !== true`, phải `rollBack()` ngay và trả HTTP `502`. Ví dụ rút gọn bên dưới không thay thế xử lý `COMMIT` thực tế: nếu `COMMIT` mất acknowledgement, chỉ khi rollback transaction còn mở **thành công** mới có thể khẳng định mật khẩu cũ/cờ được giữ. Nếu chưa xác định kết quả, trả lỗi an toàn để đọc lại/đối soát, không tự reset/gửi email lại:
+Không copy transaction rút gọn sang controller khác. [UserModel](<../final-api/app/model/user.php>) là transaction owner: khóa User row, kiểm cờ reset hiện tại, sinh mật khẩu, băm bằng `password_hash(..., PASSWORD_DEFAULT)`, cập nhật hash/cờ rồi gửi email trước commit.
 
-```php
-$pdo->beginTransaction();
-try {
-    // 1. Sinh mật khẩu mới, băm bằng password_hash() và cập nhật users + xóa reset_password_token
-    // 2. Gửi email trong transaction trước khi commit
-    $mailResult = mail_send_reset_password($user['email'], $user['name'], $newPassword);
-    if (!$mailResult['ok']) {
-        $pdo->rollBack();
-        throw new ApiException(502, $mailResult['message']);
-    }
-
-    $pdo->commit();
-} catch (Throwable $exception) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    throw $exception;
-}
-```
+- Mail lỗi và rollback được xác nhận: trả502, dữ liệu cũ được giữ.
+- COMMIT mất acknowledgement hoặc rollback chưa xác định: trả lỗi an toàn/đối soát, không hứa hash/cờ chắc chắn còn cũ, không tự reset/gửi lại. SMTP có thể đã nhận thư trước lỗi DB.
+- Không dùng `inTransaction() === false` làm bằng chứng rollback; không để rollback throw che kết quả chưa xác định. [Hồi quy A02](<checkpoints/t4-a02-user-management-reset.md>) kiểm success/failure/commit outcome.
 
 ### 4.2. T4-A03 (#34 — No13/No14: Đăng ký tài khoản và gửi email kích hoạt)
 
-Khi gửi email kích hoạt thất bại (`!$mailResult['ok']`), rollback bản ghi `users` vừa tạo và dọn tệp ảnh đại diện mới (nếu có) trước khi trả HTTP `502`. Khi `COMMIT` thất bại/mất acknowledgement sau gửi mail, **không** coi đó là bằng chứng rollback: nếu không rollback xác nhận được thì giữ avatar để tránh xóa tệp của tài khoản có thể đã commit, trả `500` hướng dẫn kiểm tra email/liên hệ quản trị viên. Đường cleanup/đối soát này không tự gửi lại mail hay triển khai outbox/schema mới. Ví dụ minh họa lỗi mail (không phải lỗi commit):
-
-```php
-$mailResult = mail_send_activation_email($email, $name, $activationToken);
-if (!$mailResult['ok']) {
-    // Xóa bản ghi user vừa chèn (status = 0) và xóa tệp ảnh đại diện tạm nếu đã lưu
-    $userModel->deletePendingUser($pdo, $newUserId);
-    if ($savedAvatarPath !== null) {
-        upload_delete_file($savedAvatarPath);
-    }
-    throw new ApiException(502, $mailResult['message']);
-}
-```
+Khi gửi email kích hoạt thất bại (`!$mailResult['ok']`), rollback bản ghi `users` vừa tạo và dọn tệp ảnh đại diện mới (nếu có) trước khi trả HTTP `502`. Khi `COMMIT` thất bại/mất acknowledgement sau gửi mail, **không** coi đó là bằng chứng rollback: nếu không rollback xác nhận được thì giữ avatar để tránh xóa tệp của tài khoản có thể đã commit, trả `500` hướng dẫn kiểm tra email/liên hệ quản trị viên. Đường cleanup/đối soát này không tự gửi lại mail hay triển khai outbox/schema mới. Dùng [RegistrationModel](<../final-api/app/model/registration.php>) và [controller register](<../final-api/app/controller/register.php>) hiện có: rollback được xác nhận mới cho phép dọn avatar mới; refcheck trước unlink; ảnh cũ dọn sau successful commit. Không gọi helper `deletePendingUser`/`upload_delete_file` vì không có trong ứng dụng.
 
 ## 5. Cách kiểm thử cục bộ
 
@@ -120,7 +92,7 @@ if (!$mailResult['ok']) {
 $php = 'D:\duong-dan\php-8.6.0\php.exe'
 $phpIni = 'D:\duong-dan\php-local.ini'
 
-# 1. Kiểm thử tự động bằng test double (không cần mạng)
+# 1. Test double + SMTP TCP loopback local; không Internet/inbox live
 & $php -c $phpIni tests/mail_check.php
 
 # 2. Gửi thử có kiểm soát qua SMTP thật tới hộp thư được phép (dùng .env.mail cục bộ)

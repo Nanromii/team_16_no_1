@@ -1,5 +1,7 @@
 # T2-B02 — No2: tìm kiếm và quản lý danh sách phòng học
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 B — Vũ Thu Hằng (`Snowyn-856`); C review — Vũ Quang Nam (`Nanromii`). [Issue #8](https://github.com/Nanromii/team_16_no_1/issues/8) · [PR #22](https://github.com/Nanromii/team_16_no_1/pull/22) · [đặc tả No2](<../requirements/No1_muon_tra_thiet_bi.md#L306-L375>).

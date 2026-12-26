@@ -108,20 +108,20 @@ node tests/announcement.smoke.js
 
 Không gọi session trong smoke, không import lại/ghi DB, không đổi sample/default5 hoặc bỏ quyền để thử. A đã review cách dùng, vòng đời token và fixtures trên PR #15. Theo xác nhận của chủ repo tại checklist #10, B đã nhận hướng dẫn JSON/FormData. Xem [kết quả trước và sau review](<checkpoints/t2-c01-api-client.md>).
 
-## 6. C03 — mượn/trả đã merge, ALL01 đang kiểm lại
+## 6. C03 — mượn/trả đã merge và hồi quy đạt
 
-[State C03](<../final-frontend/src/composables/loanState.js>) dùng singleton client + `syncSession` chung trước GET/POST; không wrapper/network dependency mới. `GET borrow_options.php?device_id=…`, `GET return.php?transaction_id=…`; POST FormData một `image`, field theo [contract](<api-contract.md#11-t4-c03-40--mượn-và-trả>). Không gửi user_id/returned_date, không retry POST. 422 giữ draft/File trong bộ nhớ;403 dọn protected data/draft và kiểm phiên;404/409 yêu cầu đọc lại. Mạng/500/envelope sau POST = **kết quả chưa xác định**, khóa writer và cho đọc lại/list, không tự phát lại. Unmount/logout/đổi identity vô hiệu response cũ và revoke preview URL.
+[State C03](<../final-frontend/src/composables/loanState.js>) dùng singleton client + `syncSession` chung trước GET/POST; không wrapper/network dependency mới. `GET borrow_options.php?device_id=…`, `GET return.php?transaction_id=…`; POST FormData một `image`, field theo [contract](<api-contract.md#11-t4-c03-40-—-mượn-và-trả>). Không gửi user_id/returned_date, không retry POST. 422 giữ draft/File trong bộ nhớ;403 dọn protected data/draft và kiểm phiên;404/409 yêu cầu đọc lại. Mạng/500/envelope sau POST = **kết quả chưa xác định**, khóa writer và cho đọc lại/list, không tự phát lại. Unmount/logout/đổi identity vô hiệu response cũ và revoke preview URL.
 
 
 ## 7. ALL01 — client không che kết quả ghi chưa xác định
 
-Snapshot26/12: C03/PR47, B03/PR55 và account T4 đã merged/#32–40 Closed; #41 blocked audit/fix/test, chưa PR/review/merge/Closed ALL01. [Ma trận](<../PROGRESS.md>) tách mới/lịch sử; review COMMENTED/comment không APPROVED. T5/NC vẫn chưa done.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.**
 
 Native fetch client không tự retry POST/PUT/DELETE. Sau unknown final write, UI phải vô hiệu writer/đọc lại trước xác nhận mới, không chỉ thay câu báo lỗi rồi cho cùng action bấm lại vô hạn. Rollback DB không thể suy từ mất response,500 hoặc `inTransaction()` false. Các form Classroom/Device/Loan/Register phải xử lý lifecycle riêng theo source thực tế, dùng chung authSession để reverify; không phát lại writer tự động sau CSRF refresh.
 
 Unit144 là baseline trước fixes; accounts+nav30/allfrontend152 là rerun snapshot ALL01 mới, không kế thừa số cũ; final frontend sau Register FE guards153/153 và build79modules đã PASS; backend/browser khác theo sổ PROGRESS. Browser injections fault/delay kiểm client behavior, không chứng minh network disconnect/DB outage thật.
 
 
-**Sổ kết quả ALL01 hiện hành:** xem [ma trận và sổ rerun trong PROGRESS](<../PROGRESS.md>). Số test cũ ở checkpoint giữ đúng ngày/SHA; kết quả đang chạy không tự biến thành PASS. Technical local PASS không phải nghiệm thu/approval/merge/Closed ALL01.
+**Sổ kết quả hiện hành:** T4 đã main qua PR56/#41 Closed và có postmerge smoke riêng. Kết quả trước merge giữ đúng lượt tại PROGRESS; không còn ghi các suite final đã đạt là đang chạy. Không suy ra review mới hoặc T5 hoàn tất.
 
-**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.
+**Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.

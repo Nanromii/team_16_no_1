@@ -1,5 +1,7 @@
 # Rà soát tiên quyết T2 — hồ sơ kiểm thử lịch sử, T2 đã hoàn thành
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 ## 1. Mốc và kết luận
 
 - Đã **fetch + pull --ff-only main** trước audit; bản nghiệp vụ `main` tại [`c7f3d7f`](https://github.com/Nanromii/team_16_no_1/commit/c7f3d7f6ade9d966508b04ecff62087c739ed495), sau PR #28/#29. Không sửa trực tiếp main, không tạo nhánh `test/t2-integration` trong audit.

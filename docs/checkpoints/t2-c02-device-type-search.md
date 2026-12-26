@@ -1,5 +1,7 @@
 # T2-C02 · No5 — Tìm kiếm và quản lý danh sách loại thiết bị
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 [Issue #11](https://github.com/Nanromii/team_16_no_1/issues/11) · C: Vũ Quang Nam · reviewer A: Hoàng Lê Tuấn. **Completed** (checklist 29/29, đã tested/merged/Closed): [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) đã merge ngày 18/12/2026 sau review A; kết quả tự kiểm thử 17/12 được giữ bên dưới. Ngày 19/12 đã ghép/hồi quy C02+C03 trong [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19), đã merge `74ff41a` và đồng bộ checklist sau required CI xanh 2/2. Xuất phát từ `main` tại `20d1d11` sau khi đối chiếu bốn điều kiện của [A01](t2-a01-auth-session.md) và [C01](t2-c01-api-client.md).

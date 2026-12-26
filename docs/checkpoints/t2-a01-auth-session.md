@@ -1,5 +1,7 @@
 # T2-A01 — Bằng chứng Auth, Session, CSRF
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 A — Hoàng Lê Tuấn (`tuan-hoang-le`), reviewer được phân công B (`Snowyn-856`). [Issue #4](https://github.com/Nanromii/team_16_no_1/issues/4) đã đóng; [PR #16](https://github.com/Nanromii/team_16_no_1/pull/16) đã merge vào `main` ngày **17/12/2026 (UTC+7)** tại `7ca0edc`.

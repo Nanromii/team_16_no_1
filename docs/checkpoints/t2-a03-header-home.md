@@ -1,5 +1,7 @@
 # T2-A03 — Bằng chứng Header, Menu và Khung Trang chủ
 
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 [Issue #6](https://github.com/Nanromii/team_16_no_1/issues/6) · A — Hoàng Lê Tuấn (`tuan-hoang-le`) · reviewer được phân công B — Vũ Thu Hằng (`Snowyn-856`). **Completed — cập nhật sau merge 20/12/2026:** [PR #29](https://github.com/Nanromii/team_16_no_1/pull/29) merge `c7f3d7f`, #6 Closed; CI `652c5d4` và main xanh 2/2. B có review công khai, đã sửa và trả lời, không tự nhận approval mới. Lịch sử ban đầu: trên nhánh `feat/t2-a03-header-home` (xuất phát từ `main` tại `8728a8e` sau khi [PR #27](https://github.com/Nanromii/team_16_no_1/pull/27) xác nhận hoàn tất [T2-A02 #5](t2-a02-login-logout.md) và gỡ nhãn `blocked` cho `#6`); đã tự kiểm thử ngày **19/12/2026 (UTC+7)**, chưa tính review B hoặc merge vào `main`.
