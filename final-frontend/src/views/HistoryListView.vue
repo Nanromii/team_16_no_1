@@ -5,7 +5,7 @@ import { createHistoryState } from '../composables/historyState.js'
 import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
 
-const props = defineProps({ storageKey: String })
+const props = defineProps({ storageKey: String, initialOverdue: Boolean })
 const emit = defineEmits(['retry-session'])
 let storage
 try { storage = window.sessionStorage } catch { /* Optional preferences. */ }
@@ -15,7 +15,7 @@ const {
   load, search, changePerPage, goToPage, dispose,
 } = createHistoryState({ api, storage, storageKey: props.storageKey })
 const busy = computed(() => loading.value)
-onMounted(() => load())
+onMounted(() => { if (props.initialOverdue) { filters.overdue = '1'; return search() } return load() })
 onUnmounted(dispose)
 
 function overdueLabel(item) {

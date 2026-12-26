@@ -108,8 +108,8 @@ try {
         check(await page.locator('.account-name').innerText() === 'Giáo viên mẫu 01', `user cannot enter ${hash}`)
     }
     await go(page, '#/user/profile')
-    await page.getByText('Giai đoạn T5 — Chưa triển khai', { exact: true }).waitFor()
-    check(await page.locator('form').count() === 0, 'T5 profile remains placeholder without a form')
+    await page.locator('#profile-name:enabled').waitFor()
+    check(await page.locator('form').count() === 2, 'No15 profile now loads real account and password forms')
 
     const activeSession = (await (await context.request.get(`${api}session.php`)).json()).data
     const externalLogout = await context.request.post(`${api}logout.php`, {

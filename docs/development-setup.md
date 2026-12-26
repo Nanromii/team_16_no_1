@@ -118,13 +118,9 @@ npm run dev
 
 Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
 
-Kết quả bộ nền ngày10/12 và các smoke19a954f/ngày21–23/12 tại checkpoint là **lịch sử đúng SHA**, không rerun ALL01. **Snapshot ALL0126/12:** main ban đầu `1f70f5e`, #32–40 Closed và PR43/44/45/46/47/49/50/53/55 merged theo điều phối; C03/B03/History/A02/A03 đã có thật trên main. #37 thiếu smoke exact-main/AC cuối trong body còn đối chiếu, #41 vẫn blocked chờ audit/fix/test, `test/t4-integration` chưa PR. Review nguồn COMMENTED/comment không APPROVED; T5/profile/dashboard/NC chưa done.
+**Hiện hành26/12/2026:** PR56 đã merged `02ba1db`, #41 Closed; CI main [run51942550228](https://github.com/Nanromii/team_16_no_1/actions/runs/51942550228) SUCCESS. Không còn blocked/chờPR T4. No15 và Tổng quan Admin đã bổ sung/test trên `feat/project-completion-audit` / [#57](https://github.com/Nanromii/team_16_no_1/issues/57), chờ PR mới merge. 24/27BB đã main,27/27BB trên branch,NC0/8. [Kiểm chứng toàn dự án](<checkpoints/project-completion.md>); không giả review APPROVED hoặc mail live mới.
 
-**Đo/runtime ALL01 mới:** PHP8.6.0/Node26.14.0/Vue3.5.47/MariaDB10.4.32, instance thử riêng43361, DB3306 không đụng. npm ci exact PASS, unit144 baseline trước fixes PASS; Auth46/login54/upload48 và database142 PASS mới. Loan outcome23 injected + tệp test thật PASS, **không real network disconnect**. B03 HTTP/PDO/CGI4132792 PASS lần đầu nhưng copy chưa đủ fixes A/Classroom song song nên chưa final toàn patch; B03 browser49 PASS mới (Unicode100emoji/101reject/NFC). Những suite/lint/build/final rerun khác **đang chạy/chưa xác nhận tại ALL01** theo [ma trận](<../PROGRESS.md>), không lấy số lịch sử thay mới. Không nhận SMTP live mới; receipt cũ giữ nhãn lịch sử.
-
-Checker schema yêu cầu DB thử tên được allowlist (`final_course` hoặc `final_course_test*` theo source); lần ALL01 dùng DB **fresh final_course trong isolated43361**, không nới guard B03 hoặc dùng DB3306. Config API copy phải UTF-8 **không BOM** để tránh output trước header; lỗi BOM private config ban đầu đã xử lý là lỗi dựng harness, không kết luận app bug. Không cài runtime/harness vào dependency app hoặc ghi secret/config/cookie/log ra Git.
-
-C03 dùng cùng PHP8.6.0/Node26.14.0/Vue3.5.47 theo lockfile, không migration/seed/extension/dependency mới. Dùng API/session/tệp/DB **riêng**; lần21/12 MariaDB10.4.32 riêng port43340, không chạm DB3306. Cách tái lập và cleanup: [checkpoint C03](<checkpoints/t4-c03-borrow-return.md>). Giới hạn JSON413 của SAPI ở mục6 vẫn áp dụng; không tăng trần PHP để né test.
+MúigiờPHPkhôngtựđổiSQL; mọiPDOnghiệpvụgọiauth_prepare_db. CấuhìnhAPIcopyphảiUTF8khôngBOM; không đổi runtimehoặcdịchvụngườikhác.
 
 ## 6. Server nghiệm thu upload và giới hạn PHP built-in
 
@@ -138,12 +134,24 @@ PHP 8.6 built-in (`php -S`) dùng được cho luồng thông thường, nhưng 
 Tài khoản seed chỉ dùng local. Người mới clone đăng nhập bằng form `#/login`; không cần tạo cookie/phiên fixture để demo. Fixture CLI trong checkpoint cũ chỉ là lịch sử kiểm thử helper trước A02.
 
 
-**Sổ kết quả ALL01 hiện hành:** xem [ma trận và sổ rerun trong PROGRESS](<../PROGRESS.md>). Số test cũ ở checkpoint giữ đúng ngày/SHA; kết quả đang chạy không tự biến thành PASS. Technical local PASS không phải nghiệm thu/approval/merge/Closed ALL01.
-
-**Frontend final ALL01 mới:** Register uncertain lock/no replay/strict200valid/create201matchedemailstatus0/clear password+File/Unicode guards đã có **153/153 unit PASS**, production **build79modules PASS**. Unit144 baseline/152 intermediate không cộng với153. Không browser A E2E/live Gmail mới; backend/browser pending khác theo [sổ ALL01](<../PROGRESS.md>).
-
-**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.
-
 ### Account browser ALL01 (fixture local, không gửi SMTP)
 
 Sau khi đã dựng API copy/DB disposable theo guard B02/B03, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> create`, đưa JSON trả về vào `NO1_ACCOUNT_FIXTURE`; cấu hình `NO1_PLAYWRIGHT_MODULE`, `NO1_CHROME_PATH`, rồi `node final-frontend/tests/t4-accounts.browser.mjs`. Trong `finally`, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> cleanup <active.id> <pending.id>`. Không log token fixture lên GitHub. Test không gọi final register/reset SMTP, nên không phải bằng chứng live mail. Các snapshot suite phải chạy tuần tự, không tạo fixture browser trong khi suite đang kiểm snapshot DB/files.
+
+## 7. Hoàn thiện BB toàn dự án — No15/dashboard
+
+PHP8.6 phải hỗtrợ `argon2id` trong `password_algos()` (portableđãkiểm). Userhashmới dùng Argon2idcho32Unicode, verifybcryptcũgiữnguyên; Adminbcrypt/DBschema không đổi. Kiểm `php -r "print_r(password_algos());"`. Khôngtrim/truncatemật khẩu, khôngthaygiới hạnđề.
+
+Sauclone/importmới/fixtures/login: User→menuHồsơ (`#/user/profile`) sửa name/introduction/avatar rồiF5; đổipassword,logout/loginmới. AdminHome4cards+top5, bấmQuáhạn→Historylọc1/F5. Khôngmailpublic/bypasslogin.
+
+### Chạy bộ kiểm thử mới an toàn
+
+1. TạoDB **mới** `final_course_project_bb` riêng, nạpschema→seed mộtlần; APIcopyngoàirepo cóPHPsourcehashkhớp,trừdb.php trỏDBmới. Khôngimportđèhoặcsửadữliệuthật.
+2. DùngPHP8.6iniPDO/mysql/intl/mbstring/fileinfo/curl/openssl, UTC+7,upload8M/post12M,session/uploadtmp/logngoàiGit. StartAPIcopy8000vàVue5173cùnghost.
+3. Đặt `NO1_PROJECT_TEST_DSN=mysql:host=127.0.0.1;port=PORT;dbname=final_course_project_bb;charset=utf8mb4`, `NO1_PROJECT_TEST_URL=http://127.0.0.1:8000/app/controller/`; chạy `php tests/project_completion_check.php <apiCopy>` và `php tests/profile_outcome_check.php`. Suitechecksource/DBidentity/HTTPmarker trướcghi,cleanupchỉownedIDs/files.
+4. BrowserfixtureCLIhiệnkhóaDBprojectport43361đểtránhchạynhầmmáylàmviệc: `php tests/project_browser_fixture.php <apiCopy> create`; JSON→`NO1_PROJECT_BROWSER_FIXTURE`, cùng`NO1_PLAYWRIGHT_MODULE`/`NO1_CHROME_PATH`; `node final-frontend/tests/project-completion.browser.mjs`; `finally`cleanupđúngfixtureID. Khônglogpassword/cookie.
+5. Unittoànfrontend `node --test final-frontend/tests/*.test.js`, `npm --prefix final-frontend ci`, `npm --prefix final-frontend run build`, PHP `-n -l` toànapp/tests/database. Khôngnpm lint/typecheckscriptvìrepoJSkhôngcóscriptsđó. Cácsnapshotsuitechạytuầntựkhôngsongwindowsbrowserwriter.
+
+[Kết quả và giới hạn](<checkpoints/project-completion.md>). Hồi quyA02/A03bắt `NO1_TEST_DSN`, `NO1_TEST_EXPECT_DATABASE`, `NO1_TEST_API_ROOT`; CGI413vàthưloopbackkhôngthaymailinboxlive.
+
+No15 CGI request-limit regression: trênApache/PHP8.6CGIriêng (post12M), đặt `NO1_PROJECT_CHECK_413=1` và `NO1_PROJECT_TEST_URL` tớiCGI, chạylạisuiteproject; optionaltestnàykhôngclaimchạynếukhôngbật. Dashboarddùngcùng `as_of` chocounts/top5kểcảkhivượtgiây/ngày giữa2statement.

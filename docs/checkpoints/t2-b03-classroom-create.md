@@ -1,5 +1,7 @@
 # T2-B03 — No3: đăng ký phòng học
 
+> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 B — Vũ Thu Hằng (`Snowyn-856`); review chéo — C — Vũ Quang Nam (`Nanromii`).

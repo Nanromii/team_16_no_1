@@ -1,10 +1,12 @@
 # Checkpoint T4-A02 — Quên mật khẩu và quản lý user (#33)
 
+> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+
 - **Issue:** [T4-A02 — #33](https://github.com/Nanromii/team_16_no_1/issues/33)
 - **Branch:** `feat/t4-a02-user-management-reset`
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện hành 26/12:** PR [#49](https://github.com/Nanromii/team_16_no_1/pull/49) đã merged tại `ad3e305`, #33 Closed. Các kết quả30 lint/99 backend/167 hồi quy/72 unit/build61 và câu chờ push/review/merge bên dưới là lịch sử ngày23/12. Sửa lỗi ALL01 ở `test/t4-integration` chưa có trên main và không tự xác nhận nghiệm thu cuối.
+- **Trạng thái hiện hành26/12:** featurePR đãmerge/issueClosed; fixALL01đã mainquaPR56/02ba1db. Kếtquả tại từng ngày/SHA bên dưới giữ lịch sử.
 
 ## 1. Phạm vi triển khai
 
@@ -107,7 +109,7 @@ npm run build
 - [x] No1 quên mật khẩu (`forgot_password.php` + `#/forgot-password`): validate, thông báo chung không lộ tồn tại/trạng thái, chỉ bật cờ user hoạt động, chặn lần thứ 6 trong 10 phút (`429`), không gửi mail ở bước yêu cầu.
 - [x] No12 quản lý user (`users.php`, `user_status.php`, `user_reset_password.php` + `#/users`): lọc kết hợp, phân trang 10/20, khóa/mở khóa `1 ↔ 2` kèm thu hồi phiên ngay, xóa nguyên tử chặn user đang mượn/có lịch sử (`FOR UPDATE` + `fk_transactions_user RESTRICT`), cleanup avatar phản ánh đúng trạng thái, cấp lại mật khẩu sinh 10 ký tự + gửi email thật + rollback khi lỗi + chống race condition 2 kết nối.
 - [x] Chạy lại đầy đủ PHP 8.6.0 lint (`30/30`), test tự động backend/concurrency/HTTP (`99/99`), hồi quy T2/T4-A01 (`167/167`), unit test frontend (`72/72`) và `vite build` (`61 modules`) sau bản sửa review PR `#49`.
-- [ ] PR `#49` liên kết `Closes #33` có CI xanh trên HEAD cuối, được B xác nhận lại sau sửa review, merge vào `main`, smoke `main` đạt và Issue `#33` chuyển `Closed`.
+- [x] PR49 mergedad3e305/#33Closed; nguồnreviewB ởissuecomment và phản hồi, CI/test/inbox lịch sử có bằng chứng; fixALL01đã mainPR56. Không tự nhậnBapprovalmới.
 
 ## Browser ALL01 mới — 26/12/2026
 

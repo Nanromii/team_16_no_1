@@ -4,7 +4,7 @@
 
 - [mail.php](<../final-api/app/common/mail.php>): helper gửi email SMTP thuần PHP (không thêm Composer hay thư viện ngoài), hỗ trợ `STARTTLS` (`587`), `SSL` (`465`) và relay nội bộ (`none`), kèm bộ dựng nội dung tiếng Việt UTF-8 (`multipart/alternative` gồm `text/plain` + `text/html`) cho email cấp lại mật khẩu (No12) và email kích hoạt tài khoản (No13/No14).
 - [.env.mail.example](<../.env.mail.example>): tệp mẫu biến cấu hình SMTP và URL frontend không chứa thông tin nhạy cảm.
-- [mail_check.php](<../tests/mail_check.php>): bộ kiểm thử tự động qua CLI dùng test double (không gửi mạng thật).
+- [mail_check.php](<../tests/mail_check.php>): bộ kiểm thử CLI gồm test double và SMTP TCP loopback thật (không gửi ra Internet).
 - [mail_live_smoke.php](<../tests/mail_live_smoke.php>): tập lệnh CLI gửi email thử có kiểm soát tới hộp thư được phép và che địa chỉ người nhận khi in kết quả.
 
 > Phạm vi T4-A01 **không** tạo endpoint HTTP gửi email công khai, **không** ghi DB bên trong `mail.php` và **không** chỉnh sửa starter/DB/CI.
@@ -72,7 +72,7 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 
 ## 4. Mẫu tích hợp cho T4-A02 và T4-A03
 
-> **Ranh giới trách nhiệm & kiểm thử:** `final-api/app/common/mail.php` không mở transaction DB và không xóa tệp. Việc kiểm chứng **rollback DB thực tế** khi gửi email reset thất bại và **xóa bản ghi user + ảnh đại diện tạm thực tế** khi gửi email kích hoạt thất bại sẽ được triển khai và kiểm thử trực tiếp trong **PR T4-A02 (#33)** và **PR T4-A03 (#34)**.
+> **Ranh giới trách nhiệm & kiểm thử:** `final-api/app/common/mail.php` không mở transaction DB và không xóa tệp. Việc kiểm chứng **rollback DB thực tế** khi gửi email reset thất bại và **xóa bản ghi user + ảnh đại diện tạm thực tế** khi gửi email kích hoạt thất bại đã được triển khai/test trong **PR T4-A02 (#33)** và **PR T4-A03 (#34)**.
 
 ### 4.1. T4-A02 (#33 — No12: Admin xác nhận cấp lại mật khẩu)
 
@@ -81,7 +81,7 @@ Chỉ gọi gửi email **sau khi** cập nhật mật khẩu tạm trong transa
 ```php
 $pdo->beginTransaction();
 try {
-    // 1. Sinh mật khẩu mới, băm bằng password_hash() và cập nhật users + xóa reset_password_token
+    // 1. Sinh mật khẩu mới, băm bằng password_hash() và cập nhật users + xóa reset_requested/reset_requested_at
     // 2. Gửi email trong transaction trước khi commit
     $mailResult = mail_send_reset_password($user['email'], $user['name'], $newPassword);
     if (!$mailResult['ok']) {
@@ -105,11 +105,9 @@ Khi gửi email kích hoạt thất bại (`!$mailResult['ok']`), rollback bản
 ```php
 $mailResult = mail_send_activation_email($email, $name, $activationToken);
 if (!$mailResult['ok']) {
-    // Xóa bản ghi user vừa chèn (status = 0) và xóa tệp ảnh đại diện tạm nếu đã lưu
-    $userModel->deletePendingUser($pdo, $newUserId);
-    if ($savedAvatarPath !== null) {
-        upload_delete_file($savedAvatarPath);
-    }
+    // Controller/Model hiện có rollback transaction và cleanup ref-safe.
+    // Không gọi helper deletePendingUser/upload_delete_file: không có API đó.
+    // Unknown COMMIT giữ file và yêu cầu đối soát, không unlink mù.
     throw new ApiException(502, $mailResult['message']);
 }
 ```
@@ -120,7 +118,7 @@ if (!$mailResult['ok']) {
 $php = 'D:\duong-dan\php-8.6.0\php.exe'
 $phpIni = 'D:\duong-dan\php-local.ini'
 
-# 1. Kiểm thử tự động bằng test double (không cần mạng)
+# 1. Test double + SMTP loopback TCP cục bộ, không Internet
 & $php -c $phpIni tests/mail_check.php
 
 # 2. Gửi thử có kiểm soát qua SMTP thật tới hộp thư được phép (dùng .env.mail cục bộ)

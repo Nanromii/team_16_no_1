@@ -1,8 +1,10 @@
 # T4-C01 — No7: Sửa loại thiết bị
 
+> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
-No7 / #38 / PR43 merged; Completed cá nhân đã có nguồn checklist/CI/smoke tại mục9. Main ban đầu ALL01 `1f70f5e`, #32–40 Closed; không suy Completed tổng T4. **#41 In Progress, đã gỡ blocked theo bằng chứng dependency26/12**, branch `test/t4-integration` chưa PR. Không tick acceptance review/merge/Closed/nghiệm thu ALL01; T5/profile/dashboard và NC chưa done. Review đúng nguồn **COMMENTED hoặc issue comment**, không giả APPROVED. [Ma trận AC đầy đủ và kết quả mới ALL01](<../../PROGRESS.md>) là nguồn trạng thái tổng.
+**Hiện hành:** chức năng cá nhân và sửaALL01đã main; PR56merged/#41Closed. Nguồn/test lịch sử giữtheomục; gate mới của#57 riêng, không NCdone.
 
 > **Lưu trữ lịch sử C01/No7:** toàn bộ các mục đánh số bên dưới là snapshot triển khai/test/gate tại ngày và SHA được ghi (20–26/12 trước ALL01). Các câu chưa merge/Open/In Progress/Ready/disabled/B endpoint chưa có chỉ đúng khi ghi, không hiện hành; giữ nguyên số test và loại fixture/mock/real, không biến thành rerun mới. Phần “ALL01 bổ sung” cuối tài liệu tách riêng kết quả mới.
 
@@ -245,8 +247,8 @@ C03 có thể đọc max_hours sau khi khóa parent loại → device và rechec
 - **Classroom update230/fault42/browser36 PASS mới**, actual PHP/DB/CGI413/COMMIT rồi throw; **No2 52/No3 414/B02edge378(gồm device218)/History135 PASS mới**. Không cộng count con hoặc số cũ.
 - **Loan outcome23 PASS mới**: PDO injected + file owned thật, thay số9 baseline chứ không cộng. **Device outcome6 PASS mới**: PDO fault, không DB. COMMITattempt là boundary irreversible; rollback throw/false/noactive giữ ảnh và500, confirmed rollback hoặc deadlock1213 auto rollback xác định mới cleanup/conflict. Không real network disconnect/crash.
 - **B03first2792 PASS** HTTP/PDO/CGI413 + real borrow/DELETE hai thứ tự; API copy lúc đó chưa gồm toàn fixes A/Classroom đang song song nên **chưa final toàn patch**. **B03 browser49 PASS mới**, gồm Unicode100emoji/101reject/NFC; fault/delay injection không là outage DB thật.
-- Suite No16/B03 final cùng browser/regression khác **đang chạy/chưa xác nhận tại ALL01** tới khi điều phối gửi final; không kế thừa644/1248/427/2591/113 hoặc browser cũ thành lần mới. [Ma trận PROGRESS](<../../PROGRESS.md>) là nguồn cập nhật tổng.
+- Chốt lượt ALL01: No16HTTP1248/browser39, B03final2789CGI413/browser49, Historybrowser28 PASS. Các số nhỏ hơn/intermediate không cộng vào lượt cuối. PR56 đã main02ba1db/#41Closed, [kiểm chứng](<project-completion.md>).
 - Receipt Gmail21–23/12 chỉ là artifact lịch sử. Chưa có credentials/recipient được ủy quyền cho live mới; không gọi loopback SMTP là inbox. Oracle MySQL/máy A-B mới/real disconnect chưa chứng minh.
-- #37 smoke exact-main/AC cuối cần đối chiếu; #41 vẫn blocked, chưa PR/review/merge/Closed/nghiệm thu ALL01. Không commit trong đợt docs này, không suy T5/NC done.
+- Chốt lại26/12: #37 có smoke exact-main1f70f5e2483/44; PR56 đãmerge02ba1db/#41Closed. Những dòng pending trướcđây là snapshot lịch sử. No15/dashboard mới thuộc#57, NC0/8.
 
-**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.
+**Chốt ALL01 sau merge:** PR56/main02ba1db và #41Closed, CI main51942550228SUCCESS. LượtALL01trướcmerge PHP62/unit153/build79; C01644/browser34,C021248/browser39,C03427/browser28,B03final2789CGI413/browser49,History135/browser28,Accounts13 đãPASS. Postmerge exact-main02ba1db HTTP2641/browser49 PASS riêng. [Sổ kiểm chứng hiện hành](<project-completion.md>). Không giữ “đang chạy/chưaPR” là hiện trạng.

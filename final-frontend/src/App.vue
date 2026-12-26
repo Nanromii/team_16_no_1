@@ -32,7 +32,7 @@ import DeviceEditView from './views/DeviceEditView.vue'
 import HistoryListView from './views/HistoryListView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
-import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
+import ProfileView from './views/ProfileView.vue'
 import RegisterView from './views/RegisterView.vue'
 import UserHomeView from './views/UserHomeView.vue'
 import UserDeviceListView from './views/UserDeviceListView.vue'
@@ -270,7 +270,7 @@ onUnmounted(() => {
         @not-found="editNotFound"
       />
       <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :notice="deviceNotice" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
-      <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <HistoryListView v-else-if="hash === '#/history' || hash === '#/history?overdue=1'" :key="`${accountKey}:${hash}`" :initial-overdue="hash === '#/history?overdue=1'" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
       <DeviceCreateView
         v-else-if="hash === '#/devices/create'"
         :key="accountKey"
@@ -295,15 +295,7 @@ onUnmounted(() => {
       <UserDeviceListView v-if="hash === '#/user/devices'" :key="accountKey" :notice="loanNotice" @open-loan-action="openLoanAction" />
       <LoanActionView v-else-if="loanRoute" :key="`${accountKey}:${hash}`" :action="loanRoute.action" :id="loanRoute.id"
         @complete="finishLoan" @cancel="finishLoan()" />
-      <PlaceholderFeatureView
-        v-else-if="hash === '#/user/profile'"
-        title="Hồ sơ cá nhân"
-        stage="Giai đoạn T5 — Chưa triển khai"
-        description="Màn hình hồ sơ cá nhân của người dùng (No15) thuộc giai đoạn T5. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
-        back-hash="#/user"
-        back-label="Quay lại trang chủ người dùng"
-        @navigate="handleNavigate"
-      />
+      <ProfileView v-else-if="hash === '#/user/profile'" :key="accountKey" />
       <UserHomeView
         v-else
         :account="authSession.account"

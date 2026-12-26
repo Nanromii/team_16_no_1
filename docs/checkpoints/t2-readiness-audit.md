@@ -1,5 +1,7 @@
 # Rà soát tiên quyết T2 — hồ sơ kiểm thử lịch sử, T2 đã hoàn thành
 
+> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+
 ## 1. Mốc và kết luận
 
 - Đã **fetch + pull --ff-only main** trước audit; bản nghiệp vụ `main` tại [`c7f3d7f`](https://github.com/Nanromii/team_16_no_1/commit/c7f3d7f6ade9d966508b04ecff62087c739ed495), sau PR #28/#29. Không sửa trực tiếp main, không tạo nhánh `test/t2-integration` trong audit.

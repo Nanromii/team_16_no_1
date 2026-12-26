@@ -1,10 +1,12 @@
 # Checkpoint T4-A03 — Đăng ký và kích hoạt tài khoản (#34)
 
+> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+
 - **Issue:** [T4-A03 — #34](https://github.com/Nanromii/team_16_no_1/issues/34)
 - **Branch:** `feat/t4-a03-register-activate` *(đã đồng bộ mới nhất với `main` `fdcdb67` sau khi T4-A02 `#49` và T4-B02 `#50` merge)*
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện hành 26/12:** PR [#53](https://github.com/Nanromii/team_16_no_1/pull/53) đã merged tại `2787c40`, #34 Closed; câu In Progress/chờ push/review/merge của ngày23/12 là lịch sử. Các sửa lỗi bổ sung ALL01 đang ở `test/t4-integration`, chưa được coi đã có trên main hoặc nghiệm thu toàn T4.
+- **Trạng thái hiện hành26/12:** featurePR đãmerge/issueClosed; fixALL01đã mainquaPR56/02ba1db. Kếtquả tại từng ngày/SHA bên dưới giữ lịch sử.
 
 ## 1. Phạm vi triển khai
 
@@ -103,7 +105,7 @@ npm run build
 - [x] No13 đăng ký (`register.php` + `#/register`): 3 bước Nhập → Xác nhận (che mật khẩu, `Sửa lại` giữ input/File) → Hoàn tất; validate không side effect; thay thế nguyên tử `status=0` quá 24h; gửi email kích hoạt thật, rollback/dọn tệp khi gửi lỗi hoặc lỗi commit.
 - [x] No14 kích hoạt (`activate.php` + `#/activate?token=...`): token 64 hex một lần, thành công đổi `status=1` xóa token/hạn và đăng nhập được; thiếu/sai/đã dùng trả `400`, hết hạn trả `410` kèm link đăng ký lại; chống race condition (`409`) và hủy phản hồi cũ trên frontend.
 - [x] Chạy lại đầy đủ PHP 8.6.0 lint (`37/37`), test tự động backend/concurrency/HTTP+CGI (`87/87`), hồi quy T2/T4-A01/T4-A02 (`266/266`), unit test frontend (`93/93`) và `vite build` (`75 modules`) sau bản sửa review PR `#53`.
-- [ ] PR `#53` liên kết `Closes #34` có CI xanh trên HEAD cuối, được B xác nhận lại sau sửa review, merge vào `main`, smoke `main` đạt và Issue `#34` chuyển `Closed`.
+- [x] PR53 merged2787c40/#34Closed; nguồnreviewB ởissuecomment và phản hồi, CI/test/inbox lịch sử có bằng chứng; fixALL01đã mainPR56. Không tự nhậnBapprovalmới.
 
 Bổ sung guard cleanup26/12: trước khi unlink avatar mới ở nhánh lỗi bất ngờ, đọc lại tham chiếu DB; còn reference hoặc không đọc được thì giữ ảnh/log để đối soát. Regression model lỗi bất ngờ với avatar đã được tài khoản khác tham chiếu PASS; tổng A03 backend90.
 

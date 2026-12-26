@@ -1,5 +1,6 @@
 <script setup>
 import { getAdminMenuGroups } from '../utils/navigation.js'
+import AdminOverview from '../components/AdminOverview.vue'
 
 const props = defineProps({
   account: {
@@ -68,13 +69,7 @@ const menuGroups = getAdminMenuGroups()
         </div>
       </section>
 
-      <section class="overview-slot" aria-labelledby="overview-slot-heading">
-        <h2 id="overview-slot-heading" class="section-title">Tổng quan hôm nay</h2>
-        <p class="slot-notice">
-          Khu vực giữ chỗ cho khối tổng quan quản trị ở giai đoạn T5 (do thành viên C tích hợp sau).
-          Hiện chưa triển khai, không gọi máy chủ và không hiển thị số liệu giả.
-        </p>
-      </section>
+      <AdminOverview @navigate="emit('navigate', $event)" />
     </div>
   </main>
 </template>

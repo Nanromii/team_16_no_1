@@ -59,7 +59,7 @@ team_16_no_1/
 
 ## 5. Cài đặt và khởi chạy
 
-**Yêu cầu:** PHP **8.6.0** với `PDO`, `pdo_mysql`, `mbstring`, `fileinfo`, `intl`; Node.js **26.14.0**, npm và MySQL-compatible.
+**Yêu cầu:** PHP **8.6.0** với `PDO`, `pdo_mysql`, `mbstring`, `fileinfo`, `intl`, hỗ trợ `password_algos()` chứa `argon2id` (mật khẩu User Unicode); `openssl` cho SMTP TLS; Node.js **26.14.0**, npm và MySQL-compatible.
 
 1. Clone repository và vào thư mục dự án:
 
@@ -86,9 +86,9 @@ Truy cập **http://127.0.0.1:5173/#/login** bằng tài khoản demo trong hư�
 
 Thiết lập runtime, build, cấu hình Windows/XAMPP và giới hạn upload: xem [hướng dẫn môi trường phát triển](<docs/development-setup.md>).
 
-Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile/dashboard T5 và NC chưa done**.
+Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **No15/profile và Tổng quan Admin đã được bổ sung/test trong nhánh hoàn thiện toàn dự án; NC chưa làm**.
 
-**Snapshot T4-ALL01 26/12/2026:** main ban đầu `1f70f5e`; #32–40 Closed, PR43/44/45/46/47/49/50/53/55 merged theo điều phối. **Tổng T4 vẫn In Progress, #41 blocked chờ audit/fix/test**, `test/t4-integration` chưa PR. #37 merged/Closed nhưng thiếu smoke exact-main/AC cuối trong body, chưa chứng nhận Completed. Local fixes/test không thay review/merge/Closed/nghiệm thu ALL01; review nguồn là COMMENTED/comment, không giả approval. [Tiến độ và ma trận AC](<PROGRESS.md>) tách kết quả mới khỏi số test lịch sử.
+**Trạng thái26/12/2026:** PR56 merged `02ba1db`, #41 Closed và CI main xanh. T4 đáp ứng24/27điểm BB; hai phần BB còn thiếu thực sự (No15:2; Tổngquan:1) đã hoàn thiện/test trên `feat/project-completion-audit` / #57, chưa coi đã merge. Checklist đã tách chức năng, gate merge và hồ sơ cuối. [Tiến độ](<PROGRESS.md>) · [Kiểm chứng](<docs/checkpoints/project-completion.md>) · [Báo cáo và đóng góp](<docs/final-report.md>). NC0/8 tùy chọn, không tích sai.
 
 ## 6. Quy trình phát triển và CI
 
@@ -109,4 +109,6 @@ Quy tắc bàn giao và nghiệm thu: [bàn giao nhóm](<docs/team-handoff.md#5-
 | [Đặc tả No1](<docs/requirements/No1_muon_tra_thiet_bi.md>) | Yêu cầu nghiệp vụ chi tiết |
 | [Bảng phân công](<docs/requirements/assigne_list.md>) | Phạm vi bắt buộc/nâng cao và trách nhiệm thành viên |
 | [Giao diện tham khảo](<docs/requirements/No1_muon_tra_thiet_bi.html>) | Mẫu minh họa các màn hình |
+| [Báo cáo cuối kỳ](<docs/final-report.md>) | Phạm vi BB/NC, kiến trúc, đóng góp có nguồn và giới hạn |
+| [Kiểm chứng toàn dự án](<docs/checkpoints/project-completion.md>) | Ma trận BB, kết quả mới, checklist hồ sơ và gate còn lại |
 | [Tiến độ dự án](<PROGRESS.md>) | Trạng thái, checklist và bằng chứng kiểm thử |

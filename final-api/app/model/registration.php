@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../common/password.php';
 
 /* A failed COMMIT acknowledgement is not proof that the transaction rolled back. */
 class RegistrationCommitException extends ApiException
@@ -111,7 +112,7 @@ class RegistrationModel
             }
 
             $activationToken = ($tokenGenerator ?? static fn (): string => bin2hex(random_bytes(32)))();
-            $passwordHash = password_hash($data['password'], PASSWORD_DEFAULT);
+            $passwordHash = user_hash_password($data['password']);
 
             $insertStatement = $this->db->prepare(
                 'INSERT INTO users '

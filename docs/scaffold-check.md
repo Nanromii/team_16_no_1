@@ -1,5 +1,7 @@
 # Kiểm tra bàn giao bộ khung No1
 
+> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<checkpoints/project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+
 Kiểm tra ngày **07/12/2026 (UTC+7)**. **Snapshot lịch sử**, không dùng số file/hash/trạng thái chưa có nghiệp vụ ở đây để suy ra trạng thái hiện tại; xem [audit T2 mới nhất](<checkpoints/t2-readiness-audit.md>). Đây là kết quả kiểm tra **scaffolding**, không phải nghiệm thu bất kỳ chức năng của A/B/C hoặc checkpoint T2/T4/T5. Không thay đổi checkbox nghiệp vụ trong [PROGRESS](<../PROGRESS.md>).
 
 ## Phiên bản và môi trường kiểm tra

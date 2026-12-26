@@ -73,7 +73,7 @@ Các FK từ lịch sử tới user/phòng/thiết bị đều **RESTRICT** khi 
 1. `id int(10)` / mặc định 1 trong bảng mô tả được hiện thực thành `INT UNSIGNED AUTO_INCREMENT` bắt đầu từ 1; không đặt tất cả id mặc định là 1. Tất cả FK cùng kiểu.
 2. Giữ tên trường của đặc tả. `updated`/`created` có default timestamp; riêng API mẫu dùng `created_at`/`updated_at`. Không yêu cầu client tự gửi trường audit.
 3. `admins.password` giữ VARCHAR(64). Đặc tả chỉ nói “cơ chế cũ” nhưng không cung cấp thuật toán; **nhóm chọn bcrypt (`PASSWORD_BCRYPT`, 60 ký tự) + `password_verify()` cho admin demo**. Đây là quyết định mới được ghi rõ, không suy đoán SHA-256/MD5 là yêu cầu gốc. Không đổi sang `PASSWORD_DEFAULT` khi cột vẫn giới hạn 64. Đây là quyết định từ bộ nền; A02 hiện đã triển khai login/logout thật và T2 đã nghiệm thu.
-4. User dùng bcrypt seed tương thích `password_verify()`; khi triển khai, A dùng `password_hash()` theo đề, cột user đã đủ VARCHAR(255). Không lưu mật khẩu gốc vào cột DB.
+4. User seed bcrypt vẫn `password_verify()` được; user hash mới qua `user_hash_password()`/Argon2id cho32Unicode không vướng72bytebcrypt, cột VARCHAR255 đãđủ, khôngmigration. Không lưu mật khẩu gốc vào cột DB.
 5. Token kích hoạt dùng chuỗi 64 hex cho user chưa kích hoạt, rỗng sau kích hoạt theo đề; **không UNIQUE token** vì nhiều user đã kích hoạt cùng chuỗi rỗng. Có index `(activation_token, status)`.
 6. Unique email/tên loại theo `utf8mb4_unicode_ci` (không phân biệt hoa/thường, collation có thể coi một số dấu là tương đương). API chuẩn hóa email/trim và kiểm tra cùng quy tắc DB; không thêm các luật unique ngoài đề.
 7. Bảng phòng/thiết bị giữ VARCHAR(250) theo DB mẫu, nhưng **form/API giới hạn tên 100 ký tự**; TEXT không đồng nghĩa input không giới hạn. Mô tả/giới thiệu/ghi chú vẫn theo giới hạn 1000 ký tự của màn hình.
@@ -130,14 +130,14 @@ A/B dùng SQL chung, không tự tạo bảng cùng tên với cấu trúc khác
 
 ## 9. C03 — writer dùng schema hiện hành
 
-Không migration/seed/index/trigger nghiệp vụ mới. [LoanModel](<../final-api/app/model/loan.php>) ghi transactions + một transaction_images/type1 khi mượn; trả chỉ đổi returned_date/return_note và thêm type2 trong cùng transaction. Borrow dùng max_hours **current dưới parent lock**, không sửa lịch sử cũ; return không kiểm lại giới hạn loại. Type hint → type FOR UPDATE → device FOR UPDATE/recheck type → open-loan current read → phòng/User shared. Return device → User shared → UPDATE id+owner+NULL. [Contract khóa và conflict](<../docs/api-contract.md#11-t4-c03-40--mượn-và-trả>) áp dụng cho B sửa/xóa/chuyển loại, không phải dependency mới. UNIQUE open_device_id vẫn lớp bảo vệ bổ sung.
+Không migration/seed/index/trigger nghiệp vụ mới. [LoanModel](<../final-api/app/model/loan.php>) ghi transactions + một transaction_images/type1 khi mượn; trả chỉ đổi returned_date/return_note và thêm type2 trong cùng transaction. Borrow dùng max_hours **current dưới parent lock**, không sửa lịch sử cũ; return không kiểm lại giới hạn loại. Type hint → type FOR UPDATE → device FOR UPDATE/recheck type → open-loan current read → phòng/User shared. Return device → User shared → UPDATE id+owner+NULL. [Contract khóa và conflict](<../docs/api-contract.md#11-t4-c03-40-—-mượn-và-trả>) áp dụng cho B sửa/xóa/chuyển loại, không phải dependency mới. UNIQUE open_device_id vẫn lớp bảo vệ bổ sung.
 
 [Checkpoint C03](<../docs/checkpoints/t4-c03-borrow-return.md>) ghi DB/API/tệp/session riêng, hai HTTP workers thật, C01 endpoint race, B DB protocol fixture lịch sử (lúc đó chưa endpoint thật); hiện B03/History đã main, ALL01 có suite endpoint-to-endpoint riêng, rollback/cleanup, môi trường MariaDB10.4.32. Test trigger gây lỗi chỉ tồn tại tạm trong DB thử rồi DROP; không thêm vào schema hoặc triển khai app. Không import đè DB cần giữ; không reset AUTO_INCREMENT cho đẹp số liệu.
 
 
 ## 10. ALL01 — kiểm chứng mới và ranh giới schema (26/12/2026)
 
-Main ban đầu1f70f5e đã có writers T4/History, #32–40 Closed/PR43/44/45/46/47/49/50/53/55 merged theo điều phối; #41 blocked audit/fix/test, chưa PR/review/merge/Closed ALL01. #37 thiếu smoke exact-main/AC cuối trong body còn đối chiếu, không suy Completed từ Closed. Profile/dashboard T5 và NC chưa done; không migration/seed/trigger ứng dụng/dependency mới.
+Main ban đầu1f70f5e đã có writers T4/History, #32–40 Closed/PR43/44/45/46/47/49/50/53/55 merged theo điều phối; #41 đãClosed sauPR56merge02ba1db; hồ sơBBmớiNo15/dashboardbranch#57 kiểmriêng.
 
 **database/check.php142 PASS mới** trên schema/seed fresh `final_course` trong MariaDB10.4.32 isolated43361; DB3306 không đụng. Guard từ chối tên DB B03 đúng thiết kế, không sửa guard để chạy. Auth46/login54/upload48 mới PASS. B03 first2792 checks gồm CGI413+real borrow/DELETE hai thứ tự, nhưng copy lúc chạy chưa gồm toàn fixes A/Classroom song song, không final toàn patch. Loan outcome23 injected+owned files PASS, không real disconnect. Những kết quả full final khác theo [ma trận](<../PROGRESS.md>), đang chạy/chưa xác nhận tại ALL01.
 
@@ -148,4 +148,5 @@ Row locks/FK/check/generated UNIQUE không chứng minh filesystem/SMTP atomicit
 
 **Frontend final ALL01 mới:** Register uncertain lock/no replay/strict200valid/create201matchedemailstatus0/clear password+File/Unicode guards đã có **153/153 unit PASS**, production **build79modules PASS**. Unit144 baseline/152 intermediate không cộng với153. Không browser A E2E/live Gmail mới; backend/browser pending khác theo [sổ ALL01](<../PROGRESS.md>).
 
-**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.
+
+[Kiểm chứng toàn dự án](<../docs/checkpoints/project-completion.md>) ghi postmerge02ba1db và No15/dashboardmới. Schema/seedkhông đổi; không gọi24/27mainthành27/27trướckhimerge#57.

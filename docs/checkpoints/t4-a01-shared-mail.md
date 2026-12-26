@@ -1,5 +1,7 @@
 # Checkpoint T4-A01 — Email dùng chung (#32)
 
+> **Đối chiếu toàn dự án26/12:** T2/T4 đã main, PR56 merged02ba1db/#41Closed. [Trạng thái và kiểm chứng hiện hành](<project-completion.md>). Các phần có ngày/SHA bên dưới là **lịch sử đúng thời điểm**, không phải danh sách chức năng còn thiếu hiện tại; câu chờPR/blocked/placeholder không áp dụng bảnmới. No15/dashboard bổ sung branch#57, NC chưa triển khai. Không giả review APPROVED.
+
 - **Issue:** [T4-A01 — #32](https://github.com/Nanromii/team_16_no_1/issues/32)
 - **Pull Request:** [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)
 - **Branch:** `feat/t4-a01-shared-mail`
