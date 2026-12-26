@@ -46,9 +46,9 @@ Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được g
 
 | Thành viên | Họ tên / MSSV / Email / GitHub | Mảng phụ trách trọn luồng | Điểm BB | Điểm NC | Review chéo | Trạng thái nghiệp vụ (không tính helper/client) |
 |---|---|---|---:|---:|---|---|
-| **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | T2 đã nghiệm thu; T4 #32/#33/#34 Closed, PR45/49/53 merged; audit/fix/test ALL01 đang làm. T5/NC chưa done |
-| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | T2 nghiệm thu; T4 #35/#36 có Completed cá nhân; #37/PR55 merged/Closed nhưng smoke/AC cuối còn đối chiếu. ALL01 đang audit/fix/test, T5/NC chưa done |
-| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 đã nghiệm thu; T4 #38/#39/#40 Closed, PR43/44/47 merged. ALL01 đang audit/fix/test, T5/NC chưa done |
+| **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | T2 đã nghiệm thu; T4 đã main PR56/#41 Closed. No15 đã code/test trên PR58, chờ merge; NC chưa làm |
+| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | T2 đã nghiệm thu; toàn bộ BB B đã main PR56, postmerge smoke main02ba1db đạt. Hồ sơ cuối trên PR58; NC chưa làm |
+| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 đã nghiệm thu; T4 đã main PR56/#41 Closed. Dashboard đã code/test PR58, chờ merge; NC chưa làm |
 | **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | 24/27 BB main;27/27 trên branch;NC 0/8 |
 
 Thông tin thành viên được điền theo nội dung nhóm cung cấp ngày **07/12/2026**; email không thay thế username GitHub. Giữ nguyên ký hiệu A/B/C trong mã việc, điểm khối lượng và review chéo; việc điền thông tin không đánh dấu hoàn thành nghiệp vụ.
@@ -168,7 +168,7 @@ Popup xem ảnh lớn được nêu là NC trong quy tắc chung, không có đi
 | Tuần 2 | 14/12–20/12/2026 | Đủ Login/logout/quyền/khung Home T2 | Đủ No2/No3 T2 | Đủ No5/No6 T2 | **T2: 20/12/2026**, khoảng 20% đầu; bản demo Vue → PHP → DB và hồ sơ T2 | Hoàn thành nghiệm thu T2; hồ sơ chốt tại PR #31, giảng viên chấm GitHub trực tiếp |
 | Tuần 3 | 21/12–27/12/2026 | User, đăng ký/kích hoạt, quên/reset, email thật | Sửa phòng, thiết bị và lịch sử | Sửa loại, tìm kiếm user, mượn/trả | Tích hợp tăng dần các mục T4, review chéo, thử ca khó | T4 đã merge/Closed26/12 |
 | Tuần 4 | 28/12/2026–03/01/2027 | Hoàn tất A-BB-02…05, email thật | Hoàn tất No4/No8…11 BB | Hoàn tất No7/No16…18 BB | **T4: 03/01/2027**, thêm khoảng 55%; nghiệp vụ chính/khó đã chạy, SQL và danh sách lỗi cập nhật | Mốc kế hoạch; T4 đã merge/Closed26/12, sớm hơn mốc kế hoạch |
-| Tuần 5 | 04/01–10/01/2027 | Hồ sơ No15, sửa lỗi | Ổn định phần B | Tổng quan admin, sửa lỗi | **T5: Chủ nhật 10/01/2027**, mốc nộp cuối nhóm chọn trước ngày thi; khoảng 25% còn lại; toàn bộ BB, kiểm thử/hồ sơ cuối; NC chỉ tùy chọn sau BB | Chưa bắt đầu |
+| Tuần 5 | 04/01–10/01/2027 | Hồ sơ No15, sửa lỗi | Ổn định phần B | Tổng quan admin, sửa lỗi | **T5: Chủ nhật 10/01/2027**, mốc nộp cuối nhóm chọn trước ngày thi; khoảng 25% còn lại; toàn bộ BB, kiểm thử/hồ sơ cuối; NC chỉ tùy chọn sau BB | BB và hồ sơ chuẩn bị đã triển khai/test sớm tại PR58; chờ review/merge/xác nhận cuối, NC chưa làm |
 | Vấn đáp | 14/01/2027 (theo thông tin nhóm) | Giải thích phần A | Giải thích phần B | Giải thích phần C | Demo và trả lời vấn đáp; giờ/phòng thi theo thông báo giảng viên | Chưa bắt đầu |
 
 ## 9. Checkpoint và sản phẩm nộp
@@ -437,8 +437,14 @@ A đã review COMMENTED ngày22/12; ba nhóm góp ý hợp lý đã sửa bằng
 
 ## 12. Chốt toàn dự án — #57, 26/12/2026
 
-**Chốt kiểm thử cuối26/12:** PHP8.6lint71 files PASS; frontend159/159, build82 modules PASS; ProjectHTTP183(CGI413 bật)/profilePDO19/browser22 PASS, Header39real+injected PASS; currentB03sourcehash2640HTTP/PDO PASS (optional413khôngbật). Exact-main02ba1db postmerge2641HTTP+49browser PASS riêng. A02101/A0390/auth46/login54/mail71/upload48 chạy mới PASS. Docs39 Markdown/932 local targets/19headingfragments0missing. Không npm lint/typecheckscript, không mail live mới/OracleMySQL/physicaldisconnect.
+**Chốt kiểm thử cuối26/12:** PHP8.6lint71 files PASS; frontend159/159, build82 modules PASS; ProjectHTTP183(CGI413 bật)/profilePDO19/browser22 PASS, Header39real+injected PASS; currentB03sourcehash2640HTTP/PDO PASS (optional413khôngbật). Exact-main02ba1db postmerge2641HTTP+49browser PASS riêng. A02101/A0390/auth46/login54/mail71/upload48 chạy mới PASS. Docs39 Markdown/931 local targets/19headingfragments0missing. Không npm lint/typecheckscript, không mail live mới/OracleMySQL/physicaldisconnect.
 
 **BB đã triển khai/test:** A10/B8/C9=27/27 trênbranch;24/27 đãmain02ba1db, No15/dashboardchờPRmới. NC 0/8chưalàmđểtrống. Checklistchức năngđãtích; review/merge/nộp cuối/chủrepoxácnhậnT5đểtrống riêng. [Báo cáo cuối](<docs/final-report.md>) · [Kiểm chứng toàn dự án](<docs/checkpoints/project-completion.md>).
 
 Khôngđổiđiểm/phân côngnguồn, khôiphụcmọiT4pendingcũchỉvìPR56reviewsrỗng; không giảapprovalmới. T4đãmergeClosedvàpostmergetestthực. [Bằng chứng chốt#41](https://github.com/Nanromii/team_16_no_1/issues/41#issuecomment-8094300842).
+
+## 13. PR hoàn thiện toàn dự án
+
+[PR #58](https://github.com/Nanromii/team_16_no_1/pull/58) đã mở về main, nhánh `feat/project-completion-audit`, commit triển khai `2868862` (Conventional Commits, không prefix codex). Reviewer A `tuan-hoang-le` đã được yêu cầu; không nhận đã review. Required PHP lint / Frontend build đều SUCCESS trên commit triển khai trong [CI run51955995373](https://github.com/Nanromii/team_16_no_1/actions/runs/51955995373). Mọi commit docs sau đó phải kiểm CI HEAD cuối lại, không dùng CI cũ làm chứng nhận HEAD mới. PR chưa merge, gate nộp/nghiệm thu cuối giữ mở.
+
+**Rerun source sau code review cuối:** browserNo15/dashboard22 PASS; B03allPHPsourcehash **2639HTTP/PDO PASS** (lượt trước2640, pump/barriercount không phải sốAC), optional413khôngbậttrongB03. No15CGIriêng183PASScóJSON413, profilefault19. Docs39Markdown/931localtargets/19headingfragments0missing. Khôngthaycode/test/assertions/timeoutgiữalượt2640và2639đểlàmđẹpcount.

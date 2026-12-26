@@ -121,6 +121,6 @@ Native fetch client không tự retry POST/PUT/DELETE. Sau unknown final write, 
 
 ## 8. No15 và dashboard
 
-`api.get('my_profile.php')` không gửiID; `api.post('my_profile.php', FormData)` name/introduction/optionalavatar, không đặtContent-Type. Đổi mật khẩuJSON `change_password.php` rồi `syncSession()` đọcCSRFmới, khôngtựgửiPOSTlạisau403/unknown. No15strictcode/shape+matchingID, unknownkhóawriter; passwords/File/previewdọnkhiđổiidentity/unmount. DashboardGETonly, `AdminOverview` clearstalesốkhilỗi, khônghardcodeKPI.
+`api.get('my_profile.php')` không gửi ID; `api.post('my_profile.php', formData)` gửi name/introduction và avatar tùy chọn, không tự đặt Content-Type. POST JSON `change_password.php` thành công thì `syncSession()` để đọc CSRF mới. Không tự gửi POST lại sau403/unknown. No15 kiểm code/shape/ID, khóa writer khi chưa biết kết quả; xóa password/File/preview khi đổi identity hoặc unmount. Dashboard chỉ GET; `AdminOverview` xóa số liệu cũ khi tải lại/lỗi, không hardcode KPI.
 
-Bằngchứngunit/browser/thực tếở [checkpointtoàn dự án](<checkpoints/project-completion.md>), khônggộp số144/152intermediatevới153ALL01hay159mớithànhtỷlệBB.
+[Bằng chứng unit/browser/thực tế](<checkpoints/project-completion.md>) phân biệt144/152 intermediate,153 ALL01 và159 đợt mới; không cộng thành tỷ lệ BB.

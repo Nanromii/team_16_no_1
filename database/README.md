@@ -139,14 +139,14 @@ Không migration/seed/index/trigger nghiệp vụ mới. [LoanModel](<../final-a
 
 Main ban đầu1f70f5e đã có writers T4/History, #32–40 Closed/PR43/44/45/46/47/49/50/53/55 merged theo điều phối; #41 đãClosed sauPR56merge02ba1db; hồ sơBBmớiNo15/dashboardbranch#57 kiểmriêng.
 
-**database/check.php142 PASS mới** trên schema/seed fresh `final_course` trong MariaDB10.4.32 isolated43361; DB3306 không đụng. Guard từ chối tên DB B03 đúng thiết kế, không sửa guard để chạy. Auth46/login54/upload48 mới PASS. B03 first2792 checks gồm CGI413+real borrow/DELETE hai thứ tự, nhưng copy lúc chạy chưa gồm toàn fixes A/Classroom song song, không final toàn patch. Loan outcome23 injected+owned files PASS, không real disconnect. Những kết quả full final khác theo [ma trận](<../PROGRESS.md>), đang chạy/chưa xác nhận tại ALL01.
+**Lượt ALL01 trước merge26/12:** database/check142 PASS trên schema/seed fresh `final_course`, MariaDB10.4.32 instance43361; DB3306 không đụng. Guard từ chối tên DB B03 đúng thiết kế. B03 first2792 chỉ là intermediate, không final toàn patch; final2789 gồm CGI413 và endpoint races đã PASS. Auth46/login54/upload48, Loan outcome23 injection cũng PASS. Các số giữ đúng lượt, không cộng hoặc gọi là đang chạy. Postmerge exact-main02ba1db HTTP2641/browser49 và kiểm chứng No15/dashboard PR58 ghi tại [checkpoint toàn dự án](<../docs/checkpoints/project-completion.md>).
 
 Row locks/FK/check/generated UNIQUE không chứng minh filesystem/SMTP atomicity. COMMIT acknowledgement mất/rollback throw/false/noactive phải bảo toàn file có thể còn tham chiếu,500/đọc lại/đối soát thay vì hứa rollback. Classroom DELETE lấy avatar/history current dưới room lock, không dùng pre-lock snapshot để unlink; Loan/Device giữ parent-device order đã chốt. Test fault triggers chỉ temporary DB thử và được cleanup, không đưa schema app. Oracle MySQL/chạy máy A-B mới/crash/real disconnect chưa chứng minh; ảnh inbox mail là lịch sử, không gửi `.invalid` hoặc công bố secret.
 
 
-**Sổ kết quả ALL01 hiện hành:** xem [ma trận và sổ rerun trong PROGRESS](<../PROGRESS.md>). Số test cũ ở checkpoint giữ đúng ngày/SHA; kết quả đang chạy không tự biến thành PASS. Technical local PASS không phải nghiệm thu/approval/merge/Closed ALL01.
+**Hiện hành:** PR56 đã merged/#41 Closed, smoke main mới có bằng chứng, không còn gate ALL01 “đang chạy”. Số test ở checkpoint cũ giữ ngày/SHA; không lấy local PASS để giả review/approval. [PROGRESS](<../PROGRESS.md>) tách T4 đã main khỏi PR58 đang chờ merge.
 
-**Frontend final ALL01 mới:** Register uncertain lock/no replay/strict200valid/create201matchedemailstatus0/clear password+File/Unicode guards đã có **153/153 unit PASS**, production **build79modules PASS**. Unit144 baseline/152 intermediate không cộng với153. Không browser A E2E/live Gmail mới; backend/browser pending khác theo [sổ ALL01](<../PROGRESS.md>).
+**Frontend:** ALL01153/153/build79 là lượt trước merge; đợt toàn dự án159/159/build82 PASS. Accounts browser13 và Header39 có kiểm chứng thực; không có live Gmail mới. Schema/seed không đổi; User hash mới Argon2id vẫn nằm trong cột hiện có, Admin bcrypt giữ nguyên.
 
 
 [Kiểm chứng toàn dự án](<../docs/checkpoints/project-completion.md>) ghi postmerge02ba1db và No15/dashboardmới. Schema/seedkhông đổi; không gọi24/27mainthành27/27trướckhimerge#57.

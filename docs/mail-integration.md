@@ -76,27 +76,13 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 
 ### 4.1. T4-A02 (#33 — No12: Admin xác nhận cấp lại mật khẩu)
 
-Chỉ gọi gửi email **sau khi** cập nhật mật khẩu tạm trong transaction DB; nếu `$mailResult['ok'] !== true`, phải `rollBack()` ngay và trả HTTP `502`. Ví dụ rút gọn bên dưới không thay thế xử lý `COMMIT` thực tế: nếu `COMMIT` mất acknowledgement, chỉ khi rollback transaction còn mở **thành công** mới có thể khẳng định mật khẩu cũ/cờ được giữ. Nếu chưa xác định kết quả, trả lỗi an toàn để đọc lại/đối soát, không tự reset/gửi email lại:
+Không sao chép một transaction rút gọn vào controller khác. [UserModel](<../final-api/app/model/user.php>) là transaction owner: khóa User row, kiểm cờ reset hiện tại, sinh mật khẩu, băm bằng `user_hash_password()` (Argon2id), cập nhật rồi gọi mail trước commit.
 
-```php
-$pdo->beginTransaction();
-try {
-    // 1. Sinh mật khẩu mới, băm bằng password_hash() và cập nhật users + xóa reset_requested/reset_requested_at
-    // 2. Gửi email trong transaction trước khi commit
-    $mailResult = mail_send_reset_password($user['email'], $user['name'], $newPassword);
-    if (!$mailResult['ok']) {
-        $pdo->rollBack();
-        throw new ApiException(502, $mailResult['message']);
-    }
+- Mail thất bại và rollback được xác nhận: trả502, mật khẩu/cờ cũ còn nguyên. Không tự gửi lại.
+- Mất COMMIT acknowledgement hoặc rollback không xác định: không hứa dữ liệu cũ được giữ; trả lỗi an toàn và yêu cầu đối soát. Thư có thể đã được SMTP nhận trước khi lỗi DB xảy ra.
+- Chỉ ghi thành công sau commit được xác nhận; không dùng `inTransaction() === false` làm bằng chứng rollback, không để một `rollBack()` ném lỗi che kết quả chưa xác định.
 
-    $pdo->commit();
-} catch (Throwable $exception) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    throw $exception;
-}
-```
+[Hồi quy A02](<checkpoints/t4-a02-user-management-reset.md>) kiểm cả success/failure và injected commit outcome. Helper mail không tự quản lý DB/filesystem.
 
 ### 4.2. T4-A03 (#34 — No13/No14: Đăng ký tài khoản và gửi email kích hoạt)
 
