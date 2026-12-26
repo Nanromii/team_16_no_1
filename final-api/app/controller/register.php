@@ -272,7 +272,8 @@ class RegisterController
 
     /*
      * Re-validate inputs, save optional avatar, insert pending user inside a transaction, and send activation email.
-     * Cleans up newly saved avatar on any failure and removes replaced expired user's old avatar only after commit.
+     * Cleans up newly saved avatar on proven failures (keeps it on unknown COMMIT outcome),
+     * and removes replaced expired user's old avatar only after commit.
      */
     public function create(
         array $postInput,
@@ -307,11 +308,16 @@ class RegisterController
                 'avatar' => $savedAvatar,
             ], $mailer, $tokenGenerator, $commitTransaction);
         } catch (Throwable $exception) {
-            if ($savedAvatar !== '') {
+            if ($savedAvatar !== '' && !($exception instanceof RegistrationCommitException && !$exception->avatarCleanupSafe)) {
                 try {
-                    $remover($savedAvatar);
+                    // Rollback/connection failure can leave the write outcome
+                    // unknown. Never unlink an avatar still referenced by a row;
+                    // an unavailable reference check must preserve it as well.
+                    if (!$this->model->avatarIsReferenced($savedAvatar)) {
+                        $remover($savedAvatar);
+                    }
                 } catch (Throwable $cleanupException) {
-                    error_log('[no1-register] new avatar rollback cleanup failed: ' . $cleanupException->getMessage());
+                    error_log('[no1-register] new avatar cleanup pending; reconcile database references.');
                 }
             }
             throw $exception;

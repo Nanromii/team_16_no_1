@@ -58,3 +58,16 @@ $env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=
 $env:NO1_TEST_USER = 'root'
 & $php -c $phpIni tests/auth_check.php
 ```
+
+## 5. T4-ALL01 — trạng thái và quyền cộng dồn (26/12/2026)
+
+T2 đã nghiệm thu; tài khoản T4 **#32–34 Closed, PR45/49/53 merged** trên main ban đầu ALL01 `1f70f5e` theo điều phối. [Register/activate](<checkpoints/t4-a03-register-activate.md>) và [quên/reset/quản lý user](<checkpoints/t4-a02-user-management-reset.md>) là luồng thật, không kế hoạch chưa bắt đầu. Profile/change-password T5 vẫn chưa done. Tổng #41 còn blocked chờ audit/fix/test, `test/t4-integration` chưa PR; không giả acceptance/approval mới.
+
+- Public register/forgot/login vẫn bắt CSRF; activate GET là ngoại lệ link email đã chốt. 403 không tự logout/retry mọi ghi: phiên/role/token phải được đọc lại qua lifecycle chung; token quay vòng không cho create/reset/mượn/xóa phát lại tự động.
+- User mỗi request recheck status; borrow/return còn recheck User dưới shared DB lock trong transaction. Lock0/2/delete account không thể bị vượt bằng session cũ hoặc sửa hash.
+- Register giữ password/File trong memory qua validate/Sửa lại, không browser storage; unmount/identity/generation phải vô hiệu late response và giải phóng preview/sensitive state. Lỗi transport/500 ở final write có thể đã commit, không hứa rollback hay gửi lại ngay.
+- Mail DATA final250 đã accepted không bị biến thành failure bởi QUIT; post-mail DB commit unknown phải thông báo/đối soát an toàn. Chi tiết [contract outcome](<api-contract.md#12-all01--outcome-mail-và-lifecycle-theo-source-hiện-hành>), [mail](<mail-integration.md>).
+
+**Mới ALL01:** Auth46/login54 PASS, mail71/A02backend101/A03backend90 (CGI413+exact-expiry SUT) PASS do điều phối xác nhận; Node accounts+nav30 và all frontend152 PASS tại snapshot này, final frontend sau Register FE guards **153/153 + build79modules PASS**;152 là intermediate, không cộng số. Không dùng46/54/67/99/87 lịch sử thành lần mới. Email inbox artifacts là lịch sử, không có credentials/recipient được ủy quyền cho SMTP live mới, không tuyên bố gửi live mới. [Ma trận/kết quả](<../PROGRESS.md>) là nguồn tổng.
+
+**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.

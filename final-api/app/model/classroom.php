@@ -1,9 +1,57 @@
 <?php
 declare(strict_types=1);
 
+class ClassroomHistoryConflict extends RuntimeException
+{
+}
+
 class ClassroomModel
 {
     private PDO $db;
+    private string $writeOutcome = 'not_started';
+
+    public function writeOutcome(): string
+    {
+        return $this->writeOutcome;
+    }
+
+    private function beginWrite(): void
+    {
+        $this->writeOutcome = 'not_started';
+        $this->db->beginTransaction();
+        $this->writeOutcome = 'active';
+    }
+
+    private function commitWrite(): void
+    {
+        // A failed COMMIT may have reached the server. Never infer rollback from
+        // inTransaction() after a lost acknowledgement, even if rollback succeeds.
+        $this->writeOutcome = 'unknown';
+        if (!$this->db->commit()) {
+            throw new RuntimeException('Classroom COMMIT was not acknowledged.');
+        }
+        $this->writeOutcome = 'committed';
+    }
+
+    private function rollbackWrite(?Throwable $cause = null): void
+    {
+        $commitWasAttempted = $this->writeOutcome === 'unknown';
+        try {
+            // InnoDB automatically rolls back a deadlock victim's transaction.
+            $deadlockRolledBack = $cause instanceof PDOException
+                && (int) ($cause->errorInfo[1] ?? 0) === 1213;
+            if (!$commitWasAttempted && $deadlockRolledBack && !$this->db->inTransaction()) {
+                $this->writeOutcome = 'rolled_back';
+            } elseif ($this->db->inTransaction() && $this->db->rollBack() && !$commitWasAttempted) {
+                $this->writeOutcome = 'rolled_back';
+            } elseif ($this->writeOutcome !== 'not_started') {
+                $this->writeOutcome = 'unknown';
+            }
+        } catch (Throwable $exception) {
+            $this->writeOutcome = 'unknown';
+            error_log('Classroom rollback could not be confirmed: ' . $exception->getMessage());
+        }
+    }
 
     public function __construct(PDO $db)
     {
@@ -12,7 +60,7 @@ class ClassroomModel
 
     public function create(array $data): array
     {
-        $this->db->beginTransaction();
+        $this->beginWrite();
 
         try {
             $statement = $this->db->prepare(
@@ -31,23 +79,17 @@ class ClassroomModel
                 throw new RuntimeException('Không thể đọc phòng học vừa tạo.');
             }
 
-            $this->db->commit();
+            $this->commitWrite();
             return $classroom;
         } catch (Throwable $exception) {
-            if ($this->db->inTransaction()) {
-                try {
-                    $this->db->rollBack();
-                } catch (Throwable $rollbackException) {
-                    error_log('Classroom transaction rollback failed: ' . $rollbackException);
-                }
-            }
+            $this->rollbackWrite($exception);
             throw $exception;
         }
     }
 
     public function update(int $id, array $data): ?array
     {
-        $this->db->beginTransaction();
+        $this->beginWrite();
 
         try {
             $lock = $this->db->prepare(
@@ -58,7 +100,7 @@ class ClassroomModel
             $existing = $lock->fetch();
 
             if ($existing === false) {
-                $this->db->rollBack();
+                $this->rollbackWrite();
                 return null;
             }
 
@@ -97,19 +139,13 @@ class ClassroomModel
                 throw new RuntimeException('Không thể đọc phòng học vừa cập nhật.');
             }
 
-            $this->db->commit();
+            $this->commitWrite();
             return [
                 'classroom' => $classroom,
                 'previous_avatar' => $previousAvatar,
             ];
         } catch (Throwable $exception) {
-            if ($this->db->inTransaction()) {
-                try {
-                    $this->db->rollBack();
-                } catch (Throwable $rollbackException) {
-                    error_log('Classroom update rollback failed: ' . $rollbackException);
-                }
-            }
+            $this->rollbackWrite($exception);
             throw $exception;
         }
     }
@@ -181,12 +217,33 @@ class ClassroomModel
         return (int) $statement->fetchColumn() === 1;
     }
 
-    public function delete(int $id): bool
+    public function delete(int $id): ?array
     {
-        $statement = $this->db->prepare('DELETE FROM classrooms WHERE id = :id');
-        $statement->execute(['id' => $id]);
+        $this->beginWrite();
+        try {
+            $lock = $this->db->prepare(
+                'SELECT id, avatar FROM classrooms WHERE id = :id LIMIT 1 FOR UPDATE'
+            );
+            $lock->execute(['id' => $id]);
+            $classroom = $lock->fetch();
+            if ($classroom === false) {
+                $this->rollbackWrite();
+                return null;
+            }
 
-        return $statement->rowCount() > 0;
+            // The parent-row lock also serializes FK inserts referencing this room.
+            // Read both history and avatar only after acquiring that lock.
+            if ($this->hasHistory($id)) {
+                throw new ClassroomHistoryConflict('Phòng học đã có lịch sử mượn thiết bị, không thể xóa.');
+            }
+            $statement = $this->db->prepare('DELETE FROM classrooms WHERE id = :id');
+            $statement->execute(['id' => $id]);
+            $this->commitWrite();
+            return ['avatar' => (string) $classroom['avatar']];
+        } catch (Throwable $exception) {
+            $this->rollbackWrite($exception);
+            throw $exception;
+        }
     }
 
     public function avatarIsReferenced(string $filename): bool

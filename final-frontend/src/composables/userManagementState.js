@@ -45,7 +45,7 @@ export function getUserStatusLabel(status) {
 /*
  * Manage No12 admin user list filters, pagination, and single-flight lock/unlock/delete/reset actions.
  */
-export function createUserManagementState({ api, confirm }) {
+export function createUserManagementState({ api, confirm, refreshSession = async () => (await api.refreshSession()).data }) {
   const draftFilters = reactive({
     status: '',
     keyword: '',
@@ -277,6 +277,31 @@ export function createUserManagementState({ api, confirm }) {
     })
   }
 
+  // Recover session/CSRF explicitly, never replaying the rejected mutation.
+  // 403 alone cannot distinguish expired CSRF from lost Admin authorization.
+  async function recoverSession() {
+    if (!active || loading.value || actionUserId.value !== null) return
+    const revision = ++requestRevision
+    loading.value = true
+    error.value = ''
+    try {
+      const session = await refreshSession()
+      if (!active || revision !== requestRevision) return
+      if (session?.authenticated !== true || session.role !== 'admin') {
+        permissionDenied.value = true
+        clearAdminData()
+        error.value = 'Phiên quản trị không còn quyền truy cập. Vui lòng đăng nhập lại.'
+        return
+      }
+      permissionDenied.value = false
+      await fetchPage(1, applied, perPage.value)
+    } catch (requestError) {
+      if (active && revision === requestRevision) applyError(requestError)
+    } finally {
+      if (active && revision === requestRevision) loading.value = false
+    }
+  }
+
   function dispose() {
     active = false
     ++requestRevision
@@ -304,6 +329,7 @@ export function createUserManagementState({ api, confirm }) {
     toggleStatus,
     removeUser,
     resetPassword,
+    recoverSession,
     dispose,
   }
 }

@@ -17,16 +17,30 @@ export function normalizeUnicodeText(value) {
  */
 function isValidEmailFormat(email) {
   if (/[\r\n\0\s]/.test(email)) return false
-  const parts = email.split('@')
-  if (parts.length !== 2) return false
-  const [local, domain] = parts
-  if (!local || !domain || local.length > 64 || domain.length > 253) return false
-  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false
+  const separator = email.lastIndexOf('@')
+  if (separator < 1) return false
+  const local = email.slice(0, separator)
+  const domain = email.slice(separator + 1)
+  if (!domain || local.length > 64 || domain.length > 253) return false
+  // FILTER_VALIDATE_EMAIL does not accept arbitrary Unicode/comments in the
+  // local part. Support its ASCII dot-atom and quoted local forms, including @
+  // inside a quoted local part, instead of validating only the domain.
+  const dotAtom = /^[a-zA-Z0-9!#$%&'*+\-/=?^_`{|}~]+(?:\.[a-zA-Z0-9!#$%&'*+\-/=?^_`{|}~]+)*$/
+  const quotedLocal = /^"(?:[\x21\x23-\x5B\x5D-\x7E]|\\[\x21-\x7E])*"$/
+  if (!dotAtom.test(local) && !quotedLocal.test(local)) return false
+  if (domain.startsWith('[') && domain.endsWith(']')) {
+    const address = domain.slice(1, -1)
+    if (address.startsWith('IPv6:')) {
+      try { return new URL(`http://[${address.slice(5)}]/`).hostname.startsWith('[') } catch { return false }
+    }
+    return /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(address)
+      && address.split('.').every((octet) => Number(octet) <= 255)
+  }
   if (domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return false
   const labels = domain.split('.')
   if (labels.length < 2) return false
   return labels.every((label) => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(label))
-    && /[a-zA-Z]{2,}$/.test(labels[labels.length - 1])
+    && !/^[0-9]+$/.test(labels[labels.length - 1])
 }
 
 /*

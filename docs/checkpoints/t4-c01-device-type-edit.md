@@ -1,6 +1,11 @@
 # T4-C01 — No7: Sửa loại thiết bị
 
-> **HIỆN HÀNH 21/12/2026: Completed / Closed.** PR #43 merged main `19a954f`; mục1–8 là hồ sơ lịch sử (các câu chưa merge/In Progress chỉ đúng tại thời điểm ghi). Bổ sung đối chiếu từng gate, smoke mới và bàn giao C03 ở mục9.
+## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
+
+No7 / #38 / PR43 merged; Completed cá nhân đã có nguồn checklist/CI/smoke tại mục9. Main ban đầu ALL01 `1f70f5e`, #32–40 Closed; không suy Completed tổng T4. **#41 In Progress, đã gỡ blocked theo bằng chứng dependency26/12**, branch `test/t4-integration` chưa PR. Không tick acceptance review/merge/Closed/nghiệm thu ALL01; T5/profile/dashboard và NC chưa done. Review đúng nguồn **COMMENTED hoặc issue comment**, không giả APPROVED. [Ma trận AC đầy đủ và kết quả mới ALL01](<../../PROGRESS.md>) là nguồn trạng thái tổng.
+
+> **Lưu trữ lịch sử C01/No7:** toàn bộ các mục đánh số bên dưới là snapshot triển khai/test/gate tại ngày và SHA được ghi (20–26/12 trước ALL01). Các câu chưa merge/Open/In Progress/Ready/disabled/B endpoint chưa có chỉ đúng khi ghi, không hiện hành; giữ nguyên số test và loại fixture/mock/real, không biến thành rerun mới. Phần “ALL01 bổ sung” cuối tài liệu tách riêng kết quả mới.
+
 
 ## 1. Nhận diện, gate và trạng thái
 
@@ -231,3 +236,17 @@ Checklist GitHub #38: mục11 **8/8**, mục12 **6/6** giữ nguyên; acceptance
 Chủ repo trực tiếp xác nhận trạng thái đã merge/Closed và yêu cầu đồng bộ toàn bộ checklist trong yêu cầu triển khai C03 ngày21/12/2026; đây là **nguồn xác nhận của chủ repo**, không tự nhận đã truy cập máy A/B/C hoặc có approval mới. GitHub API được đọc trực tiếp ngày21/12, không dùng snapshot người dùng thay dữ liệu. C03 chỉ phụ thuộc #13 + #39; ALL01 #41 vẫn blocked vì các phần A/B/C khác, không gỡ gate gộp T4/T5.
 
 C03 có thể đọc max_hours sau khi khóa parent loại → device và recheck device_type_id hint; C01 update giữ cùng thứ tự, không cập nhật lịch sử khi đổi giới hạn. Đã có real C01 PUT vs borrow và DB protocol transfer/edit/delete trong [checkpoint C03](<t4-c03-borrow-return.md>); không thêm C01 thành dependency #40. Kết quả lịch sử mục1–8 giữ nguyên số liệu/ý nghĩa.
+
+
+## ALL01 bổ sung — kết quả mới, không cộng số lịch sử
+
+- Runtime đo **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32**; npm ci exact PASS. DB/API/session/tệp riêng loopback43361, DB3306 không đụng. Frontend144 là baseline trước fixes; **153/153 PASS sau Register FE guards, production build79modules PASS**;152 là intermediate, không cộng số.
+- **Auth46/login54/upload48/schema142 PASS mới**. Schema trên DB fresh `final_course` cùng isolated43361, không nới guard/import đè DB cũ. **Mail71/A02backend101/A03backend90 PASS mới**, accounts+nav30 PASS. A03 actual HTTP/CGI413+exact-expiry SUT SQL clock+commit thật rồi throw giữ avatar; A concurrency là2PDO locks, không parallel HTTP, không browser A E2E/live Gmail mới.
+- **Classroom update230/fault42/browser36 PASS mới**, actual PHP/DB/CGI413/COMMIT rồi throw; **No2 52/No3 414/B02edge378(gồm device218)/History135 PASS mới**. Không cộng count con hoặc số cũ.
+- **Loan outcome23 PASS mới**: PDO injected + file owned thật, thay số9 baseline chứ không cộng. **Device outcome6 PASS mới**: PDO fault, không DB. COMMITattempt là boundary irreversible; rollback throw/false/noactive giữ ảnh và500, confirmed rollback hoặc deadlock1213 auto rollback xác định mới cleanup/conflict. Không real network disconnect/crash.
+- **B03first2792 PASS** HTTP/PDO/CGI413 + real borrow/DELETE hai thứ tự; API copy lúc đó chưa gồm toàn fixes A/Classroom đang song song nên **chưa final toàn patch**. **B03 browser49 PASS mới**, gồm Unicode100emoji/101reject/NFC; fault/delay injection không là outage DB thật.
+- Suite No16/B03 final cùng browser/regression khác **đang chạy/chưa xác nhận tại ALL01** tới khi điều phối gửi final; không kế thừa644/1248/427/2591/113 hoặc browser cũ thành lần mới. [Ma trận PROGRESS](<../../PROGRESS.md>) là nguồn cập nhật tổng.
+- Receipt Gmail21–23/12 chỉ là artifact lịch sử. Chưa có credentials/recipient được ủy quyền cho live mới; không gọi loopback SMTP là inbox. Oracle MySQL/máy A-B mới/real disconnect chưa chứng minh.
+- #37 smoke exact-main/AC cuối cần đối chiếu; #41 vẫn blocked, chưa PR/review/merge/Closed/nghiệm thu ALL01. Không commit trong đợt docs này, không suy T5/NC done.
+
+**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.

@@ -86,7 +86,9 @@ Truy cập **http://127.0.0.1:5173/#/login** bằng tài khoản demo trong hư�
 
 Thiết lập runtime, build, cấu hình Windows/XAMPP và giới hạn upload: xem [hướng dẫn môi trường phát triển](<docs/development-setup.md>).
 
-Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11. Bộ lọc và số dòng đã áp dụng được giữ khi tải lại; Thêm/Sửa thiết bị là vị trí dành cho B03, chưa có form ghi. Trạng thái PR/kiểm thử/merge được ghi trong [tiến độ](<PROGRESS.md>), không suy hoàn tất từ việc menu đã hiện.
+Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile/dashboard T5 và NC chưa done**.
+
+**Snapshot T4-ALL01 26/12/2026:** main ban đầu `1f70f5e`; #32–40 Closed, PR43/44/45/46/47/49/50/53/55 merged theo điều phối. **Tổng T4 vẫn In Progress, #41 blocked chờ audit/fix/test**, `test/t4-integration` chưa PR. #37 merged/Closed nhưng thiếu smoke exact-main/AC cuối trong body, chưa chứng nhận Completed. Local fixes/test không thay review/merge/Closed/nghiệm thu ALL01; review nguồn là COMMENTED/comment, không giả approval. [Tiến độ và ma trận AC](<PROGRESS.md>) tách kết quả mới khỏi số test lịch sử.
 
 ## 6. Quy trình phát triển và CI
 

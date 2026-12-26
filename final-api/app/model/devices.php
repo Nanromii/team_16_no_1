@@ -154,14 +154,18 @@ class DeviceModel
             $committing = true;
             if (!$this->db->commit()) throw new RuntimeException('Device commit was not acknowledged.');
         } catch (Throwable $error) {
-            $rollbackKnown = !$committing;
+            $number = $error instanceof PDOException ? (int) ($error->errorInfo[1] ?? 0) : 0;
+            $rollbackKnown = false;
             try {
                 if ($this->db->inTransaction()) {
                     if (!$this->db->rollBack()) throw new RuntimeException('Device rollback was not acknowledged.');
-                    $rollbackKnown = true;
+                    // A successful rollback after a COMMIT attempt does not prove
+                    // that the attempted COMMIT was never applied by the server.
+                    $rollbackKnown = !$committing;
+                } elseif (!$committing && $number === 1213) {
+                    $rollbackKnown = true; // InnoDB deadlock victim auto-rollback.
                 }
             } catch (Throwable $rollbackError) {
-                $rollbackKnown = false;
                 error_log('Device transaction rollback failed; reconcile images: ' . $rollbackError->getMessage());
             }
             if ($filename !== null) {

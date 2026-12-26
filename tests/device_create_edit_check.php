@@ -522,6 +522,30 @@ try {
         if($borrowFirst) foreach(['validate','update'] as $step)
             readonly_request(curl_request($admin,['id'=>(string)$device],fields($loanType,'0001',$step),$png),409);
     }
+    // ALL01: both REAL endpoints contend for the same device row in a known order.
+    // DELETE must use the current loan state; borrow must use current existence.
+    foreach ([true, false] as $borrowFirst) {
+        $deleteType = fixture_type(); $device = fixture_device($deleteType, '0001');
+        $borrow = fn()=>on_second_server(fn()=>curl_request($user, [], [
+            'device_id'=>(string)$device, 'classroom_id'=>(string)$roomId,
+            'start_transaction_plan'=>'2026-01-01 08:00:00', 'end_transaction_plan'=>'2026-01-01 09:00:00',
+            'borrow_note'=>$tag.' delete race',
+        ], $png, path:'borrow.php'));
+        $delete = fn()=>curl_request($admin, ['id'=>(string)$device], [], method:'DELETE');
+        $results = http_race($borrowFirst ? [$borrow, $delete] : [$delete, $borrow],
+            'SELECT id FROM devices WHERE id='.$device.' FOR UPDATE', 'devices');
+        if ($borrowFirst) {
+            check($results[0]->code === 201 && $results[1]->code === 409,
+                'Real borrow wins: DELETE returns409 and preserves committed loan/device/image');
+            $current = expect_json(curl_request($admin, ['id'=>(string)$device], [], method:'GET'), 200);
+            check($current->loan_status === 'borrowed', 'Borrow-first device remains borrowed');
+        } else {
+            check($results[0]->code === 200 && in_array($results[1]->code, [404,409], true),
+                'Real DELETE wins: borrow rejects missing device without FK500');
+            $count = $pdo->prepare('SELECT COUNT(*) FROM transactions WHERE device_id=?'); $count->execute([$device]);
+            check((int)$count->fetchColumn() === 0, 'Delete-first leaves no transaction or borrowed image row');
+        }
+    }
     // B03 HTTP create -> C03 HTTP borrow/return -> B02 history projections.
     // Every entity is owned by this suite; this is focused integration evidence,
     // not an assertion that the separate ALL01 acceptance gate is complete.

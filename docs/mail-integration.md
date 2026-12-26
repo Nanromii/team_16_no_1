@@ -66,6 +66,7 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 ### Quy ước an toàn bắt buộc
 
 - **Không tự retry ngầm**: mỗi lần gọi chỉ gửi đúng 1 lần để controller chủ động rollback/dọn dẹp.
+- **Ranh giới SMTP đã nhận thư:** phản hồi `250` cuối `DATA` là xác nhận SMTP đã xếp thư vào hàng đợi. Sau mốc này, lỗi đóng phiên `QUIT` (EOF/từ chối/timeout) chỉ là lỗi kết thúc kết nối, không biến kết quả gửi thành thất bại và không khiến A02/A03 rollback dữ liệu đã gửi qua email. Mất phản hồi ngay tại `DATA` vẫn là kết quả vận chuyển chưa thể bảo đảm; helper không tự gửi lại.
 - **Không lộ bí mật**: kết quả trả về và `error_log` (`[no1-mail] operation=... error_code=...`) không bao giờ chứa mật khẩu SMTP, App Password, mật khẩu tạm, activation token hay địa chỉ email thật.
 - **Chống lạm dụng và lỗi định dạng**: chặn ký tự điều khiển `\r`, `\n`, `\0` (header injection), chặn mọi địa chỉ thuộc miền seed `.invalid`, escape HTML bằng `htmlspecialchars(..., ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`.
 
@@ -75,7 +76,7 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 
 ### 4.1. T4-A02 (#33 — No12: Admin xác nhận cấp lại mật khẩu)
 
-Chỉ gọi gửi email **sau khi** cập nhật mật khẩu tạm trong transaction DB; nếu `$mailResult['ok'] !== true`, phải `rollBack()` ngay và trả HTTP `502`:
+Chỉ gọi gửi email **sau khi** cập nhật mật khẩu tạm trong transaction DB; nếu `$mailResult['ok'] !== true`, phải `rollBack()` ngay và trả HTTP `502`. Ví dụ rút gọn bên dưới không thay thế xử lý `COMMIT` thực tế: nếu `COMMIT` mất acknowledgement, chỉ khi rollback transaction còn mở **thành công** mới có thể khẳng định mật khẩu cũ/cờ được giữ. Nếu chưa xác định kết quả, trả lỗi an toàn để đọc lại/đối soát, không tự reset/gửi email lại:
 
 ```php
 $pdo->beginTransaction();
@@ -99,7 +100,7 @@ try {
 
 ### 4.2. T4-A03 (#34 — No13/No14: Đăng ký tài khoản và gửi email kích hoạt)
 
-Khi gửi email kích hoạt thất bại (`!$mailResult['ok']`), phải xóa bản ghi `users` vừa tạo và xóa tệp ảnh đại diện tạm (nếu có) trước khi trả HTTP `502`:
+Khi gửi email kích hoạt thất bại (`!$mailResult['ok']`), rollback bản ghi `users` vừa tạo và dọn tệp ảnh đại diện mới (nếu có) trước khi trả HTTP `502`. Khi `COMMIT` thất bại/mất acknowledgement sau gửi mail, **không** coi đó là bằng chứng rollback: nếu không rollback xác nhận được thì giữ avatar để tránh xóa tệp của tài khoản có thể đã commit, trả `500` hướng dẫn kiểm tra email/liên hệ quản trị viên. Đường cleanup/đối soát này không tự gửi lại mail hay triển khai outbox/schema mới. Ví dụ minh họa lỗi mail (không phải lỗi commit):
 
 ```php
 $mailResult = mail_send_activation_email($email, $name, $activationToken);

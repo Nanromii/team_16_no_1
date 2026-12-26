@@ -78,6 +78,14 @@ try {
   await page.locator('#code:enabled').waitFor()
   await page.locator('#device_type_id:enabled option[value="1"]').waitFor({ state: 'attached' })
   await page.locator('#device_type_id').selectOption('1')
+  // Native maxlength counts UTF-16, not the API's NFC Unicode code points.
+  // Use actual keyboard insertion (not reactive assignment) to catch truncation.
+  await page.locator('#name').focus()
+  await page.keyboard.insertText('😀'.repeat(100))
+  check(await page.locator('#name').inputValue() === '😀'.repeat(100), 'native create input accepts 100 non-BMP Unicode characters')
+  await page.locator('#name').fill('')
+  await page.keyboard.insertText('e\u0301'.repeat(100))
+  check(await page.locator('#name').inputValue() === 'e\u0301'.repeat(100), 'native create input does not truncate before NFC normalization')
   await page.locator('#name').fill('NO9 Browser Form')
   await page.locator('#description').fill('Real browser form create')
   await page.waitForFunction(() => /^[A-Z0-9]{6}$/.test(document.querySelector('#code')?.value || ''))
@@ -111,6 +119,20 @@ try {
   check(await page.locator('#code').inputValue() === devA.code, 'GET pre-fills selected device code')
   check(await page.locator('#device_type_id').inputValue() === '1', 'GET pre-fills device type')
   check(await page.locator('#name').inputValue() === devA.name, 'GET pre-fills name')
+
+  // Verify the real edit input and server boundary with 100/101 code points.
+  await page.locator('#name').fill('')
+  await page.locator('#name').focus()
+  await page.keyboard.insertText('😀'.repeat(101))
+  check(await page.locator('#name').inputValue() === '😀'.repeat(101), 'native edit input preserves over-limit text for a visible validation error')
+  const unicodePosts = posts
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  check(posts === unicodePosts && await page.locator('#name-error').isVisible(), '101 Unicode characters are rejected locally, not silently truncated')
+  await page.locator('#name').fill('😀'.repeat(100))
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Xác nhận cập nhật thiết bị', exact: true }).waitFor()
+  check((await device(devA.id)).name === devA.name, '100 Unicode characters pass real server validate without writing')
+  await page.getByRole('button', { name: 'Sửa lại', exact: true }).click()
 
   // 6. Validate with new text + file - no write
   await page.locator('#name').fill('  NO9 Updated Name\u{3000}')

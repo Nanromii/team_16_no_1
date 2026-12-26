@@ -287,6 +287,49 @@ test('failed write requests (502, 409, network) never auto-retry', async () => {
   assert.equal(state.error.value, 'User đang mượn thiết bị, không thể xóa.')
 })
 
+test('explicit CSRF/session recovery reloads reads only and never replays a failed mutation', async () => {
+  let writes = 0
+  let reads = 0
+  let refreshes = 0
+  const user = { id: 8, email: 'user08@example.com', status: 1, reset_requested: 1 }
+  const state = createUserManagementState({
+    api: {
+      async get() { reads++; return createMockUserList([user]) },
+      async post() { writes++; throw new ApiError('Mã xác thực phiên không hợp lệ.', { status: 403, kind: 'http' }) },
+    },
+    confirm: async () => true,
+    refreshSession: async () => { refreshes++; return { authenticated: true, role: 'admin', account: { id: 1 } } },
+  })
+  await state.load()
+  await state.resetPassword(user)
+  assert.equal(state.permissionDenied.value, true)
+  await state.recoverSession()
+  assert.equal(refreshes, 1)
+  assert.equal(reads, 2)
+  assert.equal(writes, 1)
+  assert.equal(state.permissionDenied.value, false)
+  assert.equal(state.items.value.length, 1)
+})
+
+test('session recovery stays fail-closed for a non-admin and ignores an unmounted response', async () => {
+  const pending = createDeferred()
+  let reads = 0
+  const state = createUserManagementState({
+    api: { async get() { reads++; return createMockUserList([]) } },
+    confirm: async () => true,
+    refreshSession: async () => ({ authenticated: true, role: 'user' }),
+  })
+  await state.recoverSession()
+  assert.equal(state.permissionDenied.value, true)
+  assert.equal(reads, 0)
+  const unmounted = createUserManagementState({ api: { async get() { reads++; } }, confirm: async () => true, refreshSession: () => pending.promise })
+  const run = unmounted.recoverSession()
+  unmounted.dispose()
+  pending.resolve({ authenticated: true, role: 'admin' })
+  await run
+  assert.equal(reads, 0)
+})
+
 test('clamps back to previous page when deleting the last item on the last page', async () => {
   const requestedPages = []
   const pageOneUser = { id: 1, email: 'u1@example.com', name: 'U1', avatar: '', status: 1, reset_requested: 0, created: '2026-12-20 08:00:00' }

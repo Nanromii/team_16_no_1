@@ -107,6 +107,16 @@ test('validateRegistrationDraft enforces exact boundaries (email 100/101, passwo
   assert.equal(pw33.errors.password, 'Mật khẩu từ 8 đến 32 ký tự.')
 })
 
+test('registration email syntax matches PHP for local characters, short TLD and address literals', () => {
+  const draft = { password: 'Pass1234', password_confirmation: 'Pass1234', name: 'Test', introduction: '' }
+  for (const email of ['a(b)@example.com', 'á@example.com', 'a<b>@example.com', 'a..b@example.com']) {
+    assert.equal(validateRegistrationDraft({ ...draft, email }).valid, false, email)
+  }
+  for (const email of ['a@example.c', 'teacher@[127.0.0.1]', 'teacher@[IPv6:::1]', '"a@b"@example.com', 'a!b@example.com']) {
+    assert.equal(validateRegistrationDraft({ ...draft, email }).valid, true, email)
+  }
+})
+
 test('maskPasswordForConfirmation hides plaintext and buildRegistrationFormData preserves fields and optional file', () => {
   const masked = maskPasswordForConfirmation('Secret1234')
   assert.equal(masked.includes('Secret'), false)
@@ -260,6 +270,33 @@ test('createRegisterState blocks double-click submit, returns to Step 1 on 422, 
   assert.equal(networkPostCount, 2)
   assert.equal(networkState.step.value, 2)
   assert.ok(networkState.requestError.value.length > 0)
+  assert.equal(networkState.uncertainWrite.value, true)
+  assert.equal(networkState.form.password, '')
+  networkState.backToEdit()
+  await networkState.submitCreate()
+  await networkState.submitValidate()
+  assert.equal(networkState.step.value, 2)
+  assert.equal(networkPostCount, 2, 'manual retry/back cannot replay an uncertain registration')
+})
+
+test('registration rejects malformed validate/create success and never reports unknown writes completed', async () => {
+  const draft = { email: 'strict@example.com', password: 'Pass1234', password_confirmation: 'Pass1234', name: 'Strict', introduction: '' }
+  for (const response of [{ code: 201, data: { valid: true } }, { code: 200, data: { valid: false } }, { code: 200, data: null }]) {
+    const state = createRegisterState({ api: { post: async () => response } })
+    Object.assign(state.form, draft)
+    await state.submitValidate()
+    assert.equal(state.step.value, 1)
+  }
+  for (const response of [{ code: 200, data: { email: draft.email, status: 0 } }, { code: 201, data: { email: 'other@example.com', status: 0 } }, { code: 201, data: null }]) {
+    let posts = 0
+    const state = createRegisterState({ api: { post: async () => ++posts === 1 ? { code: 200, data: { valid: true } } : response } })
+    Object.assign(state.form, draft)
+    await state.submitValidate(); await state.submitCreate(); await state.submitCreate()
+    assert.equal(state.step.value, 2)
+    assert.equal(state.uncertainWrite.value, true)
+    assert.equal(state.completedEmail.value, '')
+    assert.equal(posts, 2)
+  }
 })
 
 test('createActivateState handles 200/400/410/409/network, extra params, token switch cancellation, and unmount dispose', async () => {

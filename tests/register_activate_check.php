@@ -63,7 +63,10 @@ function assert_a03_api_error(
  */
 function connect_a03_test_db(): PDO
 {
-    $dsn = getenv('NO1_TEST_DSN') ?: 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4';
+    $dsn = getenv('NO1_TEST_DSN');
+    if (!is_string($dsn) || $dsn === '' || !getenv('NO1_TEST_EXPECT_DATABASE') || !getenv('NO1_TEST_API_ROOT')) {
+        throw new RuntimeException('Explicit NO1_TEST_DSN, NO1_TEST_EXPECT_DATABASE and isolated NO1_TEST_API_ROOT are required; never default to a working database.');
+    }
     $user = getenv('NO1_TEST_USER') ?: 'root';
     $pass = getenv('NO1_TEST_PASS');
     $pass = $pass === false ? '' : $pass;
@@ -74,6 +77,9 @@ function connect_a03_test_db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    if ((string) $pdo->query('SELECT DATABASE()')->fetchColumn() !== getenv('NO1_TEST_EXPECT_DATABASE')) {
+        throw new RuntimeException('The test database does not match NO1_TEST_EXPECT_DATABASE.');
+    }
     return auth_prepare_db($pdo);
 }
 
@@ -382,12 +388,16 @@ function run_a03_http_integration_checks(
     array &$results
 ): void {
     $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-    if ($dbName !== 'final_course') {
-        return;
+    $expectedDatabase = getenv('NO1_TEST_EXPECT_DATABASE');
+    if (!is_string($expectedDatabase) || $expectedDatabase === '' || $dbName !== $expectedDatabase) {
+        throw new RuntimeException('HTTP tests require NO1_TEST_EXPECT_DATABASE matching the explicitly provisioned disposable database; no silent skip.');
     }
 
     $port = allocate_a03_loopback_port();
-    $docRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'final-api';
+    $docRoot = getenv('NO1_TEST_API_ROOT');
+    if (!is_string($docRoot) || realpath($docRoot) === false || realpath($docRoot) === realpath(dirname(__DIR__) . '/final-api')) {
+        throw new RuntimeException('HTTP tests require NO1_TEST_API_ROOT pointing to an isolated API copy configured for the disposable database.');
+    }
     $serverHandle = start_a03_http_server($port, $docRoot);
 
     try {
@@ -881,6 +891,57 @@ function run_a03_checks(): void
             $results
         );
 
+        // COMMIT reached the DB but its acknowledgement was lost: never delete
+        // the avatar referenced by the committed account or claim it rolled back.
+        $uncertainEmail = "a03.uncertain.{$suffix}@example.com";
+        $trackedEmails[] = $uncertainEmail;
+        $uncertainAvatar = bin2hex(random_bytes(16)) . '.png';
+        $uncertainPath = $avatarDir . DIRECTORY_SEPARATOR . $uncertainAvatar;
+        $trackedFiles[] = $uncertainPath;
+        try {
+            $registerController->create(
+                ['email' => $uncertainEmail, 'password' => 'Uncertain1', 'password_confirmation' => 'Uncertain1', 'name' => 'Unknown Commit', 'introduction' => ''],
+                ['name' => 'avatar.png', 'tmp_name' => $sampleUploadTmp, 'size' => filesize($sampleUploadTmp), 'error' => UPLOAD_ERR_OK],
+                static fn (): array => ['ok' => true],
+                static function () use ($uncertainAvatar, $uncertainPath, $sampleUploadTmp): string {
+                    copy($sampleUploadTmp, $uncertainPath);
+                    return $uncertainAvatar;
+                },
+                null,
+                null,
+                static function () use ($pdo): bool {
+                    $pdo->commit();
+                    throw new PDOException('Simulated lost COMMIT acknowledgement.');
+                }
+            );
+            throw new RuntimeException('Expected uncertain COMMIT failure.');
+        } catch (RegistrationCommitException $exception) {
+            assert_a03(!$exception->avatarCleanupSafe && $exception->status === 500, 'Mất acknowledgement COMMIT không được coi là rollback đã xác nhận', $results);
+        }
+        $uncertainRow = $pdo->query('SELECT avatar FROM users WHERE email = ' . $pdo->quote($uncertainEmail))->fetch();
+        assert_a03($uncertainRow !== false && $uncertainRow['avatar'] === $uncertainAvatar && is_file($uncertainPath), 'COMMIT đã lưu nhưng mất phản hồi: giữ ảnh được tài khoản tham chiếu để đối soát', $results);
+
+        // Defense in depth: even an unexpected post-commit/model exception must
+        // not unlink a file that a committed row currently references.
+        $referencedFault = new class($pdo) extends RegistrationModel {
+            public function createAccountWithMailer(array $data, callable $sendActivationMail, ?callable $tokenGenerator = null, ?callable $commitTransaction = null): array {
+                throw new RuntimeException('Injected unexpected outcome');
+            }
+        };
+        $removeReferenced = false;
+        try {
+            (new RegisterController($referencedFault))->create(
+                ['email' => "a03.refguard.{$suffix}@example.com", 'password' => 'Guard1234', 'password_confirmation' => 'Guard1234', 'name' => 'Reference Guard', 'introduction' => ''],
+                ['name'=>'avatar.png','tmp_name'=>$sampleUploadTmp,'size'=>filesize($sampleUploadTmp),'error'=>UPLOAD_ERR_OK],
+                static fn(): array => ['ok'=>true],
+                static fn(): string => $uncertainAvatar,
+                static function () use (&$removeReferenced): void { $removeReferenced = true; }
+            );
+            throw new LogicException('Expected injected model failure');
+        } catch (RuntimeException $error) {
+            assert_a03(!($error instanceof LogicException) && !$removeReferenced && is_file($uncertainPath), 'Unexpected model failure cannot unlink any currently referenced avatar', $results);
+        }
+
         // Rollback when DB INSERT fails after avatar file was already saved (simulated duplicate token/insert failure via 1062).
         $insertFailEmail = "a03.insfail.{$suffix}@example.com";
         $trackedEmails[] = $insertFailEmail;
@@ -1062,7 +1123,20 @@ function run_a03_checks(): void
             ->execute(['e' => $boundaryAfterEmail, 'p' => password_hash('BoundPass1', PASSWORD_DEFAULT), 'n' => 'Sau Hạn', 't' => $tokenAfter]);
 
         assert_a03($activateController->activate(['token' => $tokenBefore])['status'] === 200, 'Token ngay trước thời điểm hết hạn 24 giờ kích hoạt thành công 200', $results);
-        assert_a03((int) $pdo->query('SELECT (NOW() >= NOW())')->fetchColumn() === 1, 'Biểu thức biên token_expired >= NOW() chấp nhận đúng mốc thời điểm hết hạn', $results);
+        // Freeze this disposable SQL session's clock so the real controller/model
+        // exercises equality exactly, rather than merely asserting NOW() >= NOW().
+        $exactTimestamp = (int) $pdo->query('SELECT UNIX_TIMESTAMP()')->fetchColumn();
+        $exactEmail = "a03.bnd.exact.{$suffix}@example.com";
+        $trackedEmails[] = $exactEmail;
+        $exactToken = bin2hex(random_bytes(32));
+        $pdo->exec('SET timestamp = ' . $exactTimestamp);
+        try {
+            $pdo->prepare('INSERT INTO users (email, password, name, avatar, introduction, status, activation_token, token_expired) VALUES (:e, :p, :n, \'\', \'\', 0, :t, NOW())')
+                ->execute(['e' => $exactEmail, 'p' => password_hash('Boundary1', PASSWORD_DEFAULT), 'n' => 'Đúng Hạn', 't' => $exactToken]);
+            assert_a03($activateController->activate(['token' => $exactToken])['status'] === 200, 'Controller/model kích hoạt token_expired đúng bằng NOW() thành công 200', $results);
+        } finally {
+            $pdo->exec('SET timestamp = 0');
+        }
         assert_a03_api_error(static fn () => $activateController->activate(['token' => $tokenAfter]), 410, 'Token ngay sau thời điểm hết hạn (quá 1 giây) trả 410', $results);
 
         // 7. Expired unactivated account (> 24h): mail failure restores old row & avatar, concurrent register+activate race, protected/shared avatar & cleanup exception.

@@ -52,6 +52,89 @@ function assert_result_hides_secrets(array $result, array $secrets, string $labe
 }
 
 /*
+ * Exercise the real SMTP dialogue against an isolated loopback subprocess.
+ * The server accepts DATA exactly once, then closes/rejects/times out on QUIT.
+ */
+function check_smtp_acceptance_boundary(string $quitMode, array &$results): void {
+    $serverCode = <<<'PHP'
+$server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+if ($server === false) { exit(2); }
+echo stream_socket_get_name($server, false) . "\n";
+flush();
+$socket = stream_socket_accept($server, 10);
+if ($socket === false) { exit(3); }
+stream_set_timeout($socket, 5);
+fwrite($socket, "220 loopback ESMTP\r\n");
+$inData = false;
+$accepted = 0;
+while (($line = fgets($socket)) !== false) {
+    if ($inData) {
+        if ($line === ".\r\n") {
+            $inData = false;
+            if ($argv[1] === 'reject_data') {
+                fwrite($socket, "550 message rejected\r\n");
+                break;
+            }
+            ++$accepted;
+            fwrite($socket, "250 message accepted\r\n");
+        }
+        continue;
+    }
+    if (str_starts_with($line, 'EHLO ')) { fwrite($socket, "250 loopback\r\n"); }
+    elseif (str_starts_with($line, 'MAIL FROM:') || str_starts_with($line, 'RCPT TO:')) { fwrite($socket, "250 OK\r\n"); }
+    elseif ($line === "DATA\r\n") { fwrite($socket, "354 send data\r\n"); $inData = true; }
+    elseif ($line === "QUIT\r\n") {
+        if ($argv[1] === 'reject') { fwrite($socket, "500 QUIT rejected\r\n"); }
+        elseif ($argv[1] === 'timeout') { sleep(2); }
+        break;
+    } else { break; }
+}
+fclose($socket);
+fclose($server);
+echo 'accepted=' . $accepted . "\n";
+PHP;
+    $command = [PHP_BINARY];
+    $ini = php_ini_loaded_file();
+    if (is_string($ini) && $ini !== '') {
+        $command[] = '-c';
+        $command[] = $ini;
+    }
+    array_push($command, '-r', $serverCode, $quitMode);
+    $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    if (!is_resource($process)) {
+        throw new RuntimeException('Cannot start loopback SMTP test server.');
+    }
+    fclose($pipes[0]);
+    try {
+        stream_set_timeout($pipes[1], 10);
+        $address = trim((string) fgets($pipes[1]));
+        if (preg_match('/^127\.0\.0\.1:([0-9]+)$/D', $address, $match) !== 1) {
+            throw new RuntimeException('Loopback SMTP test server did not publish a port.');
+        }
+        $result = mail_send_reset_password('user@example.com', 'SMTP boundary', 'SamplePass1', sample_test_mail_config([
+            'host' => '127.0.0.1', 'port' => (int) $match[1],
+            'encryption' => 'none', 'username' => '', 'password' => '', 'timeout' => 1,
+        ]));
+        $serverResult = stream_get_contents($pipes[1]);
+        $rejected = $quitMode === 'reject_data';
+        assert_mail_check(
+            $result['ok'] === !$rejected
+            && str_contains((string) $serverResult, 'accepted=' . ($rejected ? '0' : '1')),
+            $rejected
+                ? 'SMTP DATA bị từ chối vẫn trả thất bại (không báo thành công giả)'
+                : 'SMTP DATA 250 đã nhận thư: QUIT ' . $quitMode . ' vẫn thành công, không gửi lặp',
+            $results
+        );
+    } finally {
+        foreach ($pipes as $pipe) {
+            if (is_resource($pipe)) fclose($pipe);
+        }
+        proc_terminate($process);
+        proc_close($process);
+    }
+}
+
+/*
  * Execute all automated unit and integration-pattern checks for T4-A01.
  */
 function run_mail_checks(): void {
@@ -401,6 +484,10 @@ function run_mail_checks(): void {
         'Mô phỏng nhánh gọi T4-A03 nhận tín hiệu ok=false từ helper (xóa bản ghi và ảnh tạm thực tế kiểm thử tại PR T4-A03)',
         $results
     );
+
+    foreach (['close', 'reject', 'timeout', 'reject_data'] as $quitMode) {
+        check_smtp_acceptance_boundary($quitMode, $results);
+    }
 
     foreach ($results as $line) {
         echo $line . PHP_EOL;

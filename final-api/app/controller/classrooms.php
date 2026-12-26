@@ -33,14 +33,9 @@ class ClassroomController
             ]);
         } catch (Throwable $exception) {
             if ($filename !== null) {
-                try {
-                    upload_remove_image($filename, 'avatar');
-                } catch (Throwable $cleanupException) {
-                    error_log('Classroom avatar cleanup failed: ' . $cleanupException);
-                    throw new ApiException(500, 'Không thể dọn tệp ảnh sau khi lưu thất bại.');
-                }
+                classroom_cleanup_failed_write($filename, $this->model);
             }
-            throw $exception;
+            throw classroom_write_exception($exception, $this->model->writeOutcome());
         }
 
         json_response(true, 'Phòng học đã được đăng ký.', $classroom, 201);
@@ -85,14 +80,14 @@ class ClassroomController
             ]);
         } catch (Throwable $exception) {
             if ($newFilename !== null) {
-                $this->cleanupNewAvatarOrThrow($newFilename);
+                classroom_cleanup_failed_write($newFilename, $this->model);
             }
-            throw $exception;
+            throw classroom_write_exception($exception, $this->model->writeOutcome());
         }
 
         if ($result === null) {
             if ($newFilename !== null) {
-                $this->cleanupNewAvatarOrThrow($newFilename);
+                classroom_cleanup_failed_write($newFilename, $this->model);
             }
             throw new ApiException(404, 'Không tìm thấy phòng học.');
         }
@@ -102,16 +97,6 @@ class ClassroomController
         }
 
         json_response(true, 'Phòng học đã được cập nhật.', $result['classroom'], 200);
-    }
-
-    private function cleanupNewAvatarOrThrow(string $filename): void
-    {
-        try {
-            upload_remove_image($filename, 'avatar');
-        } catch (Throwable $cleanupException) {
-            error_log('Classroom avatar cleanup failed: ' . $cleanupException);
-            throw new ApiException(500, 'Không thể dọn tệp ảnh sau khi lưu thất bại.');
-        }
     }
 
     private function validateFieldsAndAvatar(array $input, array $file, bool $avatarRequired): array
@@ -200,37 +185,18 @@ class ClassroomController
 
     public function destroy(int $id): void
     {
-        $classroom = $this->model->find($id);
-        if ($classroom === null) {
-            throw new ApiException(404, 'Không tìm thấy phòng học.');
-        }
-
-        if ($this->model->hasHistory($id)) {
-            throw new ApiException(
-                409,
-                'Phòng học đã có lịch sử mượn thiết bị, không thể xóa.'
-            );
-        }
-
         try {
             $deleted = $this->model->delete($id);
-        } catch (PDOException $exception) {
-            $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-            if ($driverCode === 1451) {
-                throw new ApiException(
-                    409,
-                    'Phòng học đã có lịch sử mượn thiết bị, không thể xóa.'
-                );
-            }
-            throw $exception;
+        } catch (Throwable $exception) {
+            throw classroom_write_exception($exception, $this->model->writeOutcome());
         }
 
-        if (!$deleted) {
+        if ($deleted === null) {
             throw new ApiException(404, 'Không tìm thấy phòng học.');
         }
 
         $cleanup = classroom_cleanup_after_delete(
-            $classroom['avatar'],
+            $deleted['avatar'],
             $this->model
         );
         if ($cleanup['status'] === 'pending') {
@@ -244,6 +210,35 @@ class ClassroomController
 
         json_response(true, 'Phòng học đã được xóa.', null);
     }
+}
+
+function classroom_write_exception(Throwable $exception, ?string $outcome = null): Throwable
+{
+    if ($outcome === 'unknown') {
+        // Do not advertise a retry-safe 409 when a COMMIT/rollback is uncertain.
+        error_log('Classroom write outcome unknown: ' . $exception->getMessage());
+        return new ApiException(500, 'Chưa xác định kết quả lưu phòng học. Hãy tải lại dữ liệu để đối chiếu.');
+    }
+    $driverCode = $exception instanceof PDOException ? (int) ($exception->errorInfo[1] ?? 0) : 0;
+    if ($exception instanceof ClassroomHistoryConflict || $driverCode === 1451) {
+        return new ApiException(409, 'Phòng học đã có lịch sử mượn thiết bị, không thể xóa.');
+    }
+    if (in_array($driverCode, [1205, 1213], true)) {
+        return new ApiException(409, 'Phòng học đang được thay đổi. Hãy tải lại dữ liệu trước khi thử lại.');
+    }
+    return $exception;
+}
+
+function classroom_cleanup_failed_write(string $filename, object $model, ?callable $removeAvatar = null): array
+{
+    // A fresh read alone cannot prove that an in-flight/unknown COMMIT failed.
+    // Retain and log in that case; only confirmed rollback (or no transaction)
+    // permits reference-checked cleanup. Never mask the original write error.
+    if (!in_array($model->writeOutcome(), ['not_started', 'rolled_back'], true)) {
+        error_log('Classroom write outcome unknown; avatar retained for reconciliation: ' . $filename);
+        return ['status' => 'pending'];
+    }
+    return classroom_cleanup_after_delete($filename, $model, $removeAvatar);
 }
 
 function classroom_avatar_filename_is_safe(string $filename): bool

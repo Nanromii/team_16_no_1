@@ -24,6 +24,7 @@ const allowedAvatarExtensions = ['jpg', 'jpeg', 'png', 'gif']
 const step = ref(1)
 const loading = ref(false)
 const submitting = ref(false)
+const uncertainWrite = ref(false)
 const permissionDenied = ref(false)
 const notFound = ref(false)
 const loadError = ref('')
@@ -94,6 +95,7 @@ function resetState() {
   ++requestRevision
   loading.value = false
   submitting.value = false
+  uncertainWrite.value = false
   permissionDenied.value = false
   notFound.value = false
   loadError.value = ''
@@ -166,6 +168,19 @@ function buildFormData(stepName, draft) {
   return body
 }
 
+function requireClassroom(response, targetId) {
+  const room = response?.data
+  if (response?.code !== 200 || !room || Array.isArray(room)
+    || !Number.isSafeInteger(room.id) || room.id !== targetId
+    || typeof room.name !== 'string' || !room.name.trim() || unicodeLength(room.name) > 100
+    || !buildings.includes(room.building)
+    || typeof room.description !== 'string' || !room.description.trim() || unicodeLength(room.description) > 1000
+    || typeof room.avatar !== 'string' || !room.avatar.trim() || /[/\\\\]/.test(room.avatar)) {
+    throw new ApiError('Response phòng học không đúng hợp đồng.', { kind: 'response' })
+  }
+  return room
+}
+
 function applyApiError(error, targetRef) {
   if (!(error instanceof ApiError)) {
     targetRef.value = 'Không thể kết nối tới API.'
@@ -209,7 +224,7 @@ async function loadClassroom() {
     const response = await api.get('classrooms.php', { id: targetId })
     if (!active || revision !== requestRevision) return
 
-    const classroom = response.data
+    const classroom = requireClassroom(response, targetId)
     loadedClassroom.value = classroom
     currentAvatar.value = classroom.avatar
     form.name = classroom.name
@@ -227,7 +242,7 @@ async function loadClassroom() {
 }
 
 async function submitValidate() {
-  if (busy.value || step.value !== 1 || !loadedClassroom.value || props.classroomId === null) return
+  if (busy.value || uncertainWrite.value || step.value !== 1 || !loadedClassroom.value || props.classroomId === null) return
   requestError.value = ''
   const draft = validateForm()
   if (!draft) return
@@ -235,8 +250,11 @@ async function submitValidate() {
   const revision = ++requestRevision
   submitting.value = true
   try {
-    await api.post('classrooms.php', buildFormData('validate', draft), { id: props.classroomId })
+    const response = await api.post('classrooms.php', buildFormData('validate', draft), { id: props.classroomId })
     if (!active || revision !== requestRevision) return
+    if (response.code !== 200 || response.data?.valid !== true) {
+      throw new ApiError('Response kiểm tra phòng học không đúng hợp đồng.', { kind: 'response' })
+    }
     form.name = draft.name
     form.building = draft.building
     form.description = draft.description
@@ -253,7 +271,7 @@ async function submitValidate() {
 }
 
 async function submitUpdate() {
-  if (busy.value || step.value !== 2 || !loadedClassroom.value || props.classroomId === null) return
+  if (busy.value || uncertainWrite.value || step.value !== 2 || !loadedClassroom.value || props.classroomId === null) return
   requestError.value = ''
 
   const revision = ++requestRevision
@@ -271,7 +289,7 @@ async function submitUpdate() {
     )
     if (!active || revision !== requestRevision) return
 
-    const saved = response.data
+    const saved = requireClassroom(response, props.classroomId)
     updatedClassroom.value = saved
     loadedClassroom.value = saved
     currentAvatar.value = saved.avatar
@@ -283,12 +301,53 @@ async function submitUpdate() {
     successOpen.value = true
   } catch (error) {
     if (active && revision === requestRevision) {
-      applyApiError(error, requestError)
+      // Only a well-formed explicit rejection proves this write did not commit.
+      // Network/JSON/shape/5xx failures are uncertain and must never unlock POST.
+      const rejected = error instanceof ApiError && error.kind === 'http'
+        && [403, 404, 409, 413, 415, 422].includes(error.status)
+      if (rejected) {
+        applyApiError(error, requestError)
+      } else {
+        uncertainWrite.value = true
+        requestError.value = 'Không thể xác định kết quả cập nhật do mất kết nối hoặc response không hợp lệ. Không gửi lại; hãy tải dữ liệu hiện tại để đối chiếu.'
+      }
     }
   } finally {
     if (active && revision === requestRevision) {
       submitting.value = false
     }
+  }
+}
+
+async function reconcileUpdate() {
+  if (busy.value || !uncertainWrite.value || props.classroomId === null) return
+  const targetId = props.classroomId
+  const revision = ++requestRevision
+  submitting.value = true
+  try {
+    const response = await api.get('classrooms.php', { id: targetId })
+    if (!active || revision !== requestRevision) return
+    const current = requireClassroom(response, targetId)
+    loadedClassroom.value = current
+    currentAvatar.value = current.avatar
+    form.name = current.name
+    form.building = current.building
+    form.description = current.description
+    clearNewAvatar()
+    clearErrors()
+    uncertainWrite.value = false
+    step.value = 1
+    requestError.value = 'Đã tải dữ liệu hiện tại để đối chiếu. Bản nháp và ảnh đã chọn đã bỏ; hãy kiểm tra trước khi xác nhận thay đổi mới.'
+  } catch (error) {
+    if (active && revision === requestRevision) {
+      if (error instanceof ApiError && error.kind === 'http' && [403, 404].includes(error.status)) {
+        applyApiError(error, requestError)
+      } else {
+        requestError.value = 'Chưa đối chiếu được dữ liệu hiện tại. Cập nhật vẫn bị khóa; hãy thử tải dữ liệu lại.'
+      }
+    }
+  } finally {
+    if (active && revision === requestRevision) submitting.value = false
   }
 }
 
@@ -423,7 +482,7 @@ onBeforeUnmount(() => {
         <AppDialog
           v-if="step === 2"
           title="Xác nhận cập nhật phòng học"
-          :busy="submitting"
+          :busy="submitting || uncertainWrite"
           @close="step = 1"
         >
           <section aria-labelledby="edit-confirm-title">
@@ -450,8 +509,9 @@ onBeforeUnmount(() => {
             <p v-if="requestError" class="error" role="alert">{{ requestError }}</p>
           </section>
           <template #actions>
-            <button autofocus type="button" :disabled="submitting" @click="step = 1">Sửa lại</button>
-            <button type="button" class="primary" :disabled="submitting" @click="submitUpdate">
+            <button v-if="uncertainWrite" type="button" class="primary" :disabled="submitting" @click="reconcileUpdate">Tải dữ liệu hiện tại</button>
+            <button autofocus type="button" :disabled="submitting || uncertainWrite" @click="step = 1">Sửa lại</button>
+            <button type="button" class="primary" :disabled="submitting || uncertainWrite" @click="submitUpdate">
               {{ submitting ? 'Đang cập nhật...' : 'Cập nhật' }}
             </button>
           </template>
