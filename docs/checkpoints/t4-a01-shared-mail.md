@@ -26,6 +26,13 @@
 - Kiểm thử tầng socket trong `tests/mail_check.php` chạy trên loopback `127.0.0.1` (`encryption=none`) cho cổng đóng (`transport_error`) và socket im lặng (`timeout`); kết nối TLS/STARTTLS thật được kiểm chứng bằng `tests/mail_live_smoke.php` tới `smtp.gmail.com:587 (tls)`.
 - Hoàn thành helper T4-A01 **không** đồng nghĩa T4-A02 hoặc T4-A03 đã hoàn thành.
 
+## Rà soát tích hợp T4 — 26/12/2026 (UTC+7)
+
+- Phát hiện và sửa lỗi thực: SMTP đã trả `250` nhận `DATA` nhưng `QUIT` lỗi khiến helper báo thất bại, có thể làm A02/A03 rollback dù thư đã được SMTP nhận. `QUIT` nay chỉ đóng phiên best-effort sau mốc `DATA 250`; không resend.
+- Bổ sung 4 regression qua tiến trình SMTP loopback thật: nhận `DATA` rồi đóng socket / trả lỗi `QUIT` / timeout `QUIT` đều thành công, và từ chối `DATA` vẫn thất bại.
+- Chạy PHP **8.6.0**: `tests/mail_check.php` **71/71 PASS** (67 cũ + 4 mới). Không gửi SMTP bên ngoài, không đọc/in cấu hình mail cá nhân; bằng chứng Gmail cũ bên dưới vẫn là bằng chứng lịch sử, không phải thư mới ngày 26/12.
+- Tệp helper và test mới lint đạt. Các thay đổi trong đợt này chưa được coi là đã merge/CI/GitHub nghiệm thu chỉ từ kết quả local.
+
 ## 2. Lệnh kiểm chứng cục bộ
 
 ```powershell

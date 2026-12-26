@@ -272,7 +272,7 @@ async function submit() {
               </div>
               <div>
                 <label for="name">{{ labels.name }} <span aria-hidden="true">*</span></label>
-                <input id="name" v-model="form.name" name="name" type="text" maxlength="100" :disabled="busy" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : 'name-hint'" @input="delete errors.name">
+                <input id="name" v-model="form.name" name="name" type="text" :disabled="busy" :aria-invalid="!!errors.name" :aria-describedby="errors.name ? 'name-error' : 'name-hint'" @input="delete errors.name">
                 <p v-if="errors.name" id="name-error" class="error">{{ errors.name }}</p>
                 <p v-else id="name-hint" class="hint">{{ hints.name }}</p>
               </div>

@@ -22,7 +22,7 @@ DB chỉ lưu tên file do helper trả về, không lưu đường dẫn tuyệ
 | `borrow` | `web/borrow` | jpg/jpeg/png | 5 MiB |
 
 Các preset chỉ là tham số dùng chung. B/C sử dụng preset tương ứng khi triển khai
-nghiệp vụ; lần này không tạo màn hình hoặc endpoint nghiệp vụ.
+nghiệp vụ. Helper T2 không tự tạo endpoint; hiện form/API nghiệp vụ T4 đã dùng thật trên main, xem PROGRESS (không suy tổng T4 Completed).
 
 ## 3. API helper
 
@@ -62,9 +62,7 @@ $filename = upload_save_image($file, 'avatar', 'avatar');
 Không gọi helper từ browser trực tiếp. Controller nghiệp vụ phải giữ quyền/CSRF,
 validate input và xử lý transaction; helper chỉ xử lý một file ảnh.
 
-Nếu validate nghiệp vụ thất bại sau khi đã lưu file, Controller phải dọn file bằng
-`upload_remove_image($filename, $preset)` trước khi trả lỗi. Không xóa file cũ
-cho tới khi transaction nghiệp vụ đã xác nhận thành công.
+Nếu nghiệp vụ thất bại sau lưu file, lớp sở hữu transaction chỉ được dọn basename mới **khi rollback đã xác nhận an toàn**. Không dùng catch chung/inTransaction=false để suy rollback sau COMMIT mất acknowledgement; unknown giữ file để đối soát và500 an toàn. Không xóa file cũ tới commit known/refcheck; model đã sở hữu cleanup thì controller không unlink thêm lần nữa.
 
 Luồng B03:
 
@@ -108,6 +106,25 @@ extension/MIME không khớp, toàn bộ `UPLOAD_ERR_*`, preset 2/5 MiB, tên an
 dọn file, hai ảnh cùng tên gốc, lỗi save và mô phỏng lỗi DB giữ ảnh cũ.
 Không tạo endpoint upload công khai hoặc dữ liệu upload thật.
 
-## 6. C03 sử dụng preset borrow (branch chưa merge)
+## 6. C03 sử dụng preset borrow (PR47 đã merge, ALL01 đang kiểm lại)
 
 [LoanModel](<../final-api/app/model/loan.php>) dùng nguyên helper trên: Controller validate một file image trước ghi, trong transaction sau INSERT mượn/UPDATE trả mới save file rồi INSERT transaction_images phase1/2. Lỗi save/DB rollback và xóa đúng basename mới; không xóa ảnh mượn cũ lúc trả. MIME client không đáng tin; ảnhpng nội dung script/GIF/quá5MiB/array/thiếu bị422.5MiB chính xác được nhận. [Ma trận C03](<checkpoints/t4-c03-borrow-return.md>) kiểm HTTP thật, DB fault sau file save và filesystem fault trong API copy; không tạo endpoint upload test. Cleanup filesystem cũng có thể bị OS từ chối: báo/log lỗi, cần vận hành kiểm, không bảo đảm atomic filesystem qua crash hay mất kết nối commit chưa xác định. Giới hạn SAPI413 lịch sử ở mục4 vẫn áp dụng, không tự nhận chạy lại CGI413 nếu chưa chạy.
+
+
+## 7. ALL01 — ownership/outcome và bằng chứng mới
+
+#32–40 Closed/PR nghiệp vụ T4 merged trên main ban đầu1f70f5e; #41 vẫn blocked audit/fix/test, chưa PR/acceptance/nghiệm thu. No9/10 và No17/18 không còn branch chưa merge. Các đoạn mô phỏng B03 T2 là **lịch sử helper**, không đủ chứng minh mọi writer outcome đã an toàn.
+
+- Classroom đọc projection trước commit và theo dõi outcome; COMMIT attempted rồi mất ack luôn unknown, không dọn ảnh mới hoặc báo rollback chắc chắn. DELETE lấy avatar/history sau room lock, refcheck ảnh giữa users/classrooms để tránh stale/shared unlink.
+- Loan/Device writer đọc response trước commit; abort unknown giữ generated filename, không lộ path/secret và không replay. Loan outcome23 mới kiểm PDO injection + file owned thật, **không real disconnect/crash**; Device outcome6 PDO fault (không DB) PASS mới, cùng COMMIT irreversible boundary; không real disconnect. Phase1 giữ nguyên lúc thêm phase2; Device chỉ thay primary, giữ extra rows/order (không làm NC UI nhiều ảnh).
+- Register post-mail commit unknown giữ avatar theo exception flag; SMTP DATA250 rồi QUIT lỗi không làm coi mail thất bại. Ảnh cũ chỉ dọn sau commit/refcheck; postcommit cleanup failure là log/operational debt, không fake rollback. DELETE đã commit cleanup lỗi202 pending, UI không retry DELETE.
+- Upload helper48 PASS **mới ALL01**; B03 CGI413 nằm lần chạy2792 đầu chưa đủ toàn fixes, final còn chờ; không kế thừa CGI413 lịch sử thành test mới form khác. Built-in HTML413 không là envelope PASS. DB+filesystem không atomic qua OS crash/unlink denial/mất kết nối.
+
+Xem [ma trận](<../PROGRESS.md>) và [contract outcome](<api-contract.md#12-all01--outcome-mail-và-lifecycle-theo-source-hiện-hành>); final results ngoài phần xác nhận đều đang chạy/chưa xác nhận tại ALL01.
+
+
+**Sổ kết quả ALL01 hiện hành:** xem [ma trận và sổ rerun trong PROGRESS](<../PROGRESS.md>). Số test cũ ở checkpoint giữ đúng ngày/SHA; kết quả đang chạy không tự biến thành PASS. Technical local PASS không phải nghiệm thu/approval/merge/Closed ALL01.
+
+**Frontend final ALL01 mới:** Register uncertain lock/no replay/strict200valid/create201matchedemailstatus0/clear password+File/Unicode guards đã có **153/153 unit PASS**, production **build79modules PASS**. Unit144 baseline/152 intermediate không cộng với153. Không browser A E2E/live Gmail mới; backend/browser pending khác theo [sổ ALL01](<../PROGRESS.md>).
+
+**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.

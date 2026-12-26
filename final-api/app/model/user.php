@@ -355,15 +355,24 @@ class UserModel
                 throw new RuntimeException('Database commit returned false.');
             }
         } catch (Throwable $commitException) {
-            $this->rollbackSafely();
+            $rolledBack = false;
+            try {
+                if ($this->db->inTransaction()) {
+                    $rolledBack = $this->db->rollBack();
+                }
+            } catch (Throwable) {
+                // A lost COMMIT acknowledgement must not be presented as a proven rollback.
+            }
             error_log(sprintf(
-                '[no1-user-reset] post_mail_commit_failed user_id=%d reason=%s',
+                '[no1-user-reset] post_mail_commit_failed user_id=%d outcome=%s',
                 $userId,
-                $commitException->getMessage()
+                $rolledBack ? 'rolled_back' : 'unknown'
             ));
             throw new ApiException(
                 500,
-                'Email đã được gửi nhưng không thể lưu mật khẩu mới vào cơ sở dữ liệu. Vui lòng thực hiện cấp lại mật khẩu thêm một lần nữa.'
+                $rolledBack
+                    ? 'Email đã được gửi nhưng không thể lưu mật khẩu mới vào cơ sở dữ liệu. Vui lòng thực hiện cấp lại mật khẩu thêm một lần nữa.'
+                    : 'Chưa xác nhận được kết quả lưu mật khẩu mới. Email có thể đã có hiệu lực; vui lòng tải lại danh sách và kiểm tra kết quả trước khi cấp lại.'
             );
         }
     }

@@ -41,7 +41,14 @@ class SmtpMailTransport {
             $this->sendCommand($socket, 'RCPT TO:<' . $envelope['to'] . '>', [250, 251], 'transport_error');
             $this->sendCommand($socket, 'DATA', [354], 'transport_error');
             $this->transmitPayload($socket, $envelope['mime']);
-            $this->sendCommand($socket, 'QUIT', [221], 'transport_error');
+            // DATA's final 250 is the delivery acceptance boundary. A broken QUIT
+            // handshake cannot retract that acceptance or make callers roll back
+            // credentials/account data for a message already queued by the server.
+            try {
+                $this->sendCommand($socket, 'QUIT', [221], 'transport_error');
+            } catch (MailDeliveryException) {
+                // Best-effort session shutdown only; never resend the message.
+            }
         } finally {
             fclose($socket);
         }

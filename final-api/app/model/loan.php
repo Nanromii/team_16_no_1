@@ -139,32 +139,43 @@ class LoanModel
             $result = $this->findOwn($id);
             if ($result === null) throw new RuntimeException('Loan disappeared inside transaction.');
             $committing = true;
-            $this->db->commit();
+            if (!$this->db->commit()) throw new RuntimeException('Loan commit was not acknowledged.');
             return $result;
         } catch (Throwable $error) {
             // A lost COMMIT acknowledgement is NOT evidence of rollback. Preserve
             // its image rather than deleting a file a committed row may reference.
-            $rolledBack = !$committing;
-            try {
-                if ($this->db->inTransaction()) {
-                    $this->db->rollBack();
-                    $rolledBack = true;
-                }
-            } finally {
-                if ($filename !== null && $rolledBack) upload_remove_image($filename, 'borrow');
-                elseif ($filename !== null) error_log('Loan commit outcome unknown; reconcile stored image before cleanup.');
-            }
-            if ($error instanceof PDOException) {
-                $number = $error->errorInfo[1] ?? null;
-                if (in_array($number, [1205, 1213, 1452], true)) {
-                    throw new ApiException(409, 'Dữ liệu đang được thay đổi. Hãy đọc lại trạng thái trước khi thao tác.');
-                }
-                if ($number === 1062 && preg_match("/'(?:transactions\\.)?uq_transactions_open_device'\\z/", $error->errorInfo[2] ?? '')) {
-                    throw self::unavailable();
-                }
-            }
-            throw $error;
+            $this->abortWrite($error, $filename, $committing);
         }
+    }
+
+    /** A COMMIT attempt is an irreversible uncertainty boundary for file cleanup. */
+    private function abortWrite(Throwable $error, ?string $filename, bool $committing): never
+    {
+        $number = $error instanceof PDOException ? (int) ($error->errorInfo[1] ?? 0) : 0;
+        $rollbackKnown = false;
+        try {
+            if ($this->db->inTransaction()) {
+                if (!$this->db->rollBack()) throw new RuntimeException('Loan rollback was not acknowledged.');
+                $rollbackKnown = !$committing;
+            } elseif (!$committing && $number === 1213) {
+                // InnoDB explicitly rolls back a deadlock victim's full transaction.
+                $rollbackKnown = true;
+            }
+        } catch (Throwable $rollbackError) {
+            error_log('Loan rollback outcome unknown; reconcile stored images before cleanup.');
+        }
+        if ($filename !== null && $rollbackKnown) upload_remove_image($filename, 'borrow');
+        elseif ($filename !== null) error_log('Loan commit/rollback outcome unknown; preserve image for reconciliation.');
+        if (!$rollbackKnown) {
+            throw new ApiException(500, 'Chưa xác định được kết quả lưu. Hãy tải lại trạng thái trước khi thao tác.');
+        }
+        if (in_array($number, [1205, 1213, 1452], true)) {
+            throw new ApiException(409, 'Dữ liệu đang được thay đổi. Hãy đọc lại trạng thái trước khi thao tác.');
+        }
+        if ($number === 1062 && preg_match("/'(?:transactions\\.)?uq_transactions_open_device'\\z/", $error->errorInfo[2] ?? '')) {
+            throw self::unavailable();
+        }
+        throw $error;
     }
 
     private static function unavailable(): ApiException

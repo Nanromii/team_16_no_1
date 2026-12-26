@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 import api from '../services/api.js'
+import { syncSession } from '../services/authSession.js'
 import {
   createUserManagementState,
   formatUserCreatedAt,
@@ -50,8 +51,9 @@ const {
   toggleStatus,
   removeUser,
   resetPassword,
+  recoverSession,
   dispose,
-} = createUserManagementState({ api, confirm: confirmAction })
+} = createUserManagementState({ api, confirm: confirmAction, refreshSession: syncSession })
 
 onMounted(() => load())
 onUnmounted(() => {
@@ -109,6 +111,10 @@ onUnmounted(() => {
       </form>
 
       <p v-if="error" role="alert" class="ui-alert">{{ error }}</p>
+      <div v-if="permissionDenied" class="row-actions">
+        <button type="button" class="ui-button" :disabled="busy" @click="recoverSession">Kiểm tra lại phiên</button>
+        <a href="#/login" class="ui-button">Đăng nhập</a>
+      </div>
       <p v-if="notice" role="status" class="ui-notice">{{ notice }}</p>
       <p v-if="cleanupPending" class="ui-notice">
         Tài khoản đã xóa; ảnh đại diện đang chờ dọn. Không cần thử xóa lại.

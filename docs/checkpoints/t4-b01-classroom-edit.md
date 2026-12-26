@@ -10,8 +10,8 @@
 ## 2. Phạm vi và tích hợp file chung
 
 - [Controller](<../../final-api/app/controller/classrooms.php>): `POST multipart classrooms.php?id=…`, `step=validate/update`; Admin + CSRF thật. Validate chỉ đọc; update kiểm tra lại ID/input/File. Giữ GET/DELETE/POST create T2, đặc biệt `step=create` kèm query ID trả **422 errors.id**. 404 khi ID hợp lệ nhưng không có phòng; 422 ID/query/field sai; 415 sai Content-Type; 405 sai method; 200 public room sau update.
-- [Model](<../../final-api/app/model/classroom.php>): transaction + `SELECT id,avatar … FOR UPDATE`; đọc avatar hiện hành dưới khóa, bỏ avatar giữ cột cũ, không dùng `rowCount=0` làm 404; đọc lại bản ghi rồi commit. Có ảnh mới thì lưu trước DB, lỗi rollback dọn ảnh mới; chỉ dọn ảnh cũ sau commit, qua kiểm basename + tham chiếu classrooms/users. Seed/default/path tùy ý không bị xóa; cleanup sau commit lỗi được log và vẫn trả **200 bản ghi đã lưu**, không giả rollback.
-- [Edit view](<../../final-frontend/src/views/ClassroomEditView.vue>): ba bước nhập → xác nhận modal chỉ đọc → hoàn tất; Sửa lại giữ text/File, bỏ chọn ảnh mới, Hủy; không storage/temp-upload/dependency mới. Revision/unmount/identity/ID chặn response cũ và xóa draft/preview khi mất quyền. Không tự retry POST; mất response cần GET lại để đối chiếu DB, không tự kết luận thao tác thất bại chưa commit.
+- [Model](<../../final-api/app/model/classroom.php>): transaction + `SELECT id,avatar … FOR UPDATE`; đọc avatar hiện hành dưới khóa, bỏ avatar giữ cột cũ, không dùng `rowCount=0` làm 404; đọc lại bản ghi rồi commit. DELETE cũng khóa row trước khi đọc avatar/history và chỉ trả avatar hiện hành sau commit để controller dọn. Có ảnh mới thì lưu trước DB; chỉ dọn ảnh mới qua refcheck sau rollback đã xác nhận/transaction chưa bắt đầu. **COMMIT không được xác nhận hoặc rollback không chắc chắn: giữ ảnh mới, log để đối chiếu**, không coi `inTransaction=false` là bằng chứng rollback. Chỉ dọn ảnh cũ sau commit, qua kiểm basename + tham chiếu classrooms/users. Seed/default/path tùy ý không bị xóa; cleanup sau commit lỗi được log và vẫn trả **200 bản ghi đã lưu**, không giả rollback. Lock timeout/deadlock1205/1213 và FK1451 trả409.
+- [Edit view](<../../final-frontend/src/views/ClassroomEditView.vue>): ba bước nhập → xác nhận modal chỉ đọc → hoàn tất; Sửa lại giữ text/File, bỏ chọn ảnh mới, Hủy; không storage/temp-upload/dependency mới. Revision/unmount/identity/ID chặn response cũ và xóa draft/preview khi mất quyền. Không tự retry POST; mất response/JSON/shape sai/5xx khóa cả Cập nhật, Sửa lại và đóng modal đến GET đối chiếu hợp lệ; GET lỗi vẫn khóa. GET đối chiếu thay draft bằng DB hiện tại, bỏ File/preview, về bước nhập và không báo thành công giả. GET/update chỉ nhận code200 + đầy đủ public classroom đúng integer ID; validate chỉ nhận code200 + valid=true.
 - [Danh sách](<../../final-frontend/src/views/ClassroomListView.vue>), [navigation](<../../final-frontend/src/utils/navigation.js>), [App](<../../final-frontend/src/App.vue>): link `#/classrooms/edit?id=<id>`, exact route/query, Admin guard/Header dùng chung; ID sai/404 hiển thị thông báo với link về tìm kiếm, không giữ form lỗi. Hành vi này theo yêu cầu Issue “Vue thông báo/quay về danh sách hợp lý”. No7/No16 giữ nguyên.
 - [HTTP/DB harness](<../../tests/classroom_update_check.php>), [browser No4](<../../final-frontend/tests/classroom-edit.browser.mjs>), [navigation tests](<../../final-frontend/tests/navigation.test.js>) và [UI consistency](<../../final-frontend/tests/t2-ui-consistency.browser.mjs>) có ca hồi quy tương ứng.
 
@@ -116,6 +116,20 @@ npm --prefix final-frontend run build
 Probe unlink thất bại dùng OS Windows `FileShare.Read` (không Delete); PHP `fopen` hiện cho delete-sharing nên không dùng nó làm bằng chứng unlink thất bại. Ca này chỉ chạy Windows; nền Unix cần tái hiện bằng quyền thư mục trong DB/API test riêng. Không có test mode/bypass/route fixture trong production. Các lỗi File/DB/race có chủ đích không được coi là lỗi dịch vụ thật.
 
 Giữ `#41 blocked` vì B01 xong không có nghĩa tất cả A/B/C đã đủ gate; không tick toàn T4/T5 hoặc NC.
+
+## Bổ sung audit T4 — 26/12/2026 (chưa thay thế kết quả runtime lịch sử)
+
+- Đã sửa race DELETE với edit avatar: transaction khóa row trước avatar/history; cleanup dùng avatar trả từ transaction đã commit, không dùng snapshot controller bên ngoài khóa. [HTTP/DB harness](<../../tests/classroom_update_check.php>) bổ sung PDO giữ khóa + HTTP DELETE chờ, rồi commit ảnh mới; kiểm row mất, ảnh hiện hành được dọn và ảnh shared cũ được giữ.
+- [Fault suite độc lập DB](<../../tests/classroom_write_check.php>) kiểm create/update lost COMMIT acknowledgement, COMMIT còn báo transaction rồi rollback thành công, rollback lỗi, rollback chắc chắn; chỉ trường hợp chắc chắn được refcheck/unlink. Suite cũng kiểm thứ tự lock/history/delete/commit và map409. Harness DB có thêm fault PDO COMMIT thật trước khi throw để kiểm ảnh đã referenced vẫn tồn tại.
+- [Unit view](<../../final-frontend/tests/classroom-edit.test.js>) chạy logic script-setup thực, kiểm strict GET/validate/update, retry bị khóa, GET lỗi/sai ID không mở khóa và GET hợp lệ bỏ draft, không kết luận thành công. [Browser](<../../final-frontend/tests/classroom-edit.browser.mjs>) bổ sung click retry/Escape/Sửa lại sau lost response, GET thất bại rồi GET thật đối chiếu, malformed validate/update codes/shapes. Không chỉ reload để bỏ qua trạng thái uncertain.
+- Kiểm tại lượt patch: PHP lint model/controller/harness PASS; fault suite **42/42** và unit view **5/5 PASS**; frontend build PASS79 modules. **HTTP/DB concurrency và Chrome mới đang chờ lượt chạy full từ lead trên runtime riêng**; số212/28 ở các mục lịch sử bên trên không được tính là kết quả cho patch này.
+
+```powershell
+& $php -c $ini tests/classroom_write_check.php # không DB/HTTP
+node --test final-frontend/tests/classroom-edit.test.js
+& $php -c $ini tests/classroom_update_check.php $apiCopy # DB/API disposable, env mục7
+node final-frontend/tests/classroom-edit.browser.mjs # browser + API thật, env mục7
+```
 
 ## 8. Chốt sau merge và bàn giao — 22/12/2026
 

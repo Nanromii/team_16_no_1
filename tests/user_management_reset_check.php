@@ -64,7 +64,10 @@ function assert_api_error(
  */
 function connect_test_db(): PDO
 {
-    $dsn = getenv('NO1_TEST_DSN') ?: 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4';
+    $dsn = getenv('NO1_TEST_DSN');
+    if (!is_string($dsn) || $dsn === '' || !getenv('NO1_TEST_EXPECT_DATABASE') || !getenv('NO1_TEST_API_ROOT')) {
+        throw new RuntimeException('Explicit NO1_TEST_DSN, NO1_TEST_EXPECT_DATABASE and isolated NO1_TEST_API_ROOT are required; never default to a working database.');
+    }
     $user = getenv('NO1_TEST_USER') ?: 'root';
     $pass = getenv('NO1_TEST_PASS');
     $pass = $pass === false ? '' : $pass;
@@ -75,6 +78,9 @@ function connect_test_db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    if ((string) $pdo->query('SELECT DATABASE()')->fetchColumn() !== getenv('NO1_TEST_EXPECT_DATABASE')) {
+        throw new RuntimeException('The test database does not match NO1_TEST_EXPECT_DATABASE.');
+    }
     return auth_prepare_db($pdo);
 }
 
@@ -435,8 +441,9 @@ function assert_http_envelope(
 function run_http_integration_checks(PDO $pdo, string $suffix, array &$createdUserIds, array &$createdAdminIds, array &$results): void
 {
     $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-    if ($dbName !== 'final_course') {
-        return;
+    $expectedDatabase = getenv('NO1_TEST_EXPECT_DATABASE');
+    if (!is_string($expectedDatabase) || $expectedDatabase === '' || $dbName !== $expectedDatabase) {
+        throw new RuntimeException('HTTP tests require NO1_TEST_EXPECT_DATABASE matching the explicitly provisioned disposable database; no silent skip.');
     }
 
     $httpAdminLogin = 'ad' . substr($suffix, 0, 8);
@@ -449,7 +456,10 @@ function run_http_integration_checks(PDO $pdo, string $suffix, array &$createdUs
     $createdUserIds[] = $httpUserId;
 
     $port = allocate_loopback_port();
-    $docRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'final-api';
+    $docRoot = getenv('NO1_TEST_API_ROOT');
+    if (!is_string($docRoot) || realpath($docRoot) === false || realpath($docRoot) === realpath(dirname(__DIR__) . '/final-api')) {
+        throw new RuntimeException('HTTP tests require NO1_TEST_API_ROOT pointing to an isolated API copy configured for the disposable database.');
+    }
     $serverHandle = start_temp_http_server($port, $docRoot);
 
     try {
@@ -1047,6 +1057,27 @@ function run_a02_checks(): void
             'Sau lỗi commit vẫn rollback an toàn và giữ reset_requested = 1 để quản trị viên cấp lại lần nữa',
             $results
         );
+
+        // A COMMIT can succeed even when PHP loses its acknowledgement. Do not
+        // tell the administrator the old password/reset flag were certainly restored.
+        $uncertainPassword = 'Uncertain9';
+        try {
+            $model->resetPasswordWithMailer(
+                $activeId,
+                $uncertainPassword,
+                static fn (): array => ['ok' => true],
+                static function () use ($pdo): bool {
+                    $pdo->commit();
+                    throw new PDOException('Simulated lost COMMIT acknowledgement.');
+                }
+            );
+            throw new RuntimeException('Expected uncertain reset COMMIT failure.');
+        } catch (ApiException $exception) {
+            assert_a02($exception->status === 500 && str_contains($exception->getMessage(), 'Chưa xác nhận'), 'Mất acknowledgement COMMIT reset báo kết quả chưa xác nhận thay vì khẳng định rollback', $results);
+        }
+        $uncertainRow = $pdo->query('SELECT password, reset_requested FROM users WHERE id = ' . $activeId)->fetch();
+        assert_a02($uncertainRow !== false && (int) $uncertainRow['reset_requested'] === 0 && password_verify($uncertainPassword, $uncertainRow['password']), 'Reset đã COMMIT giữ mật khẩu/cờ thực tế khi mất acknowledgement', $results);
+        $pdo->prepare('UPDATE users SET password = :password, reset_requested = 1 WHERE id = :id')->execute(['password' => $hashBeforeFail, 'id' => $activeId]);
 
         // Real 2-connection concurrency test: Admin 2 attempts reset on a separate PDO connection while Admin 1 holds FOR UPDATE.
         $admin2MailCalls = 0;

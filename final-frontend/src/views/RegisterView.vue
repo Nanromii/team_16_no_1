@@ -20,6 +20,7 @@ const avatarInput = ref(null)
 const {
   step,
   submitting,
+  uncertainWrite,
   requestError,
   completedMessage,
   errors,
@@ -115,7 +116,7 @@ onBeforeUnmount(dispose)
                     maxlength="100"
                     placeholder="Ví dụ: giaovien@truong.edu.vn"
                     :aria-invalid="Boolean(errors.email)"
-                    :disabled="submitting || props.sessionLoading"
+                    :disabled="submitting || uncertainWrite || props.sessionLoading"
                   />
                   <p v-if="errors.email" class="error" role="alert">{{ errors.email }}</p>
                 </div>
@@ -128,10 +129,9 @@ onBeforeUnmount(dispose)
                     type="password"
                     name="password"
                     autocomplete="new-password"
-                    maxlength="32"
                     placeholder="8–32 ký tự gồm cả chữ và số"
                     :aria-invalid="Boolean(errors.password)"
-                    :disabled="submitting || props.sessionLoading"
+                    :disabled="submitting || uncertainWrite || props.sessionLoading"
                   />
                   <p v-if="errors.password" class="error" role="alert">{{ errors.password }}</p>
                 </div>
@@ -144,10 +144,9 @@ onBeforeUnmount(dispose)
                     type="password"
                     name="password_confirmation"
                     autocomplete="new-password"
-                    maxlength="32"
                     placeholder="Nhập lại mật khẩu"
                     :aria-invalid="Boolean(errors.password_confirmation)"
-                    :disabled="submitting || props.sessionLoading"
+                    :disabled="submitting || uncertainWrite || props.sessionLoading"
                   />
                   <p v-if="errors.password_confirmation" class="error" role="alert">
                     {{ errors.password_confirmation }}
@@ -162,10 +161,9 @@ onBeforeUnmount(dispose)
                     type="text"
                     name="name"
                     autocomplete="name"
-                    maxlength="50"
                     placeholder="Họ và tên hiển thị"
                     :aria-invalid="Boolean(errors.name)"
-                    :disabled="submitting || props.sessionLoading"
+                    :disabled="submitting || uncertainWrite || props.sessionLoading"
                   />
                   <p v-if="errors.name" class="error" role="alert">{{ errors.name }}</p>
                 </div>
@@ -180,14 +178,14 @@ onBeforeUnmount(dispose)
                       name="avatar"
                       accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
                       :aria-invalid="Boolean(errors.avatar)"
-                      :disabled="submitting || props.sessionLoading"
+                      :disabled="submitting || uncertainWrite || props.sessionLoading"
                       @change="handleAvatarChange"
                     />
                     <button
                       v-if="avatarFile"
                       type="button"
                       class="secondary clear-file-btn"
-                      :disabled="submitting"
+                      :disabled="submitting || uncertainWrite"
                       @click="clearAvatarSelection"
                     >
                       Bỏ chọn ảnh
@@ -209,10 +207,9 @@ onBeforeUnmount(dispose)
                     v-model="form.introduction"
                     name="introduction"
                     rows="4"
-                    maxlength="1000"
                     placeholder="Giới thiệu ngắn về chuyên môn, bộ môn phụ trách..."
                     :aria-invalid="Boolean(errors.introduction)"
-                    :disabled="submitting || props.sessionLoading"
+                    :disabled="submitting || uncertainWrite || props.sessionLoading"
                   ></textarea>
                   <p v-if="errors.introduction" class="error" role="alert">{{ errors.introduction }}</p>
                 </div>
@@ -222,12 +219,12 @@ onBeforeUnmount(dispose)
                 <button
                   type="button"
                   class="secondary"
-                  :disabled="submitting"
+                  :disabled="submitting || uncertainWrite"
                   @click="emit('navigate', '#/login')"
                 >
                   Quay lại đăng nhập
                 </button>
-                <button type="submit" :disabled="submitting || props.sessionLoading">
+                <button type="submit" :disabled="submitting || uncertainWrite || props.sessionLoading">
                   {{ submitting ? 'Đang kiểm tra...' : 'Xác nhận' }}
                 </button>
               </div>
@@ -265,10 +262,10 @@ onBeforeUnmount(dispose)
             </dl>
 
             <div class="actions">
-              <button type="button" class="secondary" :disabled="submitting" @click="backToEdit">
+              <button type="button" class="secondary" :disabled="submitting || uncertainWrite" @click="backToEdit">
                 Sửa lại
               </button>
-              <button type="button" :disabled="submitting || props.sessionLoading" @click="submitCreate">
+              <button type="button" :disabled="submitting || uncertainWrite || props.sessionLoading" @click="submitCreate">
                 {{ submitting ? 'Đang đăng ký & gửi email...' : 'Đăng ký' }}
               </button>
             </div>

@@ -129,13 +129,57 @@ try {
   check(await page.locator('#edit-name').inputValue() === saved.name, 'new login cannot restore revoked draft')
   await page.locator('#edit-name').fill('Logout draft'); await logout(); await login(); await edit(a.id)
   check(await page.locator('#edit-name').inputValue() === saved.name && await page.locator('#edit-avatar').evaluate(el => el.files.length === 0), 'Header logout/relogin discards draft and File')
-  // Lost update response is not retried; a fresh GET resolves whether commit occurred.
+  // Strict validation contract: a 2xx envelope alone must not advance to write.
+  const editPattern = '**/app/controller/classrooms.php?id=*'
+  for (const [code, data] of [[200, { valid: false }], [201, { valid: true }], [200, null]]) {
+    await page.route(editPattern, async route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      await route.fulfill({ status: code, json: { success: true, code, message: 'Malformed validation probe', data, errors: {} } })
+    })
+    await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
+    await page.getByRole('alert').filter({ hasText: /không đúng hợp đồng/i }).waitFor()
+    check(await page.getByRole('dialog', { name: 'Xác nhận cập nhật phòng học', exact: true }).count() === 0, `validate ${code}/${JSON.stringify(data)} cannot advance`)
+    await page.unroute(editPattern)
+  }
+  // Lost update response is LOCKED against manual retry, escape and Sửa lại.
+  // A successful fresh GET discards File/draft and shows DB state, not fake success.
+  await page.locator('#edit-name').fill('NO4 Lost Response Committed')
+  await page.locator('#edit-avatar').setInputFiles(fixture)
   await confirm(); const beforeLost = posts
-  await page.route('**/app/controller/classrooms.php?id=*', async route => { if (route.request().method() !== 'POST') return route.continue(); await route.fetch(); await route.abort('failed') })
-  await page.getByRole('button', { name: 'Cập nhật', exact: true }).click(); await page.getByRole('alert').filter({ hasText: /kết nối/i }).waitFor()
-  check(posts === beforeLost + 1 && await page.getByRole('heading', { name: '3. Hoàn tất', exact: true }).count() === 0, 'lost real update response is not retried or reported as success')
-  await page.unroute('**/app/controller/classrooms.php?id=*'); await page.reload(); await page.locator('#edit-name:enabled').waitFor()
-  check(await page.locator('#edit-name').inputValue() === (await room(a.id)).name, 'fresh GET reconciles committed state after lost response')
+  await page.route(editPattern, async route => { if (route.request().method() !== 'POST') return route.continue(); await route.fetch(); await route.abort('failed') })
+  await page.getByRole('button', { name: 'Cập nhật', exact: true }).click(); await page.getByRole('alert').filter({ hasText: /Không thể xác định/i }).waitFor()
+  const updateButton = page.getByRole('button', { name: 'Cập nhật', exact: true })
+  check(posts === beforeLost + 1 && await updateButton.isDisabled() && await page.getByRole('button', { name: 'Sửa lại', exact: true }).isDisabled(), 'lost response disables update and draft-edit retry')
+  await updateButton.evaluate(el => { el.click(); el.click() }); await page.keyboard.press('Escape')
+  check(posts === beforeLost + 1 && await page.getByRole('dialog', { name: 'Xác nhận cập nhật phòng học', exact: true }).isVisible(), 'uncertain write cannot be retried or escaped back into submit')
+  await page.unroute(editPattern)
+  // A failed reconciliation must not unlock POST either.
+  await page.route(editPattern, route => route.abort('failed'))
+  await page.getByRole('button', { name: 'Tải dữ liệu hiện tại', exact: true }).click()
+  await page.getByRole('alert').filter({ hasText: /Cập nhật vẫn bị khóa/i }).waitFor()
+  check(await updateButton.isDisabled() && posts === beforeLost + 1, 'failed reconciliation keeps write locked without another POST')
+  await page.unroute(editPattern)
+  await page.getByRole('button', { name: 'Tải dữ liệu hiện tại', exact: true }).click(); await page.locator('#edit-name:enabled').waitFor()
+  check(await page.locator('#edit-name').inputValue() === (await room(a.id)).name
+    && await page.locator('#edit-avatar').evaluate(el => el.files.length === 0)
+    && await page.getByRole('heading', { name: '3. Hoàn tất', exact: true }).count() === 0,
+  'fresh GET reconciles actual commit and discards text/File draft without asserting success')
+  // Malformed update success codes, missing fields and wrong-room IDs are also uncertain.
+  for (const [code, mutate] of [[201, r => r], [200, r => ({ ...r, id: b.id })], [200, r => ({ id: r.id })]]) {
+    await confirm(); const beforeMalformed = posts
+    await page.route(editPattern, async route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      const response = await route.fetch(), json = await response.json()
+      await route.fulfill({ status: code, json: { ...json, code, data: mutate(json.data) } })
+    })
+    await page.getByRole('button', { name: 'Cập nhật', exact: true }).click()
+    await page.getByRole('alert').filter({ hasText: /Không thể xác định/i }).waitFor()
+    check(await updateButton.isDisabled() && posts === beforeMalformed + 1
+      && await page.getByRole('heading', { name: '3. Hoàn tất', exact: true }).count() === 0,
+    `malformed update ${code} is uncertain, never success or retry`)
+    await page.unroute(editPattern)
+    await page.getByRole('button', { name: 'Tải dữ liệu hiện tại', exact: true }).click(); await page.locator('#edit-name:enabled').waitFor()
+  }
   await logout(); await login('user'); await go(`#/classrooms/edit?id=${a.id}`); await page.waitForURL('**/#/user')
   check((await context.request.get(api + `classrooms.php?id=${a.id}`)).status() === 403, 'User route guard does not weaken real API authorization')
   await logout(); await login()

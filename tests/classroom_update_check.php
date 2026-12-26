@@ -232,6 +232,7 @@ require_once $apiRoot . '/app/common/api.php';
 require_once $apiRoot . '/app/common/upload.php';
 require_once $apiRoot . '/app/controller/common.php';
 require_once $apiRoot . '/app/model/classroom.php';
+require_once $apiRoot . '/app/controller/classrooms.php';
 
 $adminLogin = getenv('NO1_TEST_ADMIN_LOGIN') ?: 'admin001';
 $adminPass = getenv('NO1_TEST_ADMIN_PASS') ?: 'AdminDemo123';
@@ -583,7 +584,106 @@ try {
         curl_multi_remove_handle($multi, $pending);
     }
 
-    // 14. Optional JSON 413 check (Apache + PHP CGI)
+    // 14. DELETE must wait for the row lock and clean the CURRENT avatar,
+    // not the pre-lock value visible to a concurrent controller GET.
+    $deleteRoom = $model->create([
+        'name' => 'NO4 Concurrent Delete', 'building' => 'T4',
+        'description' => 'Delete current image only', 'avatar' => $roomA->avatar,
+    ]);
+    $createdIds[] = $deleteRoom['id'];
+    $deleteAvatar = bin2hex(random_bytes(16)) . '.png';
+    $createdFiles[] = $deleteAvatar;
+    copy($validPng['path'], $avatarDir . DIRECTORY_SEPARATOR . $deleteAvatar);
+    $lockDb->beginTransaction();
+    $lockDb->prepare('UPDATE classrooms SET avatar = ? WHERE id = ?')->execute([$deleteAvatar, $deleteRoom['id']]);
+    $pending = curl_request($admin, ['id' => $deleteRoom['id']], [], null, 'DELETE');
+    $multi = curl_multi_init();
+    curl_multi_add_handle($multi, $pending);
+    try {
+        $deadline = microtime(true) + 0.4;
+        do {
+            curl_multi_exec($multi, $running);
+            if ($running) curl_multi_select($multi, 0.02);
+        } while (microtime(true) < $deadline && $running);
+        check($running === 1, 'DELETE waits for concurrent avatar edit lock');
+        $lockDb->commit();
+        do {
+            curl_multi_exec($multi, $running);
+            if ($running) curl_multi_select($multi, 0.1);
+        } while ($running);
+        check(curl_getinfo($pending, CURLINFO_RESPONSE_CODE) === 200, 'DELETE succeeds after concurrent edit commits');
+        check($model->find($deleteRoom['id']) === null, 'Concurrent DELETE commits room removal');
+        check(!is_file($avatarDir . DIRECTORY_SEPARATOR . $deleteAvatar), 'DELETE cleans newest committed avatar without orphan');
+        check(is_file($avatarDir . DIRECTORY_SEPARATOR . $roomA->avatar), 'DELETE preserves pre-lock avatar shared by another room');
+    } finally {
+        if ($lockDb->inTransaction()) $lockDb->rollBack();
+        curl_multi_remove_handle($multi, $pending);
+    }
+
+    // 15. Real COMMIT succeeds, but its acknowledgement is lost. Both create
+    // and update must retain a referenced new upload, never "rollback" unlink it.
+    $uncertainDb = new class(getenv('NO1_TEST_DSN'), getenv('NO1_TEST_USER') ?: 'root', getenv('NO1_TEST_PASS') ?: '', [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]) extends PDO {
+        public function commit(): bool
+        {
+            parent::commit();
+            throw new RuntimeException('Simulated lost COMMIT acknowledgement');
+        }
+    };
+    $uncertainModel = new ClassroomModel($uncertainDb);
+    $uncertainId = null;
+    foreach (['create', 'update'] as $operation) {
+        $uncertainAvatar = bin2hex(random_bytes(16)) . '.png';
+        $createdFiles[] = $uncertainAvatar;
+        copy($validPng['path'], $avatarDir . DIRECTORY_SEPARATOR . $uncertainAvatar);
+        $draft = ['name' => 'NO4 Uncertain ' . $operation, 'building' => 'T4',
+            'description' => 'Commit acknowledgement loss', 'avatar' => $uncertainAvatar];
+        try {
+            if ($operation === 'create') $uncertainModel->create($draft);
+            else $uncertainModel->update($uncertainId, $draft);
+            check(false, 'Expected lost COMMIT acknowledgement');
+        } catch (RuntimeException $exception) {
+            check($exception->getMessage() === 'Simulated lost COMMIT acknowledgement', 'Commit transport error is preserved');
+        }
+        if ($operation === 'create') {
+            $uncertainId = (int) $uncertainDb->lastInsertId();
+            // MariaDB/PDO may clear lastInsertId after commit; resolve by unique avatar.
+            $lookup = $pdo->prepare('SELECT id FROM classrooms WHERE avatar = ?');
+            $lookup->execute([$uncertainAvatar]);
+            $uncertainId = (int) $lookup->fetchColumn();
+            $createdIds[] = $uncertainId;
+        }
+        check($uncertainModel->writeOutcome() === 'unknown', 'Unacknowledged ' . $operation . ' is explicitly unknown');
+        check($model->find($uncertainId)['avatar'] === $uncertainAvatar, 'Real ' . $operation . ' COMMIT referenced new file');
+        $cleanup = classroom_cleanup_failed_write($uncertainAvatar, $uncertainModel);
+        check($cleanup['status'] === 'pending' && is_file($avatarDir . DIRECTORY_SEPARATOR . $uncertainAvatar),
+            'Unknown ' . $operation . ' retains upload for reconciliation');
+    }
+    foreach ([1205, 1213, 1451] as $driverCode) {
+        $conflict = new PDOException('Simulated DB conflict');
+        $conflict->errorInfo = ['HY000', $driverCode, 'Simulated DB conflict'];
+        $mapped = classroom_write_exception($conflict);
+        check($mapped instanceof ApiException && $mapped->status === 409, 'DB conflict ' . $driverCode . ' maps to 409');
+    }
+    $removed = false;
+    $rollbackProbe = new class {
+        public function writeOutcome(): string { return 'rolled_back'; }
+        public function avatarIsReferenced(string $filename): bool { return false; }
+    };
+    $cleanup = classroom_cleanup_failed_write(str_repeat('a', 32) . '.png', $rollbackProbe,
+        static function (string $filename) use (&$removed): bool { $removed = true; return true; });
+    check($removed && $cleanup['status'] === 'removed', 'Confirmed rollback permits reference-checked cleanup');
+    $referenceProbe = new class {
+        public function writeOutcome(): string { return 'rolled_back'; }
+        public function avatarIsReferenced(string $filename): bool { return true; }
+    };
+    $cleanup = classroom_cleanup_failed_write(str_repeat('a', 32) . '.png', $referenceProbe,
+        static function (): never { throw new RuntimeException('Must not unlink referenced upload'); });
+    check($cleanup['status'] === 'kept', 'Failed-write cleanup also protects referenced uploads');
+
+    // 16. Optional JSON 413 check (Apache + PHP CGI)
     if (getenv('NO1_CHECK_413') === '1') {
         $boundary = 'No4Boundary12345';
         $oversizedBody = '--' . $boundary . "\r\n"

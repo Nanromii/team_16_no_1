@@ -24,6 +24,7 @@ export function createRegisterState({
 }) {
   const step = ref(1)
   const submitting = ref(false)
+  const uncertainWrite = ref(false)
   const requestError = ref('')
   const completedEmail = ref('')
   const completedMessage = ref('')
@@ -98,7 +99,7 @@ export function createRegisterState({
    * Step 1 -> Step 2: run local checks, then call read-only POST register.php (step=validate).
    */
   async function submitValidate() {
-    if (disposed || submitting.value || isSessionLoading() || step.value !== 1) return
+    if (disposed || submitting.value || uncertainWrite.value || isSessionLoading() || step.value !== 1) return
 
     requestError.value = ''
     clearFieldErrors()
@@ -114,9 +115,12 @@ export function createRegisterState({
 
     try {
       const body = buildRegistrationFormData('validate', localCheck.normalized, avatarFile.value)
-      await api.post('register.php', body)
+      const response = await api.post('register.php', body)
 
       if (disposed || revision !== requestRevision) return
+      if (response?.code !== 200 || response?.data?.valid !== true) {
+        throw new ApiError('Phản hồi kiểm tra đăng ký không đúng hợp đồng.', { kind: 'response', status: response?.code || 200 })
+      }
 
       form.email = localCheck.normalized.email
       form.name = localCheck.normalized.name
@@ -137,7 +141,7 @@ export function createRegisterState({
    * Step 2 -> Step 1: return to edit mode keeping all entered inputs and selected File object in memory.
    */
   function backToEdit() {
-    if (disposed || submitting.value) return
+    if (disposed || submitting.value || uncertainWrite.value) return
     requestError.value = ''
     step.value = 1
   }
@@ -146,7 +150,7 @@ export function createRegisterState({
    * Step 2 -> Step 3: submit final creation request (step=create), then clear passwords from memory on success.
    */
   async function submitCreate() {
-    if (disposed || submitting.value || isSessionLoading() || step.value !== 2) return
+    if (disposed || submitting.value || uncertainWrite.value || isSessionLoading() || step.value !== 2) return
 
     requestError.value = ''
     const revision = ++requestRevision
@@ -165,7 +169,10 @@ export function createRegisterState({
 
       if (disposed || revision !== requestRevision) return
 
-      completedEmail.value = response?.data?.email || form.email
+      if (response?.code !== 201 || response?.data?.email !== form.email || response?.data?.status !== 0) {
+        throw new ApiError('Phản hồi đăng ký không đúng hợp đồng.', { kind: 'response', status: response?.code || 200 })
+      }
+      completedEmail.value = response.data.email
       completedMessage.value = response?.message
         || `Đăng ký thành công. Email kích hoạt đã được gửi tới ${completedEmail.value}. Vui lòng bấm vào liên kết trong email trong vòng 24 giờ.`
 
@@ -176,6 +183,15 @@ export function createRegisterState({
     } catch (error) {
       if (!disposed && revision === requestRevision) {
         applyServerError(error)
+        if (!(error instanceof ApiError) || error.kind !== 'http' || error.status >= 500) {
+          uncertainWrite.value = true
+          form.password = ''
+          form.password_confirmation = ''
+          if (avatarPreviewUrl.value) revokePreviewUrl(avatarPreviewUrl.value)
+          avatarPreviewUrl.value = ''
+          avatarFile.value = null
+          requestError.value = 'Chưa xác định được kết quả đăng ký. Không gửi lại ngay; hãy kiểm tra email kích hoạt hoặc liên hệ quản trị viên.'
+        }
       }
     } finally {
       if (!disposed && revision === requestRevision) {
@@ -202,6 +218,7 @@ export function createRegisterState({
   return {
     step,
     submitting,
+    uncertainWrite,
     requestError,
     completedEmail,
     completedMessage,

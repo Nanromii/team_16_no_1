@@ -340,7 +340,7 @@ onBeforeUnmount(() => { active = false; resetCreateDraft() })
         <p v-if="errors.device_type_id" id="device_type_id-error" class="error">{{ errors.device_type_id }}</p>
 
         <label for="name">Tên thiết bị</label>
-        <input id="name" name="name" v-model="form.name" type="text" maxlength="100" :disabled="submitting" />
+        <input id="name" name="name" v-model="form.name" type="text" :disabled="submitting" />
         <p v-if="errors.name" class="error">{{ errors.name }}</p>
 
         <label for="description">Mô tả</label>

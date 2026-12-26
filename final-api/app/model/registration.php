@@ -1,6 +1,20 @@
 <?php
 declare(strict_types=1);
 
+/* A failed COMMIT acknowledgement is not proof that the transaction rolled back. */
+class RegistrationCommitException extends ApiException
+{
+    public readonly bool $avatarCleanupSafe;
+
+    public function __construct(bool $avatarCleanupSafe)
+    {
+        $this->avatarCleanupSafe = $avatarCleanupSafe;
+        parent::__construct(500, $avatarCleanupSafe
+            ? 'Email kích hoạt đã được gửi nhưng không thể lưu tài khoản vào cơ sở dữ liệu. Liên kết trong email đó sẽ không dùng được; vui lòng đăng ký lại.'
+            : 'Chưa xác nhận được kết quả lưu tài khoản. Không gửi đăng ký lại ngay; hãy kiểm tra email và thử liên kết kích hoạt hoặc liên hệ quản trị viên.');
+    }
+}
+
 /*
  * Database access layer for No13 user registration and No14 email activation.
  * Strictly receives PDO, never reads HTTP superglobals, never emits JSON, and never uses SELECT *.
@@ -169,12 +183,19 @@ class RegistrationModel
                 throw new RuntimeException('Database commit returned false.');
             }
         } catch (Throwable $commitException) {
-            $this->rollbackSafely();
-            error_log('[no1-register] post_mail_commit_failed reason=' . $commitException->getMessage());
-            throw new ApiException(
-                500,
-                'Email kích hoạt đã được gửi nhưng không thể lưu tài khoản vào cơ sở dữ liệu. Liên kết trong email đó sẽ không dùng được; vui lòng đăng ký lại.'
-            );
+            // Only a successful rollback of a still-active transaction proves that
+            // deleting its uploaded avatar is safe. COMMIT may have reached MySQL
+            // even when its acknowledgement was lost on the way back to PHP.
+            $rolledBack = false;
+            try {
+                if ($this->db->inTransaction()) {
+                    $rolledBack = $this->db->rollBack();
+                }
+            } catch (Throwable) {
+                // Preserve the file for reconciliation when the outcome is unknown.
+            }
+            error_log('[no1-register] post_mail_commit_failed outcome=' . ($rolledBack ? 'rolled_back' : 'unknown'));
+            throw new RegistrationCommitException($rolledBack);
         }
     }
 

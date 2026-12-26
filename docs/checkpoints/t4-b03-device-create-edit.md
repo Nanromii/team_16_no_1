@@ -1,6 +1,12 @@
 # T4-B03 — Đăng ký và sửa thiết bị (No9/No10)
 
-## 1. Định danh và trạng thái — 26/12/2026 (UTC+7)
+## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
+
+#37 Closed / PR55 merged theo kiểm tra điều phối, main ban đầu ALL01 `1f70f5e`. **Merged/Closed chưa chứng nhận Completed**: smoke exact-main1f70f5e HTTP2483/browser44 PASS mới, CI main51929309913 xanh; không giữ trạng thái PR Open/In Progress như hiện tại. **#41 In Progress, đã gỡ blocked theo bằng chứng dependency26/12**, branch `test/t4-integration` chưa PR. Không tick acceptance review/merge/Closed/nghiệm thu ALL01; T5/profile/dashboard và NC chưa done. Review đúng nguồn **COMMENTED hoặc issue comment**, không giả APPROVED. [Ma trận AC đầy đủ và kết quả mới ALL01](<../../PROGRESS.md>) là nguồn trạng thái tổng.
+
+> **Lưu trữ lịch sử B03/No9–10:** toàn bộ các mục đánh số bên dưới là snapshot triển khai/test/gate tại ngày và SHA được ghi (20–26/12 trước ALL01). Các câu chưa merge/Open/In Progress/Ready/disabled/B endpoint chưa có chỉ đúng khi ghi, không hiện hành; giữ nguyên số test và loại fixture/mock/real, không biến thành rerun mới. Phần “ALL01 bổ sung” cuối tài liệu tách riêng kết quả mới.
+
+## 1. Lịch sử trước merge — 26/12/2026 (UTC+7)
 
 - Owner **B — Snowyn-856**, reviewer **C — Nanromii**; [issue #37](https://github.com/Nanromii/team_16_no_1/issues/37), [PR #55](https://github.com/Nanromii/team_16_no_1/pull/55).
 - **In Progress**, branch `feat/t4-b03-device-create-edit`; đợt hoàn thiện bắt đầu từ HEAD `3e63ef1`, đã chứa main `2787c40`. API/test tại `f6d7599`, Vue/test tại `b4283bf`; docs commit sau đó không đổi feature đã thử. Không thay tác giả các commit cũ, không force-push.
@@ -103,3 +109,23 @@ Số assertion không phải số checkbox hay tỷ lệ nghiệm thu. Test nhá
 - ALL01 #41 chạy lại chuỗi B03→borrow→return→history trên main sau merge và mọi tiên quyết đủ4gate; không gỡ blocked chỉ vì PR55 đủ test local.
 - Chưa kiểm Oracle MySQL, chưa ép riêng real deadlock1213/unknown-COMMIT disconnect; mapping/keep-file path đã review, timeout/protocol thực có test. DB+filesystem không nguyên tử qua OS crash, không có worker cleanup mới. Dọn ảnh cũ lỗi ghi log để vận hành đối soát, UI không retry POST.
 - Không nhận smoke/main/Closed hoặc test máy A/B mới khi không có sự kiện đó. Seed24/ảnh mẫu được bảo toàn, fixtures test tự tạo được dọn; logs/runtime/session/upload ở ngoài Git.
+
+
+## ALL01 bổ sung — kết quả mới, không cộng số lịch sử
+
+- Runtime đo **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32**; npm ci exact PASS. DB/API/session/tệp riêng loopback43361, DB3306 không đụng. Frontend144 là baseline trước fixes; **153/153 PASS sau Register FE guards, production build79modules PASS**;152 là intermediate, không cộng số.
+- **Auth46/login54/upload48/schema142 PASS mới**. Schema trên DB fresh `final_course` cùng isolated43361, không nới guard/import đè DB cũ. **Mail71/A02backend101/A03backend90 PASS mới**, accounts+nav30 PASS. A03 actual HTTP/CGI413+exact-expiry SUT SQL clock+commit thật rồi throw giữ avatar; A concurrency là2PDO locks, không parallel HTTP, không browser A E2E/live Gmail mới.
+- **Classroom update230/fault42/browser36 PASS mới**, actual PHP/DB/CGI413/COMMIT rồi throw; **No2 52/No3 414/B02edge378(gồm device218)/History135 PASS mới**. Không cộng count con hoặc số cũ.
+- **Loan outcome23 PASS mới**: PDO injected + file owned thật, thay số9 baseline chứ không cộng. **Device outcome6 PASS mới**: PDO fault, không DB. COMMITattempt là boundary irreversible; rollback throw/false/noactive giữ ảnh và500, confirmed rollback hoặc deadlock1213 auto rollback xác định mới cleanup/conflict. Không real network disconnect/crash.
+- **B03first2792 PASS** HTTP/PDO/CGI413 + real borrow/DELETE hai thứ tự; API copy lúc đó chưa gồm toàn fixes A/Classroom đang song song nên **chưa final toàn patch**. **B03 browser49 PASS mới**, gồm Unicode100emoji/101reject/NFC; fault/delay injection không là outage DB thật.
+- Suite No16/B03 final cùng browser/regression khác **đang chạy/chưa xác nhận tại ALL01** tới khi điều phối gửi final; không kế thừa644/1248/427/2591/113 hoặc browser cũ thành lần mới. [Ma trận PROGRESS](<../../PROGRESS.md>) là nguồn cập nhật tổng.
+- Receipt Gmail21–23/12 chỉ là artifact lịch sử. Chưa có credentials/recipient được ủy quyền cho live mới; không gọi loopback SMTP là inbox. Oracle MySQL/máy A-B mới/real disconnect chưa chứng minh.
+- #37 smoke exact-main/AC cuối cần đối chiếu; #41 vẫn blocked, chưa PR/review/merge/Closed/nghiệm thu ALL01. Không commit trong đợt docs này, không suy T5/NC done.
+
+**ALL01 kết quả cuối đã xác nhận thêm:** PHP8.6 lint **61 files PASS** (app+tests+database), frontend **153/153 PASS**, production **build79modules PASS**, **No7 HTTP644/browser34 PASS mới**, C03 **427 HTTP/assertions +28 browser PASS mới**. No16/B03fullfinal/Historybrowser/#37exact-main smoke vẫn **đang chạy/chưa xác nhận tại ALL01**, không nhận kết quả lịch sử thay mới; [sổ tổng](<../../PROGRESS.md>). #41 chưa PR/review/merge/Closed, không tick nghiệm thu.
+
+## Chốt kiểm chứng ALL01 — 26/12/2026
+
+- Exact-main `1f70f5e` (archive độc lập, executable code/hash nguyên bản) có HTTP2483 + Chrome44 PASS mới; không bật optional413 trong lượt exact-main. CI main run51929309913 SUCCESS. PR55 merged/#37 Closed được đối chiếu GitHub.
+- Bản sửa ALL01: final2789 HTTP/PDO/CGI413 + browser49 PASS, thêm real DELETE/borrow hai thứ tự, native Unicode100/101 và outcome6 injected. Một lượt snapshot fail do browser fixture do điều phối tạo đồng thời đã dọn và chạy lại độc lập; không tính lượt fail là pass.
+- Fixes chưa có trên main trước PR tích hợp; không coi postmerge smoke cá nhân là nghiệm thu #41.
