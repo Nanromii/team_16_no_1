@@ -1,5 +1,7 @@
 # Thiết lập môi trường phát triển
 
+> **Cập nhật T5-C01 #60 — 27/12/2026:** Tổng quan Admin đã triển khai/test trên branch, chờ review/merge; [cách tái lập và giới hạn](<checkpoints/t5-c01-admin-overview.md>). Dùng cùng runtime/lockfile, DB/API/files/session riêng; không migration hoặc thay XAMPP. Các câu “T5 chưa triển khai” trong snapshot26/12 bên dưới là lịch sử T4; profile/NC hiện vẫn chưa làm.
+
 ## 1. Phạm vi và phiên bản
 
 Backend dùng **PHP thuần + PDO**, theo Model–Controller; frontend dùng Vue/Vite. Không cài framework PHP, ORM, router backend hoặc công cụ container để chạy bộ nền này.

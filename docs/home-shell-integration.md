@@ -8,7 +8,7 @@ Tài liệu này mô tả cấu trúc khung giao diện dùng chung do thành vi
 |---|---|
 | [navigation.js](../final-frontend/src/utils/navigation.js) | Cấu hình route/menu theo vai trò, hàm `resolveGuardedHash()`, định dạng thời điểm đăng nhập `Y-m-d H:i`, tạo URL avatar `web/avatar/{avatar}` |
 | [AppHeader.vue](../final-frontend/src/components/AppHeader.vue) | Header dùng chung ở mọi màn hình đã đăng nhập: avatar tròn `32×32`, tên tài khoản (`login_id` với Admin, `name` với User), menu con toggle/bấm ngoài tự đóng, giờ đăng nhập, Đăng xuất |
-| [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue) | Khung Trang chủ quản trị với 5 nhóm chức năng và vùng chờ khối **Tổng quan hôm nay** (T5) |
+| [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue) | Trang chủ quản trị với 5 nhóm chức năng và component **Tổng quan hôm nay** đọc DB thật (T5-C01 #60, chờ review/merge) |
 | [UserHomeView.vue](../final-frontend/src/views/UserHomeView.vue) | Khung Trang chủ người dùng chỉ hiển thị 2 nhóm của User (*Mượn và trả thiết bị* T4, *Tài khoản* T5) |
 | [PlaceholderFeatureView.vue](../final-frontend/src/views/PlaceholderFeatureView.vue) | Khung giữ chỗ cho route chưa triển khai `#/user/profile`, không gọi API |
 | [App.vue](../final-frontend/src/App.vue) | Lớp điều hướng hash tối thiểu dùng state phiên từ [authSession.js](../final-frontend/src/services/authSession.js) và [api.js](../final-frontend/src/services/api.js) |
@@ -26,8 +26,11 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 
 ## 3. Điểm gắn cho Tổng quan quản trị (C — giai đoạn T5)
 
-- Trong [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue), khối `<section class="overview-slot">` ở cuối trang là vị trí dành riêng để thành viên **C** ghép component tổng quan (`dashboard.php` + 4 thẻ số liệu + bảng quá hạn tối đa 5 dòng) ở giai đoạn **T5**.
-- Ở giai đoạn T2, vùng này chỉ hiển thị thông báo giữ chỗ, **không** gọi API và **không** chứa dữ liệu KPI giả.
+- **T5-C01 #60 — 27/12:** [AdminHomeView](<../final-frontend/src/views/AdminHomeView.vue>) ghép [AdminOverview](<../final-frontend/src/components/AdminOverview.vue>) ngay dưới menu cũ. Dùng singleton API `GET dashboard.php`; 4 thẻ và tối đa5 lượt quá hạn từ DB, thời điểm UTC+7 phía server. [Contract](<api-contract.md>) / [checkpoint](<checkpoints/t5-c01-admin-overview.md>).
+- [State](<../final-frontend/src/composables/adminOverviewState.js>) chỉ đọc khi mount/Tải lại; loading/error không giữ KPI cũ,403 xóa data và yêu cầu shell `retry-session`. App key Home theo accountKey, unmount/dispose chặn late response, không storage/polling. User không mount tổng quan, API vẫn require_admin.
+- `parseHistoryRoute` dùng chung guard/mount, chỉ `#/history`, `#/history?overdue=1` và `#/history?overdue=0`. Deep link khởi tạo preset toàn bộ (không giao với từ khóa storage cũ); API History `overdue=1` đã có từ T4, không thay contract backend B. App key History theo identity+hash. F5/back/forward áp lại URL; bỏ chọn+tìm cập nhật URL0 không thêm entry.
+- File phối hợp A/B: App, navigation, AdminHome, History view/state. Không sửa Header/auth/helper hay nghiệp vụ History/borrow/return. A review PR của C, B có thể đối chiếu link/filter; không tự nhận review/approval đã xảy ra.
+- Vùng placeholder không KPI/API chỉ là hành vi **lịch sử T2/T4**, đã thay trên branch T5-C01; profile và NC giữ nguyên chưa triển khai. Chưa ghi Completed trước merge/Closed.
 
 ## 4. Điểm gắn cho các màn hình T4 / T5 khác
 
@@ -73,7 +76,7 @@ Lịch sử hướng dẫn trước merge C02/C01: fetch main, giữ đầy đ�
 
 ## 7. C03 lifecycle và bàn giao hiện hành
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.**
+**Snapshot lịch sử T4 — 26/12/2026 (T5-C01 mới xem mục3):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.**
 
 No16 chỉ lưu applied preferences ở key cũ, giữ qua No17/18/Hủy/thành công/F5. **Logout/đổi danh tính User xóa key** theo góp ý review C02; watch post-flush tránh nhầm các field hydration session cập nhật tuần tự với đổi User, không phá F5. Không lưu File/token/rows/ID lượt hoặc draft C03 vào storage. No17/18 giữ File trong memory, revoke objectURL khi đổi ảnh/unmount/mất quyền; revision+identity chặn late response, busy đặt trước await chống double submit. POST không retry, unknown outcome yêu cầu đọc lại;403 xóa data/draft rồi dùng syncSession chung.
 

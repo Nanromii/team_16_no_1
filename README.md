@@ -86,9 +86,9 @@ Truy cập **http://127.0.0.1:5173/#/login** bằng tài khoản demo trong hư�
 
 Thiết lập runtime, build, cấu hình Windows/XAMPP và giới hạn upload: xem [hướng dẫn môi trường phát triển](<docs/development-setup.md>).
 
-Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile/dashboard T5 và NC chưa triển khai**.
+Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile T5 và NC chưa triển khai**. T5-C01 #60 bổ sung Tổng quan hôm nay ngay dưới menu Admin: 4 thẻ từ DB, bảng5 lượt quá hạn lâu nhất, link số quá hạn tới History đã lọc; branch đã test, đang chờ review/merge (chưa Completed).
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** [Tiến độ và ma trận T4](<PROGRESS.md>) · [Đối chiếu T4/docs](<docs/checkpoints/project-completion.md>).
+**Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** [Tiến độ và ma trận T4](<PROGRESS.md>) · [Đối chiếu T4/docs](<docs/checkpoints/project-completion.md>).
 
 ## 6. Quy trình phát triển và CI
 

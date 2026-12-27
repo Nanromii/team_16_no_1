@@ -1,6 +1,8 @@
 # PROGRESS — Nhóm 16 — No1: Quản lý mượn và trả thiết bị
 
-> **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Đợt bổ sung docs/checklist T4 tiếp tục tại [#57](https://github.com/Nanromii/team_16_no_1/issues/57) / [PR58](https://github.com/Nanromii/team_16_no_1/pull/58), không phải T5-ALL.
+> **T5-C01 #60 — 27/12/2026: In Progress, đã triển khai/kiểm thử trên `feat/t5-c01-admin-overview`, chờ review/merge.** 4 thẻ DB thật + bảng5 quá hạn + deep link History; [kết quả/checklist](<docs/checkpoints/t5-c01-admin-overview.md>). Không ghi Completed hoặc mở gate NC trước merge/Closed; profile và NC chưa làm.
+>
+> **Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Đợt bổ sung docs/checklist T4 tiếp tục tại [#57](https://github.com/Nanromii/team_16_no_1/issues/57) / [PR58](https://github.com/Nanromii/team_16_no_1/pull/58), không phải T5-ALL.
 
 ## 1. Tổng quan và nguồn yêu cầu
 
@@ -48,8 +50,8 @@ Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được g
 |---|---|---|---:|---:|---|---|
 | **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | T2 đã nghiệm thu; BB T4 và mail đã main PR56/#41 Closed; No15 T5 chưa bắt đầu, NC chưa làm |
 | **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | T2 đã nghiệm thu; BB T4 No4/No8–11 đã main, final test và smoke main02ba1db đạt; NC chưa làm |
-| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 đã nghiệm thu; BB T4 No7/16/17/18 đã main PR56/#41 Closed; Tổng quan T5 chưa bắt đầu, NC chưa làm |
-| **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | T4 hoàn thành phần bắt buộc; T5/NC chưa triển khai |
+| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 đã nghiệm thu; BB T4 No7/16/17/18 đã main PR56/#41 Closed; Tổng quan T5-C01 #60 đã triển khai/test trên branch, chờ review/merge; NC chưa làm |
+| **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | T4 hoàn thành phần bắt buộc; T5-C01 đang review, profile/NC chưa triển khai |
 
 Thông tin thành viên được điền theo nội dung nhóm cung cấp ngày **07/12/2026**; email không thay thế username GitHub. Giữ nguyên ký hiệu A/B/C trong mã việc, điểm khối lượng và review chéo; việc điền thông tin không đánh dấu hoàn thành nghiệp vụ.
 
@@ -132,11 +134,11 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 - [x] **C-BB-04 — No16, T4 (2 điểm)**: **Completed** — [#39 Closed](https://github.com/Nanromii/team_16_no_1/issues/39), [PR44 merged main92efc8f](https://github.com/Nanromii/team_16_no_1/pull/44). [Checkpoint mục9](<docs/checkpoints/t4-c02-user-device-search.md#9-đồng-bộ-hiện-hành-39-và-bàn-giao-c03-—-21122026>) đối chiếu20/20 checklist, review A COMMENTED có lời đồng ý, CI HEADbe230ac/main xanh, xác nhận chủ repo + exact-main smoke6 lịch sử21/12. HTTP1248 và browserNo16 39 PASS tại snapshot branch C03 ngày21/12; nút disabled là snapshot C02 cũ, C03 đã bật route thật và merge qua PR47. Không giả approval.
 - [x] **C-BB-05 — No17, T4 (2 điểm)**: User borrow/options/ảnh/currentmax/two-worker race đã main PR47/56;427HTTP+28browser và B03 endpoint integration PASS.
 - [x] **C-BB-06 — No18, T4 (1 điểm)**: own-open return/server returned_date/phase2/trả hộ/lặp/unknown outcome đã main PR47/56;427HTTP+28browser, History135/browser28 và roundtrip PASS.
-- [ ] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: 4 thẻ thiết bị/đang mượn/quá hạn/lượt hôm nay và bảng tối đa 5 lượt quá hạn; ghép vào trang chủ do A phụ trách — **Chưa bắt đầu**.
+- [ ] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: [#60](https://github.com/Nanromii/team_16_no_1/issues/60), branch `feat/t5-c01-admin-overview`: 4 thẻ DB thật/bảng5/link History đã triển khai và kiểm thử — **In Progress, chờ review/merge/Closed**, chưa tick Completed. [Checkpoint và checklist triển khai/test](<docs/checkpoints/t5-c01-admin-overview.md>).
 - [x] **C-CH-01 — T2**: C01 đã merge sau review của A; [26/26 test client và smoke GET announcement](<docs/checkpoints/t2-c01-api-client.md>); B đã nhận hướng dẫn theo xác nhận của chủ repo — **Hoàn thành**.
 - [x] **C-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
 - [x] **C-RV-T4**: review cá nhân theo COMMENTED/issue comment đã xử lý, PR T4 merged/#32–41 Closed; không giả approval hoặc review mới PR56.
-- [ ] **C-RV-T5**: review/nghiệm thu T5 chưa bắt đầu.
+- [ ] **C-RV-T5**: T5-C01 #60 chờ A review/nghiệm thu sau test; chưa tự nhận approval hoặc nghiệm thu toàn T5.
 
 ### Nâng cao (4 điểm, T5 tùy chọn)
 
@@ -353,7 +355,7 @@ Nhóm chọn cuối tuần 5, ngay trước ngày thi **14/01/2027**, làm mốc
 
 **Phạm vi cộng dồn:** toàn bộ BB; thêm hồ sơ user (A) và tổng quan admin (C), sửa lỗi/kiểm thử toàn hệ thống. NC không bắt buộc, không dùng thay cho BB chưa hoàn thiện.
 
-- [ ] **T5-01**: hoàn tất toàn bộ 27 điểm khối lượng BB, gồm No15 và tổng quan admin; đối chiếu từng checkbox A/B/C — **Chưa bắt đầu**.
+- [ ] **T5-01**: hoàn tất toàn bộ 27 điểm khối lượng BB, gồm No15 và tổng quan admin; T5-C01 #60 đã code/test, chờ review/merge; No15 chưa làm — **Đang thực hiện, chưa nghiệm thu toàn BB**.
 - [ ] **T5-02**: nộp mã nguồn cuối PHP + Vue, SQL/dữ liệu mẫu và hướng dẫn cài/chạy, cấu hình và tài khoản demo (không dùng bí mật thật) — **Chưa bắt đầu**.
 - [ ] **T5-03**: nộp checklist BB/NC rõ mục đã làm/chưa làm, kết quả kiểm thử và lỗi còn lại nếu có — **Chưa bắt đầu**.
 - [ ] **T5-04**: nộp báo cáo cuối kỳ và đóng góp từng thành viên, dẫn chứng issue/PR/commit do nhóm thực hiện — **Chưa bắt đầu**.
@@ -371,7 +373,7 @@ Các kiểm tra riêng của helper/client ở mục 9 chưa thay thế kiểm t
 - [x] **KT-03 — T4**: borrow/borrow và type/create/transfer/borrow/edit/delete chạy bằng endpoint/hai workers thật trong427/2789; không gọi fixture DB cũ là HTTP race.
 - [x] **KT-04 — T4**: own-open/trả hộ/trả lặp/ảnh/outcome được kiểm427HTTP/28browser và Loan outcome23 injection. Không physical disconnect/crash.
 - [x] **KT-05-T4**: B03→borrow→History→return→History kiểm endpoint/DB/ảnh/F5 thật, final2789/browser49/History135/browser28 PASS.
-- [ ] **KT-05-T5**: tổng quan Admin và chuỗi demo với dashboard chưa triển khai; không tích cùng T4.
+- [ ] **KT-05-T5**: tổng quan và chuỗi thiết bị→mượn→trả→History/overview đã kiểm kỹ thuật tại [T5-C01](<docs/checkpoints/t5-c01-admin-overview.md>); chờ review/merge/nghiệm thu toàn T5, không tích cùng T4.
 - [x] **KT-06 — A/B, T4**: register/activate/reset/mail đã main; backend101/90/mail71 và Accounts13 PASS, receipt inbox lịch sử có nguồn; không mail live mới.
 - [x] **KT-07-T2 — A/B/C**: validate form thật, giữ dữ liệu/Sửa lại, ảnh sai định dạng/quá 2 MiB, create/xóa và thông báo lỗi đã demo pass; hồi quy upload/rollback/JSON 413 đạt, không đưa secret vào Git — **Hoàn thành**.
 - [x] **KT-07-T4 — A/B/C**: ảnh/validate/lifecycle/unknown outcome các form T4 đã kiểm trong153unit và các HTTP/browser ma trận; CGI JSON413 có bằng chứng thật. Không tích T5.

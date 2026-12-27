@@ -1,0 +1,120 @@
+# T5-C01 — Tổng quan hôm nay trên Home Admin
+
+## 1. Trạng thái và phạm vi
+
+- Issue [#60](https://github.com/Nanromii/team_16_no_1/issues/60), owner C — Nanromii, reviewer A — tuan-hoang-le. Branch `feat/t5-c01-admin-overview` từ exact-main `2a256c05bf572a04f23421cc760ef3f2437b6ecb` (Git sạch).
+- **27/12/2026 UTC+7: triển khai và kiểm thử kỹ thuật đạt; In Progress, chờ review/CI PR/merge.** Không tự nhận review/APPROVED, không đóng issue hoặc mở gate NC trước merge/smoke/Closed. PR được liên kết sau khi tạo.
+- Tiên quyết #41 Closed/PR56 merged `02ba1db`; #57 Closed/PR58 merged `2a256c0` đã xác minh trên GitHub trước tạo branch. Không rewrite kết quả lịch sử T4.
+- Source ứng dụng: **`ac6b2d40cad9e9884d144ea86f28dbe460a06a0a`**; test suite: **`4ca7219e773e9b42fbcb0483282898ea103c99ac`**. Docs commit tiếp theo không thay source ứng dụng.
+- Chỉ BB Tổng quan Admin. Không profile/đổi mật khẩu, biểu đồ, cron, CSV, nhiều ảnh hoặc báo cáo nghiệm thu toàn T5; không thay schema/seed/lockfile/runtime/helper/CI/bảo vệ main.
+
+## 2. Wiring và quyết định contract
+
+| Thành phần | Triển khai / phối hợp |
+|---|---|
+| [Controller](<../../final-api/app/controller/dashboard.php>) | Endpoint dự kiến trong contract cũ được giữ tên `dashboard.php`; GET/no query/Admin hoạt động, auth DB UTC+7, JSON/no-store; guest/User403, method405, query thừa422 |
+| [Model](<../../final-api/app/model/admin_overview.php>) | PDO được inject; một snapshot REPEATABLE READ và một `SELECT NOW()`; count riêng không JOIN ảnh, oldest5 endASC/idASC, duration giây |
+| [Component](<../../final-frontend/src/components/AdminOverview.vue>) / [state](<../../final-frontend/src/composables/adminOverviewState.js>) | Gắn dưới menu [Home Admin của A](<../../final-frontend/src/views/AdminHomeView.vue>); 4 thẻ, bảng/empty, timestamp UTC+7, loading/error/retry,403 recovery và dispose/revision; không cache/storage/polling |
+| [App](<../../final-frontend/src/App.vue>) / [navigation](<../../final-frontend/src/utils/navigation.js>) | Key Home theo accountKey; exact History parser chung guard/mount, key History theo identity+hash, không allow prefix tùy ý |
+| [History view](<../../final-frontend/src/views/HistoryListView.vue>) / [state](<../../final-frontend/src/composables/historyState.js>) của B | API/filter backend B không đổi. Deep link `#/history?overdue=1` đặt preset, bỏ từ khóa cũ để không lệch count. F5/back/forward giữ lọc; bỏ chọn+tìm đổi URL0 bằng replaceState. Route không query giữ preferences cũ |
+
+Contract đầy đủ tại [API contract](<../api-contract.md>), tích hợp shell tại [hướng dẫn mục3](<../home-shell-integration.md#3-điểm-gắn-cho-tổng-quan-quản-trị-c--giai-đoạn-t5>); các file chung trên cần A/B review, chưa nhận đã có phản hồi.
+
+- `devices_available` = flag1, kể cả đang mượn; `devices_broken` = flag0. “Đang rảnh” là khái niệm riêng; UI giải thích để tránh hiểu nhầm.
+- `open_loans` = chưa trả; `overdue_loans` = chưa trả và end **<** DB clock (không ≤). Đã trả trễ không còn đang quá hạn.
+- `loans_today` = `created` trong [00:00 hôm nay,00:00 ngày mai) UTC+7, không lịch bắt đầu dự kiến; trả xong vẫn là một lượt phát sinh hôm nay.
+- Tối đa5 dòng, hạn sớm nhất rồi ID tăng dần; giờ/ngày làm tròn xuống, dưới3600giây hiển thị “Dưới 1 giờ”. Browser không tự tính theo timezone máy.
+- EXPLAIN xác nhận covering indexes hiện có cho flag/open-overdue/created, không migration: `ix_devices_available`, `ix_transactions_overdue`, `ix_transactions_created`. Không JOIN ảnh/nhân row/count. Không write lock từ tổng quan.
+
+## 3. Môi trường và kết quả mới
+
+Chạy mới **27/12/2026 khoảng15:43–16:00 UTC+7**, không dùng số lịch sử T4 thay rerun. PHP **8.6.0** portable + PDO/mysql/mbstring/fileinfo/curl/intl, Node **26.14.0**, Vue **3.5.47** theo lockfile, MariaDB **10.4.32** riêng **43370**. Không truy cập/ghi DB3306; không thay runtime toàn máy. API copies, sessions, uploads, cookies, ini, logs nằm ngoài Git; Chrome headless/Playwright ngoài dependency app.
+
+| Suite / nguồn | Expected | Actual |
+|---|---|---|
+| [Overview HTTP/PDO](<../../tests/admin_overview_check.php>) | Quyền/method/query/envelope/no-store; SQL KPI thật, nhiều ảnh không nhân count, midnight UTC+7, NOW chính xác, late return, oldest5/tie, History/count, zero DB/index/cleanup | **202 PASS** |
+| [Overview unit](<../../final-frontend/tests/admin-overview.test.js>) + toàn bộ unit | Lazy load/retry, clear dữ liệu, latest wins/dispose/403, duration boundaries, exact role guard, preset thắng storage/paging; hồi quy client/Auth/forms | **159/159 PASS** toàn bộ, gồm6 test mới |
+| [Overview browser](<../../final-frontend/tests/admin-overview.browser.mjs>) | Real Admin login/4cards/oldest5, keyboard link/filter/count/F5/back, mobile390, create device API→User UI borrow→Admin reload→UI return→History; failure states | **30 PASS**, không browser runtime error |
+| [History HTTP](<../../tests/history_check.php>) trên DB seed riêng | No11 search/filter/pagination/detail/method/auth không hỏng | **135 PASS** |
+| [Header/Home browser](<../../final-frontend/tests/header-home.browser.mjs>) | Header/avatar/logout/menu/role/route/session late-response + lỗi | **39 PASS** |
+| [Loan HTTP/PDO](<../../tests/loan_check.php>) | Borrow/return/validation/quyền/CSRF/upload/cleanup và hai worker race thật | **427 PASS**, snapshot cleanup verified |
+| [Loan browser](<../../final-frontend/tests/loan.browser.mjs>) | No17/18 roundtrip, desktop/mobile/File/late response/no replay | **28 PASS** |
+| PHP lint / Vite build | Đúng runtime, không lỗi syntax/build | **66 PHP files PASS / 82 modules build PASS** |
+| `git diff --check` / docs local links | Không lỗi whitespace; các target local mới tồn tại | PASS; **398 local targets / 8 docs** đã kiểm trước push |
+
+### Ma trận dữ liệu/biên
+
+- **DB rỗng thật:** schema mới không seed, mọi count0/list[], transaction đọc kết thúc; không DELETE/TRUNCATE seed để giả empty. DB rỗng thử tạo/xóa duy nhất `final_course_t5_c01_empty` sau guard.
+- **9 thiết bị fixture:** 8 flag1+1 flag0; 7 lượt quá hạn,1 đúng hạn NOW,1 trả trễ; cùng hạn có tie ID. 3 ảnh thiết bị+3 ảnh mượn trên cùng dòng không nhân số.
+- **Clock SUT:** `SET timestamp` trên PDO test duy nhất, gọi model thật tại00:00:00/23:59:59/ngày sau00:00:00. Clock reset trong finally; không có endpoint cho client chọn ngày và không chỉnh giờ server/toàn máy. SQL tham chiếu riêng dùng DATE(created), không sao chép query SUT.
+- **Browser thật:**7 overdue fixture mới + seed, card count đối chiếu API; tạo thiết bị qua validate/create API thật, User đi form Vue mượn lịch quá khứ trong max_hours, KPI tăng theo created; User trả qua form, KPI và History giảm open/overdue nhưng giữ today.
+- **Injection minh bạch:** browser network abort, empty response, delayed response và403 chỉ để kiểm UI state, không gọi đó là lỗi DB/quyền thật. Quyền thật và empty DB có suite HTTP/PDO riêng. Header/Loan suites cũng giữ nhãn injection của chúng.
+
+## 4. Ảnh fixture (không dữ liệu người thật)
+
+[Desktop1440](<assets/t5-c01/desktop.png>) · [Mobile390](<assets/t5-c01/mobile.png>). Ảnh chụp Vue→PHP→DB thật với tag fixture; chỉ tên seed `.invalid`/tag, không cookie/token/password/email thật hoặc đường dẫn máy. Đã xem ảnh và kiểm không horizontal overflow.
+
+## 5. Tái lập an toàn
+
+1. Dùng runtime đúng mốc theo [setup](<../development-setup.md>). Tạo MariaDB **riêng**, bind127.0.0.1:43370, data directory mới ngoài Git; không dùng DB3306 hoặc import đè DB cần giữ.
+2. Tạo DB mới `final_course_t5_c01`, import [schema](<../../database/schema.sql>) rồi [seed](<../../database/seed.sql>), cài [fixtures](<../../database/fixtures/README.md>). Copy toàn bộ API ra ngoài repo, chỉ sửa config kết nối của bản copy tới DB này; session.save_path/upload_tmp_dir riêng. App source của copy phải hash trùng repo (trừ config DB).
+3. Chạy API copy8000 và Vue5173, không preview4173 để né CORS. Dùng cùng127.0.0.1, tài khoản seed qua login thật. Không tạo cookie/bypass public trong app.
+4. Từ repo root, CLI:
+
+```powershell
+$env:NO1_TEST_DSN='mysql:host=127.0.0.1;port=43370;dbname=final_course_t5_c01;charset=utf8mb4'
+$env:NO1_TEST_BASE_URL='http://127.0.0.1:8000/app/controller/devices.php'
+php -c <private-ini> tests/admin_overview_check.php <disposable-api-copy>
+node --test final-frontend/tests/*.test.js
+npm --prefix final-frontend run build
+```
+
+5. Browser (Playwright/Chrome có sẵn ngoài app; không thêm dependency): đặt `NO1_PLAYWRIGHT_MODULE` tới entry module tuyệt đối, `NO1_CHROME_PATH`, `NO1_OVERVIEW_TAG=t5-overview-<16hex>`, optional `NO1_SCREENSHOTS` ngoài Git. Tạo fixture rồi **luôn cleanup trong finally**:
+
+```powershell
+try {
+  php -c <private-ini> tests/admin_overview_browser_fixture.php <api-copy> create $env:NO1_OVERVIEW_TAG
+  if ($LASTEXITCODE -ne 0) { throw 'fixture failed' }
+  node final-frontend/tests/admin-overview.browser.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'browser failed' }
+} finally {
+  php -c <private-ini> tests/admin_overview_browser_fixture.php <api-copy> cleanup $env:NO1_OVERVIEW_TAG
+}
+```
+
+Guard browser fixture chỉ nhận tên DB/port riêng và tag chính xác; chỉ xóa transaction/device có tag, ảnh do fixture tạo không còn tham chiếu và không phải seed. Overview HTTP cleanup ID sở hữu, cookie tạm và DB rỗng riêng. Không commit logs/dump/runtime/config/ảnh upload.
+
+6. Hồi quy trên DB seed mới riêng theo guard suite, không writer song song trên cùng snapshot. History: `final_course_t4_b02`/API18002; loan: `final_course_t4_c03`/hai API workers8000+18000. Chạy `php tests/history_check.php <history-api-copy>`, `php tests/loan_check.php <loan-api-copy>` với DSN tương ứng; browser Header/Loan như hướng dẫn trong suite. Loan browser tạo bản ghi và ảnh thử: giữ trong DB/API disposable rồi dọn fixture hoặc xóa môi trường riêng sau khi dừng server; không dùng DB cần giữ.
+
+## 6. Checklist theo bằng chứng
+
+### Triển khai (#60 mục11)
+
+- [x] API Admin/DB thật và component trong Home có sẵn, không KPI hardcode/trang trùng/User.
+- [x] Đủ4 thẻ, định nghĩa open/overdue/late returned chính xác.
+- [x] UTC+7/created today/snapshot/index/no-image multiplication đã ghi contract và test.
+- [x] Link History áp dụng filter thật, URL exact và F5/back/forward; không sửa backend B khi không cần.
+- [x] Bảng≤5, đủ trường, stable ordering, duration; responsive/loading/error/retry/403/dispose.
+- [x] Contract/docs/file bàn giao cập nhật; chỉ ghi In Progress trước merge.
+
+### Kiểm thử (#60 mục12)
+
+- [x] SQL/0/nhiều ảnh/hỏng/trả trễ/chưa đến hạn/NOW/midnight qua SUT thật.
+- [x] >5/tie/duration/link filter/count/F5/back.
+- [x] Real create→borrow overdue→return→overview/History, guest/User/API; desktop/mobile/keyboard và lỗi mạng.
+- [x] Hồi quy Header/Home/menu, History và borrow/return T4.
+- [x] Exact runtime/lint/build/unit; DB/API/files/session riêng, không secret/cleanup fixture, không log/dump/runtime vào Git.
+
+### Nghiệm thu (#60 mục13)
+
+- [x] Phạm vi kỹ thuật/matrix/source SHA/lệnh tái lập/giới hạn và ảnh UI có bằng chứng; batch không thuộc issue này.
+- [ ] Reviewer đúng người đã phản hồi và mọi trao đổi cần xử lý đã giải quyết (chưa giả review).
+- [ ] PR liên kết `Closes #60`, required CI HEAD cuối xanh (cập nhật sau khi tạo PR).
+- [ ] PR merged main, smoke bản ghép và #60 Closed rồi mới Completed; chưa mở gate #65–69.
+
+## 7. Giới hạn còn lại
+
+- Chưa kiểm Oracle MySQL hoặc tải production lớn; EXPLAIN trên MariaDB10.4.32/dữ liệu fixture không phải benchmark. Có covering index từ schema, không cần đổi schema tùy tiện.
+- Cards/list là snapshot tại generated_at, không realtime. History tải sau có thể khác nếu có mượn/trả hoặc thời gian qua hạn giữa hai request; không khóa dữ liệu chỉ để cố định navigation.
+- Scope chỉ Tổng quan BB; không gửi SMTP/batch, không tuyên bố test mail mới/No15/NC/toàn T5, không tự nhận nghiệm thu nhóm.
+- CI chỉ lint/build, không thay test nghiệp vụ. Chờ review của A, merge theo quy trình hiện hữu, postmerge smoke/Closed; yêu cầu hiện tại chỉ push+tạo PR, không tự merge.

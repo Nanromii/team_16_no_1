@@ -1,5 +1,7 @@
 # Cơ sở dữ liệu dùng chung No1
 
+> **T5-C01 #60 — 27/12 (branch chờ review/merge):** Tổng quan đọc snapshot DB thật, dùng index sẵn `ix_devices_available`, `ix_transactions_overdue`, `ix_transactions_created`; không đổi schema/seed. Ngày hôm nay theo `transactions.created` UTC+7, không lịch bắt đầu. [Contract](<../docs/api-contract.md>) / [kiểm thử và cleanup](<../docs/checkpoints/t5-c01-admin-overview.md>). Các snapshot T4 bên dưới không mô tả trạng thái triển khai T5 hiện tại; profile/NC chưa làm.
+
 ## 1. Phạm vi và nguyên tắc
 
 Bộ SQL chuẩn bị dữ liệu cho A/B/C phát triển độc lập, bám [đặc tả DB](<../docs/requirements/No1_muon_tra_thiet_bi.md#L43-L171>) và [phân công BB/NC](<../docs/requirements/assigne_list.md#L48-L92>). Có 8 bảng nghiệp vụ và bảng `announcements` để chạy **API mẫu gốc**. Không có bảng `teachers`, không framework/ORM, không trigger triển khai nghiệp vụ, không batch/email/upload mới.

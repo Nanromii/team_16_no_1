@@ -1,6 +1,8 @@
 # Bàn giao nhóm và điểm tích hợp A/B/C
 
-> **Chốt T4:** PR56 đã merged main02ba1db / #41 Closed, CI HEAD/main SUCCESS và smoke exact-main2641 HTTP/49 browser PASS. [Đối chiếu T4 và docs](<checkpoints/project-completion.md>). T5/No15/dashboard và NC chưa làm.
+> **T5-C01 #60 — 27/12:** Tổng quan Admin đã triển khai/kiểm thử trên `feat/t5-c01-admin-overview`, chờ review/merge. [Checkpoint/checklist](<checkpoints/t5-c01-admin-overview.md>) và [contract](<api-contract.md>). No15/profile và NC vẫn chưa làm; không coi PR/push là Completed.
+>
+> **Baseline chốt T4 (lịch sử, không gồm T5-C01):** PR56 đã merged main02ba1db / #41 Closed, CI HEAD/main SUCCESS và smoke exact-main2641 HTTP/49 browser PASS. [Đối chiếu T4 và docs](<checkpoints/project-completion.md>). T5/No15/dashboard và NC chưa làm.
 
 ## 1. Snapshot hiện hành — T4-ALL01, 26/12/2026 (UTC+7)
 
@@ -57,6 +59,6 @@ Client singleton [api.js](<../final-frontend/src/services/api.js>) và [authSess
 - README bảng tài liệu chỉ giữ tài liệu lâu dài; checkpoint/audit/ảnh qua PROGRESS/tài liệu mảng. Không commit dependency/build/upload thật/secret/config/log/dump/runtime. Mỗi thành viên sở hữu trọn DB→PHP→Vue theo [phân công](<requirements/assigne_list.md>).
 - Lịch sử T2 và máy A/B/C theo xác nhận chủ repo ngày20/12, giảng viên tự truy cập repo public/main, không thêm điều kiện gửi riêng hoặc giả có log máy mới. Starter giữ mẫu, ngoại lệ bổ sung validation [controller common](<../final-api/app/controller/common.php>) đã ghi từ B03 T2; không dùng hash lịch sử để khẳng định mọi file nguyên vẹn hiện tại.
 
-**Phạm vi dừng tại T4:** không No15/profile/password API, không dashboard hay link History từ dashboard, không báo cáo nộp cuối T5. Các component giữ chỗ T5 không gọi API hoặc hiện KPI giả.
+**Bàn giao T5-C01 (27/12, chờ review/merge):** C ghép component tổng quan vào Home của A, dùng `GET dashboard.php` theo contract đã dự kiến; B giữ nguyên History API `overdue=1`. App/navigation/History view+state hỗ trợ URL exact `#/history?overdue=1` và0, preset xóa từ khóa storage cũ, F5/back/forward đúng lọc. [Hướng dẫn shell mục3](<home-shell-integration.md#3-điểm-gắn-cho-tổng-quan-quản-trị-c--giai-đoạn-t5>) và [checkpoint](<checkpoints/t5-c01-admin-overview.md>) ghi file phối hợp, UTC+7/count/index/snapshot, test thật/injection. A review phần C, không giả đã nhận review. Không thay schema/seed/helper/CI/runtime/lockfile; không No15/profile/password API, biểu đồ, NC hay hồ sơ nghiệm thu toàn T5. Sau merge/smoke/Closed mới chốt C-BB-07 và kiểm toàn bộ dependency việc kế tiếp.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
