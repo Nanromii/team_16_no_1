@@ -14,6 +14,7 @@ import {
   parseDeviceEditHash,
   parseDeviceTypeEditHash,
   parseLoanHash,
+  parseHistoryRoute,
   resolveGuardedHash,
 } from './utils/navigation.js'
 import ActivateView from './views/ActivateView.vue'
@@ -45,6 +46,7 @@ const deviceNotice = ref('')
 const editTypeId = computed(() => parseDeviceTypeEditHash(hash.value))
 const deviceEditRoute = computed(() => parseDeviceEditHash(hash.value))
 const loanRoute = computed(() => parseLoanHash(hash.value))
+const historyRoute = computed(() => parseHistoryRoute(hash.value))
 const loanNotice = ref('')
 function openLoanAction(descriptor) {
   loanNotice.value = ''
@@ -270,7 +272,7 @@ onUnmounted(() => {
         @not-found="editNotFound"
       />
       <DeviceListView v-else-if="hash === '#/devices'" :key="accountKey" :notice="deviceNotice" :storage-key="`no8.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
-      <HistoryListView v-else-if="hash === '#/history'" :key="accountKey" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
+      <HistoryListView v-else-if="historyRoute.matched" :key="`${accountKey}:${hash}`" :route-overdue="historyRoute.overdue" :storage-key="`no11.search.v1:${accountKey}`" @retry-session="refreshAndGuard(true)" />
       <DeviceCreateView
         v-else-if="hash === '#/devices/create'"
         :key="accountKey"
@@ -285,6 +287,8 @@ onUnmounted(() => {
       <UserListView v-else-if="hash === '#/users'" :key="accountKey" />
       <AdminHomeView
         v-else
+        :key="accountKey"
+        @retry-session="refreshAndGuard(true)"
         :account="authSession.account"
         :notice="notice"
         @navigate="handleNavigate"
