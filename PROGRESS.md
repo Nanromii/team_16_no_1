@@ -1,6 +1,6 @@
 # PROGRESS — Nhóm 16 — No1: Quản lý mượn và trả thiết bị
 
-> **T5-C01 #60 — 27/12/2026: In Progress, đã triển khai/kiểm thử trên `feat/t5-c01-admin-overview`, chờ review/merge.** 4 thẻ DB thật + bảng5 quá hạn + deep link History; [kết quả/checklist](<docs/checkpoints/t5-c01-admin-overview.md>). Không ghi Completed hoặc mở gate NC trước merge/Closed; profile và NC chưa làm.
+> **T5-C01 #60 — 27/12/2026: In Progress, đã triển khai/kiểm thử trên `feat/t5-c01-admin-overview`, chờ review/merge tại [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70).** 4 thẻ DB thật + bảng5 quá hạn + deep link History; [kết quả/checklist](<docs/checkpoints/t5-c01-admin-overview.md>). Không ghi Completed hoặc mở gate NC trước merge/Closed; profile và NC chưa làm.
 >
 > **Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Đợt bổ sung docs/checklist T4 tiếp tục tại [#57](https://github.com/Nanromii/team_16_no_1/issues/57) / [PR58](https://github.com/Nanromii/team_16_no_1/pull/58), không phải T5-ALL.
 

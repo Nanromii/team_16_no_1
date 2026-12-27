@@ -3,7 +3,7 @@
 ## 1. Trạng thái và phạm vi
 
 - Issue [#60](https://github.com/Nanromii/team_16_no_1/issues/60), owner C — Nanromii, reviewer A — tuan-hoang-le. Branch `feat/t5-c01-admin-overview` từ exact-main `2a256c05bf572a04f23421cc760ef3f2437b6ecb` (Git sạch).
-- **27/12/2026 UTC+7: triển khai và kiểm thử kỹ thuật đạt; In Progress, chờ review/CI PR/merge.** Không tự nhận review/APPROVED, không đóng issue hoặc mở gate NC trước merge/smoke/Closed. PR được liên kết sau khi tạo.
+- **27/12/2026 UTC+7: triển khai và kiểm thử kỹ thuật đạt; In Progress, chờ review/merge tại [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70).** Không tự nhận review/APPROVED, không đóng issue hoặc mở gate NC trước merge/smoke/Closed. CI `074488a` đã [SUCCESS2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/52084781823); workflow hiện hữu đã request A review. HEAD tài liệu tiếp theo phải kiểm CI lại trên PR, không suy xanh từ SHA trước.
 - Tiên quyết #41 Closed/PR56 merged `02ba1db`; #57 Closed/PR58 merged `2a256c0` đã xác minh trên GitHub trước tạo branch. Không rewrite kết quả lịch sử T4.
 - Source ứng dụng: **`ac6b2d40cad9e9884d144ea86f28dbe460a06a0a`**; test suite: **`4ca7219e773e9b42fbcb0483282898ea103c99ac`**. Docs commit tiếp theo không thay source ứng dụng.
 - Chỉ BB Tổng quan Admin. Không profile/đổi mật khẩu, biểu đồ, cron, CSV, nhiều ảnh hoặc báo cáo nghiệm thu toàn T5; không thay schema/seed/lockfile/runtime/helper/CI/bảo vệ main.
@@ -109,7 +109,8 @@ Guard browser fixture chỉ nhận tên DB/port riêng và tag chính xác; ch�
 
 - [x] Phạm vi kỹ thuật/matrix/source SHA/lệnh tái lập/giới hạn và ảnh UI có bằng chứng; batch không thuộc issue này.
 - [ ] Reviewer đúng người đã phản hồi và mọi trao đổi cần xử lý đã giải quyết (chưa giả review).
-- [ ] PR liên kết `Closes #60`, required CI HEAD cuối xanh (cập nhật sau khi tạo PR).
+- [x] [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70) đã liên kết `Closes #60`; CI source/docs `074488a` đạt2/2.
+- [ ] Required CI của HEAD cuối sau đồng bộ liên kết docs cũng phải xanh (xem checks PR; chưa suy từ SHA trước).
 - [ ] PR merged main, smoke bản ghép và #60 Closed rồi mới Completed; chưa mở gate #65–69.
 
 ## 7. Giới hạn còn lại
