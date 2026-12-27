@@ -110,7 +110,7 @@ Guard browser fixture chỉ nhận tên DB/port riêng và tag chính xác; ch�
 - [x] Phạm vi kỹ thuật/matrix/source SHA/lệnh tái lập/giới hạn và ảnh UI có bằng chứng; batch không thuộc issue này.
 - [ ] Reviewer đúng người đã phản hồi và mọi trao đổi cần xử lý đã giải quyết (chưa giả review).
 - [x] [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70) đã liên kết `Closes #60`; CI source/docs `074488a` đạt2/2.
-- [ ] Required CI của HEAD cuối sau đồng bộ liên kết docs cũng phải xanh (xem checks PR; chưa suy từ SHA trước).
+- [x] CI sau đồng bộ liên kết docs `de5bc4d` đã [SUCCESS2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/52084950115); lần cập nhật checkbox này chỉ đổi docs. Trạng thái HEAD cuối luôn đối chiếu trực tiếp [checks PR #70](https://github.com/Nanromii/team_16_no_1/pull/70/checks), không suy từ SHA trước.
 - [ ] PR merged main, smoke bản ghép và #60 Closed rồi mới Completed; chưa mở gate #65–69.
 
 ## 7. Giới hạn còn lại
