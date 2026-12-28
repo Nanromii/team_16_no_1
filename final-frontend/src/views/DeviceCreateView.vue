@@ -6,6 +6,7 @@ import AppDialog from '../components/AppDialog.vue'
 
 const successOpen = ref(false)
 
+const maxImageCount = 10
 const maxImageBytes = 2 * 1024 * 1024
 const allowedImageTypes = ['image/jpeg', 'image/png', 'image/gif']
 const allowedImageExtensions = ['jpg', 'jpeg', 'png', 'gif']
@@ -21,9 +22,9 @@ const form = reactive({
   description: '',
   available_flag: '1',
 })
-const image = ref(null)
-const imagePreview = ref('')
+const images = ref([])
 const imageInput = ref(null)
+let nextImageKey = 1
 const createdDevice = ref(null)
 let createRequestRevision = 0, optionsRevision = 0, suggestionRevision = 0, codeRevision = 0
 let active = true
@@ -36,10 +37,41 @@ let owner = identity()
 const live = revision => active && revision === createRequestRevision && owner !== null
   && owner === identity() && window.location.hash === '#/devices/create'
 const busy = computed(() => submitting.value || optionsLoading.value)
+const totalImageBytes = computed(() => images.value.reduce((sum, item) => sum + item.file.size, 0))
 const formElement = ref(null)
 function focusError() {
   const revision = createRequestRevision
-  nextTick(() => { if (live(revision)) formElement.value?.elements.namedItem(Object.keys(errors)[0] || 'code')?.focus() })
+  nextTick(() => {
+    if (!live(revision)) return
+    const first = Object.keys(errors)[0] || 'code'
+    const target = first === 'images' || first === 'image'
+      ? formElement.value?.elements.namedItem('image') ?? formElement.value?.elements.namedItem('images[]')
+      : formElement.value?.elements.namedItem(first)
+    target?.focus()
+  })
+}
+
+function revokePreviews() {
+  for (const item of images.value) {
+    if (item.preview) URL.revokeObjectURL(item.preview)
+  }
+}
+
+function syncInputFiles() {
+  if (!imageInput.value) return
+  try {
+    const transfer = new DataTransfer()
+    for (const item of images.value) transfer.items.add(item.file)
+    imageInput.value.files = transfer.files
+  } catch {
+    // Some headless/non-DOM environments lack DataTransfer; FormData uses images.value directly.
+  }
+}
+
+function formatBytes(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KiB`
+  return `${bytes} B`
 }
 
 async function verifyForbidden(revision) {
@@ -153,14 +185,26 @@ function validateForm() {
     errors.available_flag = 'Hãy chọn tình trạng thiết bị.'
   }
 
-  if (!image.value) {
-    errors.image = 'Hãy chọn ảnh thiết bị.'
+  if (!images.value.length) {
+    errors.images = 'Hãy chọn ít nhất 1 ảnh thiết bị.'
+  } else if (images.value.length > maxImageCount) {
+    errors.images = `Chỉ được chọn tối đa ${maxImageCount} ảnh thiết bị.`
   } else {
-    const extension = image.value.name.split('.').pop()?.toLowerCase()
-    if (!allowedImageExtensions.includes(extension) || !allowedImageTypes.includes(image.value.type)) {
-      errors.image = 'Ảnh thiết bị phải là ảnh jpg, jpeg, png hoặc gif.'
-    } else if (image.value.size > maxImageBytes) {
-      errors.image = 'Ảnh thiết bị không vượt quá 2MB.'
+    for (let index = 0; index < images.value.length; index++) {
+      const file = images.value[index].file
+      const extension = file.name.split('.').pop()?.toLowerCase()
+      if (!allowedImageExtensions.includes(extension) || !allowedImageTypes.includes(file.type)) {
+        errors.images = `Ảnh thứ ${index + 1}: phải là ảnh jpg, jpeg, png hoặc gif.`
+        break
+      }
+      if (file.size < 1) {
+        errors.images = `Ảnh thứ ${index + 1}: dung lượng ảnh không hợp lệ.`
+        break
+      }
+      if (file.size > maxImageBytes) {
+        errors.images = `Ảnh thứ ${index + 1}: không vượt quá 2 MiB.`
+        break
+      }
     }
   }
 
@@ -172,17 +216,45 @@ function validateForm() {
     name,
     description,
     available_flag: Number(form.available_flag),
-    image: image.value,
+    images: images.value.map(item => item.file),
   }
 }
 
 function onImageChange(event) {
   if (submitting.value) return
-  const file = event.target.files?.[0] ?? null
-  if (!file) return // Cancelling the picker must not discard the selected File.
-  if (imagePreview.value) URL.revokeObjectURL(imagePreview.value)
-  image.value = file
-  imagePreview.value = file ? URL.createObjectURL(file) : ''
+  const picked = Array.from(event.target.files ?? [])
+  if (!picked.length) return // Cancelling the picker must not discard selected Files.
+  revokePreviews()
+  images.value = picked.map(file => ({
+    id: nextImageKey++,
+    file,
+    preview: URL.createObjectURL(file),
+  }))
+  delete errors.images
+  delete errors.image
+}
+
+function moveImage(index, delta) {
+  if (submitting.value) return
+  const target = index + delta
+  if (target < 0 || target >= images.value.length) return
+  const next = images.value.slice()
+  const [moved] = next.splice(index, 1)
+  next.splice(target, 0, moved)
+  images.value = next
+  syncInputFiles()
+  delete errors.images
+  delete errors.image
+}
+
+function removeImage(index) {
+  if (submitting.value || index < 0 || index >= images.value.length) return
+  const removed = images.value[index]
+  if (removed?.preview) URL.revokeObjectURL(removed.preview)
+  images.value = images.value.filter((_, idx) => idx !== index)
+  if (!images.value.length && imageInput.value) imageInput.value.value = ''
+  syncInputFiles()
+  delete errors.images
   delete errors.image
 }
 
@@ -194,7 +266,9 @@ function buildFormData(stepName, draft) {
   body.set('name', draft.name)
   body.set('description', draft.description)
   body.set('available_flag', String(draft.available_flag))
-  body.set('image', draft.image)
+  for (const file of draft.images) {
+    body.append('images[]', file)
+  }
   return body
 }
 
@@ -228,12 +302,13 @@ async function submitValidate() {
 async function submitCreate() {
   if (busy.value || blocked.value || uncertain.value || !live(createRequestRevision) || step.value !== 2) return
   requestError.value = ''
-  if (!image.value) {
-    errors.image = 'Hãy chọn ảnh thiết bị.'
+  if (!images.value.length) {
+    errors.images = 'Hãy chọn ít nhất 1 ảnh thiết bị.'
     step.value = 1
     return
   }
 
+  const expectedCount = images.value.length
   submitting.value = true
   const revision = ++createRequestRevision
   try {
@@ -245,12 +320,21 @@ async function submitCreate() {
       name: form.name,
       description: form.description,
       available_flag: Number(form.available_flag),
-      image: image.value,
+      images: images.value.map(item => item.file),
     }))
     if (!live(revision)) return
+    const returnedImages = response.data?.images
+    const validImages = Array.isArray(returnedImages)
+      && returnedImages.length === expectedCount
+      && returnedImages.every((img, idx) => Number.isInteger(img?.id) && img.id > 0
+        && typeof img.file_name === 'string' && img.file_name.length > 0
+        && img.sort_order === idx + 1)
+      && response.data?.image?.id === returnedImages[0]?.id
     if (response.code !== 201 || !Number.isInteger(response.data?.id) || response.data.id < 1
       || ['code', 'name', 'description'].some(key => response.data[key] !== form[key])
-      || response.data.device_type_id !== Number(form.device_type_id) || response.data.available_flag !== Number(form.available_flag)) {
+      || response.data.device_type_id !== Number(form.device_type_id)
+      || response.data.available_flag !== Number(form.available_flag)
+      || !validImages) {
       throw new ApiError('Phản hồi đăng ký không hợp lệ.', { kind: 'response' })
     }
     createdDevice.value = response.data
@@ -268,9 +352,12 @@ async function applyRequestError(error, revision, creating = false) {
   if (error.kind === 'http' && error.status === 422) {
     clearErrors()
     for (const [field, message] of Object.entries(error.errors)) {
-      if ((field in form || field === 'image') && typeof message === 'string') errors[field] = message
+      if ((field in form || field === 'image' || field === 'images') && typeof message === 'string') errors[field] = message
     }
     step.value = 1; requestError.value = error.message; focusError()
+  } else if (error.kind === 'http' && error.status === 413) {
+    step.value = 1
+    requestError.value = 'Tổng dung lượng ảnh vượt giới hạn máy chủ. Dữ liệu và ảnh đã chọn vẫn được giữ; hãy giảm số lượng hoặc dung lượng ảnh rồi thử lại.'
   } else if (error.kind === 'http' && error.status === 409) {
     step.value = 1; requestError.value = `${error.message} Hãy kiểm tra lại và xác nhận mới.`
   } else if (creating) {
@@ -293,10 +380,9 @@ function resetCreateDraft() {
   form.name = ''
   form.description = ''
   form.available_flag = '1'
-  image.value = null
+  revokePreviews()
+  images.value = []
   if (imageInput.value) imageInput.value.value = ''
-  if (imagePreview.value) URL.revokeObjectURL(imagePreview.value)
-  imagePreview.value = ''
   clearErrors()
 }
 
@@ -354,18 +440,37 @@ onBeforeUnmount(() => { active = false; resetCreateDraft() })
         </div>
         <p v-if="errors.available_flag" class="error">{{ errors.available_flag }}</p>
 
-        <label for="image">Ảnh thiết bị</label>
+        <label for="image">Ảnh thiết bị (1–{{ maxImageCount }} ảnh)</label>
         <input
           id="image"
-          name="image"
+          name="images[]"
           ref="imageInput"
           type="file"
+          multiple
           accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
           :disabled="submitting"
+          :aria-invalid="!!(errors.images || errors.image)"
+          :aria-describedby="errors.images || errors.image ? 'images-error' : 'images-hint'"
           @change="onImageChange"
         />
-        <p v-if="errors.image" class="error">{{ errors.image }}</p>
-        <img v-if="imagePreview" class="preview" :src="imagePreview" alt="Xem trước ảnh thiết bị" />
+        <p id="images-hint" class="hint">Chọn từ 1 đến {{ maxImageCount }} ảnh (jpg, jpeg, png, gif; tối đa 2 MiB/ảnh). Ảnh đầu tiên là ảnh đại diện.</p>
+        <p v-if="images.length" class="hint" role="status">Đã chọn {{ images.length }}/{{ maxImageCount }} ảnh · {{ formatBytes(totalImageBytes) }}</p>
+        <p v-if="errors.images || errors.image" id="images-error" class="error">{{ errors.images || errors.image }}</p>
+        <ol v-if="images.length" class="image-list" aria-label="Thứ tự ảnh đã chọn">
+          <li v-for="(item, index) in images" :key="item.id" class="image-item">
+            <img class="preview" :src="item.preview" :alt="`Xem trước ảnh ${index + 1}`" />
+            <div class="image-meta">
+              <span class="image-order">{{ index + 1 }}<template v-if="index === 0"> · Ảnh đại diện</template></span>
+              <span class="image-name">{{ item.file.name }}</span>
+              <span class="hint">{{ formatBytes(item.file.size) }}</span>
+            </div>
+            <div class="image-controls">
+              <button type="button" class="mini-btn" :disabled="submitting || index === 0" :aria-label="`Đưa ảnh ${index + 1} lên`" @click="moveImage(index, -1)">Lên</button>
+              <button type="button" class="mini-btn" :disabled="submitting || index === images.length - 1" :aria-label="`Đưa ảnh ${index + 1} xuống`" @click="moveImage(index, 1)">Xuống</button>
+              <button type="button" class="mini-btn danger-outline" :disabled="submitting" :aria-label="`Bỏ ảnh ${index + 1}`" @click="removeImage(index)">Bỏ</button>
+            </div>
+          </li>
+        </ol>
 
         <p v-if="requestError" class="error" role="alert">{{ requestError }}</p>
         <div class="actions"><a class="ui-button" href="#/devices">Hủy</a><button type="submit" :disabled="busy || !!optionsError || suggesting">{{ submitting ? 'Đang kiểm tra…' : 'Xác nhận' }}</button></div>
@@ -386,9 +491,18 @@ onBeforeUnmount(() => { active = false; resetCreateDraft() })
         <dd>{{ form.description }}</dd>
         <dt>Tình trạng</dt>
         <dd>{{ form.available_flag === '1' ? 'Không hỏng' : 'Hỏng' }}</dd>
-        <dt>Ảnh thiết bị</dt>
+        <dt>Ảnh thiết bị ({{ images.length }}/{{ maxImageCount }})</dt>
         <dd>
-          <img v-if="imagePreview" class="preview" :src="imagePreview" alt="Ảnh thiết bị đã chọn" />
+          <ol v-if="images.length" class="image-list confirm-images">
+            <li v-for="(item, index) in images" :key="item.id" class="image-item">
+              <img class="preview" :src="item.preview" :alt="`Ảnh thiết bị đã chọn ${index + 1}`" />
+              <div class="image-meta">
+                <span class="image-order">{{ index + 1 }}<template v-if="index === 0"> · Ảnh đại diện</template></span>
+                <span class="image-name">{{ item.file.name }}</span>
+                <span class="hint">{{ formatBytes(item.file.size) }}</span>
+              </div>
+            </li>
+          </ol>
         </dd>
       </dl>
       <p v-if="requestError" class="error">{{ requestError }}</p>
@@ -463,9 +577,81 @@ button {
 
 .preview {
   display: block;
-  max-width: 240px;
-  max-height: 240px;
-  object-fit: contain;
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid #d8e3ef;
+  border-radius: 6px;
+  background: #edf4fb;
+  flex-shrink: 0;
+}
+
+.image-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.image-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid #d8e3ef;
+  border-radius: 8px;
+  background: #f8fbff;
+}
+
+.image-meta {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.image-order {
+  font-size: 13px;
+  font-weight: 700;
+  color: #164e83;
+}
+
+.image-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.image-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-btn {
+  margin-top: 0;
+  padding: 6px 10px;
+  min-height: 36px;
+  font-size: 13px;
+  background: white;
+  color: #164e83;
+  border: 1px solid #b9cde1;
+  border-radius: 6px;
+}
+
+.mini-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mini-btn.danger-outline {
+  color: #a52c37;
+  border-color: #e4b4b9;
+}
+
+.confirm-images .image-item {
+  background: white;
 }
 
 dt {

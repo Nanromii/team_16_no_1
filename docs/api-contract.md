@@ -352,3 +352,31 @@ Các sửa integration đã lên main qua PR56/02ba1db, #41 Closed; không còn 
 - **Validation/lifecycle:** email FE/BE phải cùng whitespace/format contract, password không trim; Unicode text đếm code points/NFC theo từng form, không để native UTF16 maxlength cắt emoji trước validate. CSRF403 khi guest token rotate phải có recovery rõ bằng session refresh chung, **không replay create/reset/borrow/delete**. Identity/unmount vô hiệu callback cũ, dọn password/File/preview; Loan/Device/Classroom unknown final write khóa thao tác/đọc lại trước xác nhận mới. Follow-up Register ALL01 bổ sung uncertainty lock, không replay/manual submit lại từ draft cũ; dọn password/File/preview khi kết quả create chưa xác định. Validate phải code200 + valid=true; create phải code201 + email khớp + status0, sai shape/code là unknown chứ không báo success. RegisterView bỏ native maxlength32/50/1000 để không cắt Unicode UTF16 trước codepoint validation; backend rules không đổi. Follow-up FE đã có regression mới và **153/153 unit + build79modules PASS**; không nhận PASS từ unit152 cũ. Khi unknown không nhận prior success: khóa writer, dọn password/File/preview, đưa link login/kiểm email thay vì gửi lại draft cũ.
 
 Không có migration/seed/trigger ứng dụng/cron/framework/dependency mới vì đợt ALL01. DB transaction + filesystem + SMTP không nguyên tử qua process crash/disconnect; log không secret và đối soát vận hành vẫn cần khi outcome chưa xác định. T5/NC không được đánh dấu done từ các thay đổi này.
+
+## 13. T5-B01 — NC No9: Đăng ký thiết bị với nhiều ảnh (bàn giao cho T5-B02 #63 / C02)
+
+NC là tùy chọn theo đề, không thay thế hoặc chặn nghiệm thu BB. Không thay đổi schema (`device_images` đã có `UNIQUE KEY (device_id, sort_order)` và `CHECK (sort_order >= 1)`).
+
+### Request (`POST /app/controller/devices.php`, không query)
+
+- **Giữ tương thích ngược 1 ảnh:** field file `image` (single file, không phải array) vẫn hoạt động cho tạo 1 ảnh (`sort_order = 1`) và cho toàn bộ luồng sửa `?id=…` (T5-B02 ngoài phạm vi).
+- **Nhiều ảnh khi tạo:** field file `images[]` nhận danh sách **1–10** file (`array_is_list`, khóa liên tiếp `0..n-1`, không nested array).
+- Không cho phép gửi đồng thời `image` và `images[]` (trả `422 errors.images`). Không cho phép gửi `image`/`images` dưới dạng field text `$_POST` (`422`).
+- Sửa thiết bị (`POST devices.php?id=…`) vẫn chỉ nhận field `image` (0 hoặc 1 file); gửi `images[]` khi sửa trả `422 errors.images` cho tới khi T5-B02 triển khai.
+- PHP kiểm chặt số lượng (`1..10`), từng `UPLOAD_ERR_*`, kích thước (`1..2,097,152` byte/ảnh), phần mở rộng (`jpg/jpeg/png/gif`), MIME thật qua `finfo`, cấu trúc ảnh qua `getimagesize()` bằng helper dùng chung; không tin `multiple`, filename, hay MIME từ client. Một ảnh lỗi bất kỳ làm cả request thất bại `422` (`errors.images`, ghi rõ vị trí 1-based `"Ảnh thứ X: ..."`).
+- `step=validate` hoàn toàn chỉ đọc (không `move_uploaded_file`, không `unlink`, không ghi DB). `step=create` validate lại toàn bộ dưới khóa cha tăng dần → mã loại/prefix/unique như T4.
+- Mọi ảnh trong `device_images` được chèn theo thứ tự chọn (`sort_order = 1..N`) trong **cùng transaction** với `INSERT devices`. Lỗi giữa chừng:
+  - Khi rollback đã xác nhận an toàn (`$rollbackKnown === true`): xóa **mọi** basename mới đã move trong request (có refcheck).
+  - Khi outcome chưa xác định (lỗi ack `COMMIT`, rollback fail/throw/no-active): **không** unlink bất kỳ file mới nào, log danh sách basename để đối soát và trả `500` an toàn.
+
+### Response & read-side handoff cho T5-B02 / C02
+
+| Endpoint | Projection ảnh | Đếm / JOIN |
+|---|---|---|
+| `GET devices.php` (Admin list) | Giữ nguyên `image: {id, file_name, sort_order} \| null` (nhỏ nhất theo `sort_order ASC, id ASC`), không trả `images[]` để list gọn nhẹ. | Không JOIN `device_images`, không nhân số bản ghi/`total`. |
+| `GET devices.php?id=…` (Admin detail), `POST` create (`201`), `POST` update (`200`) | Giữ `image` (thumbnail) **và bổ sung** `images: [{id, file_name, sort_order}, …]` sắp xếp **`sort_order ASC, id ASC`** (bỏ qua basename không an toàn; `[]` nếu chưa có ảnh). Lưu ý bàn giao B02: nếu dòng #1 có basename bẩn, `image` giữ `null` (không tự đẩy dòng #2 lên thay thế) để không che lỗi dữ liệu, trong khi `images[]` bỏ qua dòng bẩn đó. | Đọc tách câu lệnh trong cùng transaction trước `COMMIT` khi ghi. |
+| `GET user_devices.php` (User list/detail), `GET borrow_options.php` | Giữ nguyên allowlist và `image` (nhỏ nhất theo `sort_order ASC, id ASC`). | Dùng subquery/LEFT JOIN `LIMIT 1`, không nhân số thiết bị. |
+
+### Ngân sách multipart & giới hạn local
+
+`10 × 2 MiB` worst-case ≈ `20.04 MiB`; xem bảng đánh giá `upload_max_filesize`, `max_file_uploads >= 11` (mặc định `20`), `post_max_size=24M`, `LimitRequestBody=32M` và lưu ý `php -S` built-in tại [upload-integration.md](<upload-integration.md>). Không sửa XAMPP toàn máy hay nâng trần vô hạn để né test `413`.

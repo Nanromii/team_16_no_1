@@ -98,6 +98,26 @@ metadata có `tmp_name` là đường dẫn máy. Chỉ truyền basename do
 
 `dashboard.php` chỉ đọc projection số liệu/tối đa5 lượt; không JOIN bảng ảnh, không gọi upload helper và không đổi preset/cleanup nghiệp vụ. Trường hợp nhiều ảnh không nhân count/list đã được [suite T5-C01](<checkpoints/t5-c01-admin-overview.md>) kiểm trên DB/API copy riêng. Ảnh/tệp tạo trong browser create→borrow→return là fixture của luồng T4; cleanup theo tag chỉ dọn file hết tham chiếu, không seed/upload người dùng. Không suy từ overview rằng NC nhiều ảnh đã làm.
 
+### Đánh giá multipart và cấu hình local cho T5-B01 (NC No9: 1–10 ảnh × 2 MiB)
+
+Luồng tạo thiết bị nhiều ảnh (`POST devices.php`, field `images[]`) giữ nguyên giới hạn mỗi ảnh `2 MiB` (`2,097,152` byte), `jpg/jpeg/png/gif`, và **không sửa helper `upload.php` hay XAMPP toàn máy**. Ngân sách request multipart trường hợp xấu nhất:
+
+- 10 ảnh × `2,097,152` byte = `20,971,520` byte (`20.00 MiB`).
+- Text fields UTF-8 tối đa (`step`, `code`, `device_type_id`, `name` 100 ký tự, `description` 1000 ký tự, `available_flag`) ≈ `4.4 KiB`.
+- Multipart boundaries & headers (16 parts, tên file Unicode dài, boundary tối đa 70 ký tự) ≈ `16–32 KiB`.
+- **Tổng worst-case ≈ `21,008,520` byte (`~20.04 MiB`)**.
+
+| Tham số | Mức T4 BB | Profile local cho T5-B01 (ngoài Git) | Lý do / lưu ý |
+|---|---|---|---|
+| `upload_max_filesize` | `8M` | `8M` (tối thiểu `≥ 2M`) | PHP vẫn để ứng dụng kiểm chặt `2 MiB` nhằm trả JSON `422` cho ảnh `2 MiB + 1 byte`. |
+| `max_file_uploads` | mặc định PHP `20` | `20` (bắt buộc `≥ 11`) | Nếu `< 11`, PHP âm thầm cắt bớt file trước khi vào controller thay vì để PHP trả `422` khi gửi 11–20 ảnh. |
+| `post_max_size` | `12M` | `24M` (`25,165,824` byte) | Đủ biên cho `10 × 2 MiB` (~20.04 MiB) + ~4 MiB dự phòng mà vẫn giữ trần thực để kiểm `413` (`24M + 1 byte`). Không đặt `0`/`-1` để né test. |
+| Apache `LimitRequestBody` | `16M` / `32M` | `32M` (`> post_max_size`) | Cho phép body `24M + 1 byte` đi tới PHP/controller để trả JSON `413` thay vì HTML 413 của Apache. |
+| Nginx `client_max_body_size` | N/A local | `≥ 32M` (`> post_max_size`) | Tương tự Apache khi chạy sau proxy. |
+| `memory_limit` / `max_input_time` | `128M` / `60s` | Giữ `≥ 128M` / `60s` | `finfo`/`getimagesize` kiểm trên temp file đĩa, không decode đồng thời cả 10 bitmap vào RAM. |
+
+Không tự sửa `php.ini`/`httpd.conf` của XAMPP. Cấu hình `post_max_size=24M` chỉ dùng trong file ini riêng ngoài Git khi chạy profile test `10 × 2 MiB` (`NO1_CHECK_10X2M=1`); với `php -S` built-in, request vượt `post_max_size` vẫn có thể trả HTML 413 trước PHP — cần Apache + PHP CGI riêng để kiểm envelope JSON `413`.
+
 ## 5. Kiểm thử CLI
 
 Chạy `php tests/upload_check.php` từ gốc repo. Xem [kết quả T2-B01](<checkpoints/t2-b01-image-upload.md>).
