@@ -98,7 +98,7 @@ Fixture CLI chỉ tạo device có tag/multi-device-image, không phiên giả; 
 
 - [x] Có ma trận expected/actual, source/lệnh/giới hạn/UI ảnh; chỉ scope C02 (batch ngoài phạm vi).
 - [ ] Reviewer A và phối hợp B đã phản hồi/xử lý đúng nguồn; không tự review thay họ.
-- [ ] PR liên kết #65, required PHP lint/Frontend build **HEAD cuối** xanh; test nghiệp vụ không thay bằng CI.
+- [x] [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) liên kết #65, reviewer A đã được request; PHP lint/Frontend build trên HEAD source/docs **b284728** SUCCESS. Commit bàn giao docs sau đó không đổi executable source; xác minh CI HEAD cuối theo PR/issue, không lấy CI cũ thay thế.
 - [ ] PR merged main, smoke bản ghép, #65 Closed rồi mới **Completed**. Không merge hoặc đóng issue theo yêu cầu hiện tại.
 
 Source SHA và PR/CI sau chia commit/push được ghi bằng bằng chứng thực bên dưới; chưa có SHA không dùng placeholder như kết quả đã commit.
@@ -111,3 +111,7 @@ Source SHA và PR/CI sau chia commit/push được ghi bằng bằng chứng th�
 - Lượt495HTTP/51outcome/6CGI/30popup/28BB/165unit/68lint/82modules ở mục4 kiểm executable source này; commit test/docs tiếp theo không đổi feature. Test-source guard/fixture source hashes được kiểm trước ghi.
 - Đọc rà toàn bộ40Markdown dự án (root, DB/fixtures, integration guides, scaffold/foundation, T2/T4/T5, requirements/phân công) và HTML mẫu. Cập nhật35docs hiện có +checkpoint C02 mới: trạng thái C01 đã merge/Closed, C02 đang branch; nội dung cụ thể ở contract/client/auth/upload/setup/DB/shell/No16/C03/History/handoff/PROGRESS. Requirements/HTML/phân công, mail và fixtures giữ nguyên vì không đổi yêu cầu/SMTP/bộảnh. Không viết lại checkbox/test lịch sử thành T5 mới.
 - Validator local: **40Markdown,1048targets,76lineanchors,5headinganchors C02,0failure** sau nội dung tích hợp; lượt1040/4 là intermediate, không cộng. Không xác minh external links hoặc toàn bộ heading lịch sử. `git diff --check` PASS; không runtime/config/log/dump/secret/lockfile/schema/helper/CI thay đổi.
+
+## 8. PR và CI trước bàn giao
+
+Đã push4commit riêng backend/Vue/test/docs, tạo [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) vào main, `Closes #65`; reviewer **tuan-hoang-le** đã được request. HEAD **b2847283e75b8e0bafdd750520320090ccf20752** và origin branch khớp, Git sạch; [CI52266132151](https://github.com/Nanromii/team_16_no_1/actions/runs/52266132151) **PHP lint +Frontend build SUCCESS2/2**. Đây là CI tại SHA ghi rõ, không tự suy CI commit khác. Commit docs bàn giao kế tiếp chỉ ghi bằng chứng này; CI HEAD sau cùng xác minh trực tiếp tại PR/issue65, không tạo vòng commit chỉ để ghi SHA của chính nó. Review A/B C02 chưa xảy ra; #65 OPEN/In Progress và PR71 OPEN, không merge/close/Completed hoặc tự mở gate #66.
