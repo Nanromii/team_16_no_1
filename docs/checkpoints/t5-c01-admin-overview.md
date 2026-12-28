@@ -1,5 +1,7 @@
 # T5-C01 — Tổng quan hôm nay trên Home Admin
 
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+
 ## 1. Trạng thái và phạm vi
 
 - Issue [#60](https://github.com/Nanromii/team_16_no_1/issues/60), owner C — Nanromii, reviewer A — tuan-hoang-le. Branch `feat/t5-c01-admin-overview` từ exact-main `2a256c05bf572a04f23421cc760ef3f2437b6ecb` (Git sạch).
@@ -113,7 +115,7 @@ HTTP suite dùng `NO1_TEST_USER/PASS` cho cả PDO đối chiếu và PDO DB r�
 - [x] Reviewer A đã phản hồi COMMENTED trên22b59ed, không có blocker; hai góp ý tùy chọn đã tiếp thu và kiểm thử follow-up (mục8). Chưa có review lại trên commit bổ sung, không ghi GitHub APPROVED.
 - [x] [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70) đã liên kết `Closes #60`; CI source/docs `074488a` đạt2/2.
 - [x] CI sau đồng bộ liên kết docs `de5bc4d` đã [SUCCESS2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/52084950115); lần cập nhật checkbox này chỉ đổi docs. Trạng thái HEAD cuối luôn đối chiếu trực tiếp [checks PR #70](https://github.com/Nanromii/team_16_no_1/pull/70/checks), không suy từ SHA trước.
-- [ ] PR merged main, smoke bản ghép và #60 Closed rồi mới Completed; chưa mở gate #65–69.
+- [x] **Chốt theo GitHub28/12:** PR70 merged main1297af4, #60Closed, CI HEAD6fb28f3/main SUCCESS, postmerge202HTTP/PDO+34browser có nguồn issue60; **Completed**. Các gate NC phải kiểm riêng từng dependency, C04 đã kiểm đủ. Không tự nhận đây là rerun C04.
 
 ## 7. Giới hạn còn lại
 
@@ -149,3 +151,7 @@ Browser fixture create/cleanup chạy thành công bằng config không-root tr�
 Đối chiếu danh mục **39 Markdown tracked** cùng HTML đặc tả: README/PROGRESS; DB/fixture; API contract/client, auth/shell/setup/mail/upload/handoff; scaffold/foundation; toàn bộ checkpoint T2/T4/T5 và requirements. Cập nhật **35 tài liệu liên quan** về response guard, credentials/port/quyền DB rỗng, review source/trạng thái và tích hợp History/Loan; không chỉ đổi overview checkpoint. Validator trên toàn39Markdown: **978 local targets và74 line anchors PASS**, `git diff --check` PASS (không xác minh link ngoài hay toàn bộ heading anchors). Các banner cũ nói toàn bộ dashboard chưa làm được tách khỏi snapshot T4 và dẫn sang PR70. Nội dung/kết quả/checkbox lịch sử không được biến thành test T5 mới.
 
 Requirements/HTML mẫu, phân công BB/NC, mail và fixture guide giữ nguyên vì không đổi yêu cầu gốc, SMTP hoặc bộ ảnh; không sửa đề để hợp thức hóa code. PR58/#57 đã merged/Closed là baseline, không T5-ALL. Chỉ C-BB-07/T5-C01 In Progress; No15/NC và nghiệm thu/nộp cuối toàn T5 vẫn chưa hoàn tất. CI mới/commit sau push đối chiếu trực tiếp PR70, không lấy xanh22b59ed thay HEAD mới.
+
+## 9. Chốt dependency đã merge — đồng bộ trong C04
+
+[Issue60](https://github.com/Nanromii/team_16_no_1/issues/60) đã chốt Completed: PR70 merged28/12/2026 lúc14:12:32UTC+7, main1297af4; Closed14:12:33. CI main [run52266644405](https://github.com/Nanromii/team_16_no_1/actions/runs/52266644405) và HEAD6fb28f3 SUCCESS. Postmerge202HTTP/PDO+34browser là bằng chứng được ghi ở issue60 trước C04, không phải test mới trong lần đồng bộ docs này. Trạng thái In Progress/chờ merge trong mục1–8 là lịch sử trước merge. C04 chỉ sửa marker reminded_at, giữ returned/business updated/không nhân KPI; [hồ sơ C04](<t5-c04-overdue-reminder.md>).

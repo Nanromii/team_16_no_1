@@ -1,5 +1,7 @@
 # Hướng dẫn tích hợp Auth, Session, CSRF và Phân quyền (T2-A01)
 
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+
 ## 1. Thành phần bàn giao
 
 - [AuthModel](<../final-api/app/model/auth.php>): đọc trạng thái `admins.actived_flag` / `users.status` từ DB (không `SELECT *`) và đặt `SET time_zone = '+07:00'` trên kết nối PDO nghiệp vụ mà không sửa starter `db.php`.
@@ -75,3 +77,7 @@ T2 đã nghiệm thu; tài khoản T4 **#32–34 Closed, PR45/49/53 merged** tr�
 **Mới ALL01:** Auth46/login54 PASS, mail71/A02backend101/A03backend90 (CGI413+exact-expiry SUT) PASS do điều phối xác nhận; Node accounts+nav30 và all frontend152 PASS tại snapshot này, final frontend sau Register FE guards **153/153 + build79modules PASS**;152 là intermediate, không cộng số. Không dùng46/54/67/99/87 lịch sử thành lần mới. Email inbox artifacts là lịch sử, không có credentials/recipient được ủy quyền cho SMTP live mới, không tuyên bố gửi live mới. [Ma trận/kết quả](<../PROGRESS.md>) là nguồn tổng.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C04 — CLI không phải endpoint bỏ qua auth
+
+[Batch](<overdue-reminder.md>) guard PHP_SAPI trước DB/log, không session/CSRF vì không browser. Chạy bằng account OS/DB giới hạn và allowlist recipient owner cho phép; mỗi user vẫn current-check status1 dưới shared lock. User bị khóa trước khóa batch không được nhắc; batch thắng khóa thì status-change chờ. Không đổi auth helper/HTTP quyền. [Checkpoint](<checkpoints/t5-c04-overdue-reminder.md>).

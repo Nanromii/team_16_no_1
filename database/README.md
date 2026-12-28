@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu dùng chung No1
 
-> **T5-C01 #60 — 28/12 (branch đã có review A COMMENTED, đang bổ sung/chờ merge):** Tổng quan đọc snapshot DB thật, dùng index sẵn `ix_devices_available`, `ix_transactions_overdue`, `ix_transactions_created`; không đổi schema/seed. Ngày hôm nay theo `transactions.created` UTC+7, không lịch bắt đầu. [Contract](<../docs/api-contract.md>) / [kiểm thử và cleanup](<../docs/checkpoints/t5-c01-admin-overview.md>). Các snapshot T4 bên dưới không mô tả trạng thái triển khai T5 hiện tại; profile/NC chưa làm.
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<../docs/checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<../docs/checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../docs/overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 ## 1. Phạm vi và nguyên tắc
 
@@ -157,3 +157,7 @@ Row locks/FK/check/generated UNIQUE không chứng minh filesystem/SMTP atomicit
 **Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; Tại lượt T4 này, placeholder T5 còn nguyên; tổng quan mới theo hồ sơ T5-C01, không suy từ số test T4.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C04 — reminded_at và protocol khóa
+
+[Batch](<../docs/overdue-reminder.md>) dùng cột reminded_at đã có, không thêm migration/index/trigger ứng dụng. READ COMMITTED, GET_LOCK theo DB/cùng PDO; shared user → transaction rows/current recheck, metadata nonlocking, không đảo device→user của return. Marker đúng IDs trong email và `updated=updated` giữ business timestamp. SMTP+DB không atomic, journal private bắt buộc khi gửi, không retry unknown. DB test final_course_t5_c04/schema-only trên non3306; regression mail callers DB seed mới riêng, trigger fault chỉ trong fixture được dọn. [Kết quả](<../docs/checkpoints/t5-c04-overdue-reminder.md>).
