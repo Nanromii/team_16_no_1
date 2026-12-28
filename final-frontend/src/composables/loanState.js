@@ -10,19 +10,20 @@ export function localLoanDate(value) {
   return new Date(date.getTime() + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ') === formatted ? formatted : ''
 }
 
-export function createLoanState({ action, id, api, verifySession, identity, onSuccess }) {
+export function createLoanState({ action, id, api, verifySession, identity, onSuccess, multipleImages = false }) {
   const detail = ref(null)
   const busy = ref(false)
   const error = ref('')
   const errors = ref({})
   const needsRead = ref(true)
-  const draft = reactive({ classroom_id: '', start_transaction_plan: '', end_transaction_plan: '', note: '', image: null })
+  const uncertain = ref(false)
+  const draft = reactive({ classroom_id: '', start_transaction_plan: '', end_transaction_plan: '', note: '', image: null, images: [] })
   let revision = 0
   let active = true
   const owner = identity()
   const current = (ticket) => active && ticket === revision && !!owner && owner === identity()
   function clearDraft() {
-    Object.assign(draft, { classroom_id: '', start_transaction_plan: '', end_transaction_plan: '', note: '', image: null })
+    Object.assign(draft, { classroom_id: '', start_transaction_plan: '', end_transaction_plan: '', note: '', image: null, images: [] })
   }
   function invalidate() {
     ++revision
@@ -30,6 +31,7 @@ export function createLoanState({ action, id, api, verifySession, identity, onSu
     detail.value = null
     busy.value = false
     needsRead.value = true
+    uncertain.value = false
     errors.value = {}
     error.value = ''
   }
@@ -47,7 +49,7 @@ export function createLoanState({ action, id, api, verifySession, identity, onSu
     if (current(ticket)) error.value = 'Không còn quyền thao tác. Hãy đọc lại phiên và trạng thái.'
   }
   async function load() {
-    if (!active || busy.value) return
+    if (!active || busy.value || uncertain.value) return
     const ticket = ++revision
     busy.value = true
     detail.value = null
@@ -75,9 +77,13 @@ export function createLoanState({ action, id, api, verifySession, identity, onSu
   function validate() {
     const issues = {}
     if ([...draft.note.trim()].length > 1000) issues[action === 'borrow' ? 'borrow_note' : 'return_note'] = 'Không nhập quá 1000 ký tự.'
-    if (!draft.image) issues.image = 'Hãy chọn một ảnh thiết bị.'
-    else if (!/\.(jpe?g|png)$/i.test(draft.image.name) || !['image/jpeg', 'image/png'].includes(draft.image.type)
-      || draft.image.size > 5 * 1024 * 1024 || draft.image.size < 1) issues.image = 'Ảnh phải là jpg, jpeg, png và không quá 5 MiB.'
+    const files = multipleImages ? draft.images : (draft.image ? [draft.image] : [])
+    const imageField = multipleImages ? 'images' : 'image'
+    if (files.length < 1 || files.length > (multipleImages ? 5 : 1)) issues[imageField] = multipleImages ? 'Hãy chọn từ 1 đến 5 ảnh thiết bị.' : 'Hãy chọn một ảnh thiết bị.'
+    for (const file of files) {
+      if (!/\.(jpe?g|png)$/i.test(file.name) || !['image/jpeg', 'image/png'].includes(file.type)
+        || file.size > 5 * 1024 * 1024 || file.size < 1) issues[imageField] = 'Mỗi ảnh phải là jpg, jpeg, png và không quá 5 MiB.'
+    }
     if (action === 'borrow') {
       if (!detail.value?.classrooms.items.some((room) => String(room.id) === String(draft.classroom_id))) issues.classroom_id = 'Hãy chọn phòng học.'
       const start = localLoanDate(draft.start_transaction_plan)
@@ -102,7 +108,8 @@ export function createLoanState({ action, id, api, verifySession, identity, onSu
     try {
       if (!await verify(ticket)) return
       const form = new FormData()
-      form.set('image', draft.image)
+      if (multipleImages) for (const file of draft.images) form.append('images[]', file)
+      else form.set('image', draft.image)
       if (action === 'borrow') {
         form.set('device_id', String(id))
         form.set('classroom_id', String(draft.classroom_id))
@@ -129,10 +136,11 @@ export function createLoanState({ action, id, api, verifySession, identity, onSu
       if (failure.status === 403) await denied(ticket)
       else if (sent && (failure.kind === 'network' || failure.kind === 'response' || failure.status >= 500 || !(failure instanceof ApiError))) {
         needsRead.value = true
-        error.value = 'Chưa xác định thao tác đã được lưu hay chưa. Không gửi lại tự động; hãy về danh sách để đọc lại trạng thái.'
+        uncertain.value = true
+        error.value = 'Chưa xác định thao tác đã được lưu hay chưa. Không gửi lại; hãy đối soát danh sách trước khi tiếp tục.'
       } else if ([404, 409].includes(failure.status)) needsRead.value = true
     } finally { if (current(ticket)) busy.value = false }
   }
-  return { detail, busy, error, errors, needsRead, draft, load, submit, invalidate,
+  return { detail, busy, error, errors, needsRead, uncertain, draft, load, submit, invalidate,
     dispose: () => { active = false; invalidate() } }
 }
