@@ -1,12 +1,14 @@
 # T2-A03 — Bằng chứng Header, Menu và Khung Trang chủ
 
-> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ. **Cập nhật T5-C01 — 28/12:** Tổng quan Admin đã triển khai/test trên [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70), A đã review COMMENTED; bổ sung phòng thủ response và cấu hình test theo góp ý, chờ CI HEAD mới/merge/smoke/Closed. [Hồ sơ T5-C01](<t5-c01-admin-overview.md>); No15/profile và NC chưa triển khai. Không dùng kết quả T2/T4 bên dưới làm test mới T5.
 
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 [Issue #6](https://github.com/Nanromii/team_16_no_1/issues/6) · A — Hoàng Lê Tuấn (`tuan-hoang-le`) · reviewer được phân công B — Vũ Thu Hằng (`Snowyn-856`). **Completed — cập nhật sau merge 20/12/2026:** [PR #29](https://github.com/Nanromii/team_16_no_1/pull/29) merge `c7f3d7f`, #6 Closed; CI `652c5d4` và main xanh 2/2. B có review công khai, đã sửa và trả lời, không tự nhận approval mới. Lịch sử ban đầu: trên nhánh `feat/t2-a03-header-home` (xuất phát từ `main` tại `8728a8e` sau khi [PR #27](https://github.com/Nanromii/team_16_no_1/pull/27) xác nhận hoàn tất [T2-A02 #5](t2-a02-login-logout.md) và gỡ nhãn `blocked` cho `#6`); đã tự kiểm thử ngày **19/12/2026 (UTC+7)**, chưa tính review B hoặc merge vào `main`.
 
-## Phạm vi triển khai
+## Phạm vi triển khai (snapshot T2)
+
+**Điểm gắn đã được sử dụng ở T5-C01:** vùng chờ Tổng quan trong snapshot/ảnh T2 bên dưới đã thay bằng [AdminOverview](<../../final-frontend/src/components/AdminOverview.vue>) trên PR70, đọc DB qua `dashboard.php`; Header/menu/session của A giữ nguyên. [Shell mục3](<../home-shell-integration.md#3-điểm-gắn-cho-tổng-quan-quản-trị-c--giai-đoạn-t5>) và [hồ sơ mới](<t5-c01-admin-overview.md>) ghi response guard, History deep link, review và test T5. Không gọi ảnh/số test T2 là bằng chứng T5 mới; profile vẫn placeholder.
 
 - [navigation.js](../../final-frontend/src/utils/navigation.js): chuẩn hóa URL avatar (`web/avatar/{avatar}` cho User, rỗng cho Admin), tên hiển thị theo vai trò, định dạng `logged_in_at` theo `Y-m-d H:i`, danh mục menu Admin/User và hàm bảo vệ route `resolveGuardedHash()`.
 - [AppHeader.vue](../../final-frontend/src/components/AppHeader.vue): Header Vue dùng chung với avatar tròn `32×32`, tên đăng nhập/họ tên, menu con mở/đóng khi bấm tên và tự đóng khi bấm ngoài hoặc nhấn `Escape`, hiển thị thời điểm đăng nhập `Y-m-d H:i`; Admin chỉ có Đăng xuất, User có Hồ sơ cá nhân (T5 — chưa triển khai) và Đăng xuất.

@@ -94,6 +94,10 @@ Không trả nguyên metadata của `upload_validate_image_file()` trong JSON v�
 metadata có `tmp_name` là đường dẫn máy. Chỉ truyền basename do
 `upload_save_image()` trả về trong thao tác hiện tại cho cleanup khi rollback.
 
+### Tổng quan Admin T5-C01 không tải hoặc ghi ảnh
+
+`dashboard.php` chỉ đọc projection số liệu/tối đa5 lượt; không JOIN bảng ảnh, không gọi upload helper và không đổi preset/cleanup nghiệp vụ. Trường hợp nhiều ảnh không nhân count/list đã được [suite T5-C01](<checkpoints/t5-c01-admin-overview.md>) kiểm trên DB/API copy riêng. Ảnh/tệp tạo trong browser create→borrow→return là fixture của luồng T4; cleanup theo tag chỉ dọn file hết tham chiếu, không seed/upload người dùng. Không suy từ overview rằng NC nhiều ảnh đã làm.
+
 ## 5. Kiểm thử CLI
 
 Chạy `php tests/upload_check.php` từ gốc repo. Xem [kết quả T2-B01](<checkpoints/t2-b01-image-upload.md>).
@@ -113,7 +117,7 @@ Không tạo endpoint upload công khai hoặc dữ liệu upload thật.
 
 ## 7. ALL01 — ownership/outcome và bằng chứng mới
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Các ví dụ helper T2 không tự chứng minh mọi writer T4 đã kiểm; dùng ma trận kết quả cuối.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm. Các ví dụ helper T2 không tự chứng minh mọi writer T4 đã kiểm; dùng ma trận kết quả cuối.
 
 - Classroom đọc projection trước commit và theo dõi outcome; COMMIT attempted rồi mất ack luôn unknown, không dọn ảnh mới hoặc báo rollback chắc chắn. DELETE lấy avatar/history sau room lock, refcheck ảnh giữa users/classrooms để tránh stale/shared unlink.
 - Loan/Device writer đọc response trước commit; abort unknown giữ generated filename, không lộ path/secret và không replay. Loan outcome23 mới kiểm PDO injection + file owned thật, **không real disconnect/crash**; Device outcome6 PDO fault (không DB) PASS mới, cùng COMMIT irreversible boundary; không real disconnect. Phase1 giữ nguyên lúc thêm phase2; Device chỉ thay primary, giữ extra rows/order (không làm NC UI nhiều ảnh).
@@ -125,6 +129,6 @@ Xem [ma trận](<../PROGRESS.md>) và [contract outcome](<api-contract.md#12-all
 
 **Sổ kết quả hiện hành:** T4 đã main qua PR56/#41 Closed và có postmerge smoke riêng. Kết quả trước merge giữ đúng lượt tại PROGRESS; không còn ghi các suite final đã đạt là đang chạy. Không suy ra review mới hoặc T5 hoàn tất.
 
-**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; T5 placeholder giữ nguyên.
+**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; Tại lượt T4 này, placeholder T5 còn nguyên; tổng quan mới theo hồ sơ T5-C01, không suy từ số test T4.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.

@@ -1,5 +1,6 @@
 <script setup>
 import { getAdminMenuGroups } from '../utils/navigation.js'
+import AdminOverview from '../components/AdminOverview.vue'
 
 const props = defineProps({
   account: {
@@ -15,7 +16,7 @@ const props = defineProps({
     default: '',
   },
 })
-const emit = defineEmits(['navigate'])
+const emit = defineEmits(['navigate', 'retry-session'])
 const menuGroups = getAdminMenuGroups()
 </script>
 
@@ -68,13 +69,7 @@ const menuGroups = getAdminMenuGroups()
         </div>
       </section>
 
-      <section class="overview-slot" aria-labelledby="overview-slot-heading">
-        <h2 id="overview-slot-heading" class="section-title">Tổng quan hôm nay</h2>
-        <p class="slot-notice">
-          Khu vực giữ chỗ cho khối tổng quan quản trị ở giai đoạn T5 (do thành viên C tích hợp sau).
-          Hiện chưa triển khai, không gọi máy chủ và không hiển thị số liệu giả.
-        </p>
-      </section>
+      <AdminOverview @navigate="emit('navigate', $event)" @retry-session="emit('retry-session')" />
     </div>
   </main>
 </template>
@@ -95,8 +90,7 @@ const menuGroups = getAdminMenuGroups()
   gap: 20px;
 }
 
-.welcome-card,
-.overview-slot {
+.welcome-card {
   padding: 20px 24px;
   background: #ffffff;
   border: 1px solid #d9e1ec;
@@ -211,16 +205,4 @@ const menuGroups = getAdminMenuGroups()
   color: #4b5563;
 }
 
-.overview-slot {
-  border-style: dashed;
-  border-color: #94a3b8;
-  background: #f8fafc;
-}
-
-.slot-notice {
-  margin: 0;
-  color: #475569;
-  font-size: 0.94rem;
-  line-height: 1.5;
-}
 </style>

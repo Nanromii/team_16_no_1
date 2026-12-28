@@ -1,6 +1,6 @@
 # T4-B01 — No4: Sửa phòng học
 
-> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ. **Cập nhật T5-C01 — 28/12:** Tổng quan Admin đã triển khai/test trên [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70), A đã review COMMENTED; bổ sung phòng thủ response và cấu hình test theo góp ý, chờ CI HEAD mới/merge/smoke/Closed. [Hồ sơ T5-C01](<t5-c01-admin-overview.md>); No15/profile và NC chưa triển khai. Không dùng kết quả T2/T4 bên dưới làm test mới T5.
 
 ## 1. Định danh, nguồn và trạng thái hiện hành
 
@@ -117,7 +117,7 @@ npm --prefix final-frontend run build
 
 Probe unlink thất bại dùng OS Windows `FileShare.Read` (không Delete); PHP `fopen` hiện cho delete-sharing nên không dùng nó làm bằng chứng unlink thất bại. Ca này chỉ chạy Windows; nền Unix cần tái hiện bằng quyền thư mục trong DB/API test riêng. Không có test mode/bypass/route fixture trong production. Các lỗi File/DB/race có chủ đích không được coi là lỗi dịch vụ thật.
 
-**Lịch sử sau B01:** khi đó các dependency khác chưa đủ nên #41 blocked. Hiện toàn T4 đã main PR56/#41 Closed; T5/NC chưa làm.
+**Lịch sử sau B01:** khi đó các dependency khác chưa đủ nên #41 blocked. T4 đã main PR56/#41 Closed; tại snapshot này chưa có T5. Tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC vẫn chưa làm.
 
 ## Bổ sung audit T4 — 26/12/2026 (chưa thay thế kết quả runtime lịch sử)
 

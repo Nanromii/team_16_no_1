@@ -1,6 +1,6 @@
 # Kiểm tra bàn giao bộ khung No1
 
-> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<checkpoints/project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ; T5/No15/dashboard và NC chưa triển khai.
+> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<checkpoints/project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ. T5-C01 đã triển khai/test trên [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70), A đã review COMMENTED, đang bổ sung theo review/chờ merge; [hồ sơ hiện tại](<checkpoints/t5-c01-admin-overview.md>). No15/profile và NC chưa triển khai; không dùng snapshot bộ khung làm kết quả T5.
 
 Kiểm tra ngày **07/12/2026 (UTC+7)**. **Snapshot lịch sử**, không dùng số file/hash/trạng thái chưa có nghiệp vụ ở đây để suy ra trạng thái hiện tại; xem [audit T2 mới nhất](<checkpoints/t2-readiness-audit.md>). Đây là kết quả kiểm tra **scaffolding**, không phải nghiệm thu bất kỳ chức năng của A/B/C hoặc checkpoint T2/T4/T5. Không thay đổi checkbox nghiệp vụ trong [PROGRESS](<../PROGRESS.md>).
 

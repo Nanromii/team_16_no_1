@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi và quy ước nền
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Profile/change-password/dashboard trong contract chỉ là dự kiến T5, không endpoint đã có.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. Đây là baseline T4. **T5-C01 #60 (28/12):** Tổng quan Admin đã triển khai/kiểm thử trên branch `feat/t5-c01-admin-overview`, đã có review A COMMENTED, bổ sung theo review/chờ CI HEAD mới và merge; xem [checkpoint](<checkpoints/t5-c01-admin-overview.md>). No15/profile, đổi mật khẩu và NC vẫn chưa triển khai. Profile/change-password còn là dự kiến; `dashboard.php` là endpoint đọc thật trong PR T5-C01.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -157,7 +157,7 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 
 Phòng public: `{id,name,building,description,avatar}`. Thiết bị admin: `{id,code,device_type_id,device_type:{id,code,name,max_hours},name,description,available_flag,loan_status,image}`; image object `{id,file_name,sort_order}` hoặc null, không có path máy. `loan_status` là `free`/`borrowed` suy từ lượt chưa trả, không phải cột trạng thái lưu thêm.
 
-History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`. Ảnh lúc trả null nếu chưa trả. Overdue thiếu/rỗng/0 = không lọc; 1 = chưa trả và end<NOW(); bộ lọc T4 này đã có; link từ tổng quan là kế hoạch T5 chưa triển khai, không mở thêm báo cáo.
+History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`. Ảnh lúc trả null nếu chưa trả. Overdue thiếu/rỗng/0 = không lọc; 1 = chưa trả và end<NOW(); bộ lọc T4 này được tái sử dụng nguyên API trong T5-C01. Link `#/history?overdue=1` dùng parser exact cho guard/mount, xóa các từ khóa lưu cũ để count khớp thẻ; F5/back/forward áp lại URL. `#/history?overdue=0` là không lọc; bỏ chọn rồi tìm từ deep link cập nhật URL bằng replaceState, không thêm history entry. Route `#/history` không query giữ preferences cũ theo phiên. Không mở thêm báo cáo.
 
 ### C — Loại thiết bị, danh mục cho user, mượn–trả và tổng quan
 
@@ -173,7 +173,7 @@ History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name
 | `borrow.php` POST multipart | User + CSRF | device_id,classroom_id,start_transaction_plan,end_transaction_plan,borrow_note,image | 201 + lượt public của chính mình; T4 |
 | `return.php` GET | User hoạt động | transaction_id | chi tiết chính lượt chưa trả của mình; T4 |
 | `return.php` POST multipart | User + CSRF | transaction_id,return_note,image | lượt của mình với returned_date server; T4 |
-| `dashboard.php` GET | Admin | Không | summary + overdue_items tối đa5; T5 |
+| `dashboard.php` GET | Admin hoạt động | Không; query thừa422 | 200 generated_at/timezone/summary/overdue_items tối đa5; T5-C01 #60, đã test và có review A COMMENTED, follow-up chờ CI HEAD mới/merge. Guest/User403; method khác405/Allow:GET; OPTIONS204 theo starter; no-store |
 
 `borrow_options.php` có shape chính xác `{device:{id,code,name,description,image,device_type:{id,code,name,max_hours}},user:{id,name},classrooms:{items:[{id,name,building}]}}`; user lấy từ session, classrooms không có avatar/mô tả hay quyền quản trị. Response borrow POST và return GET/POST dùng shape chính xác `{id,device:{id,code,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`; không có user khác, bản thân người mượn được xác định từ session. `borrow_image`/`return_image` dùng `{id,file_name,sort_order}` hoặc null. Không trả cột generated/audit không cần thiết.
 
@@ -181,7 +181,23 @@ History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name
 
 Thiết bị user không trả thông tin người khác đang mượn: `{id,code,name,description,device_type:{id,code,name,max_hours},image,loan_status,is_mine,current_transaction_id}`. `current_transaction_id` chỉ có giá trị với lượt của chính user, ngược lại null. `available_flag=1` luôn được áp dụng phía server; không cho user chọn flag để xem đồ hỏng.
 
-Dashboard **dự kiến T5, chưa triển khai**: `{summary:{devices_total,devices_available,devices_broken,open_loans,overdue_loans,loans_today},overdue_items:[…]}`; item quá hạn dùng thông tin history cần thiết + `overdue_seconds`. “Hôm nay” = `transactions.created` trong khoảng [00:00 hôm nay,00:00 ngày mai) UTC+7; quá hạn lâu nhất trước (end ASC,id ASC). Không biểu đồ/Chart.js, không cron.
+Dashboard **T5-C01 #60, đã triển khai/kiểm thử trên branch, chưa Completed trước merge**:
+
+```text
+{generated_at:"Y-m-d H:i:s", timezone:"+07:00",
+ summary:{devices_total,devices_available,devices_broken,open_loans,overdue_loans,loans_today},
+ overdue_items:[{id,device:{code,name},user:{name},classroom:{name,building},
+                 end_transaction_plan:"Y-m-d H:i:s",overdue_seconds}]}
+```
+
+- Tất cả count/id/seconds là JSON number nguyên; 0 thật khi rỗng, items là mảng. Không trả email/hash/token/ảnh hoặc cột nội bộ không cần cho tổng quan.
+- Thiết bị khả dụng = `available_flag=1` (có thể đang mượn), đang hỏng =0; tổng hai số bằng `devices_total`. Không đánh đồng khả dụng với đang rảnh.
+- Đang được mượn = `returned_date IS NULL`, gồm cả lượt chưa đến hạn. Quá hạn = chưa trả **và** `end_transaction_plan < generated_at`; bằng NOW chưa quá hạn, đã trả dù trễ không tính.
+- “Hôm nay” = `transactions.created` trong khoảng [00:00 hôm nay,00:00 ngày mai) UTC+7, kể cả lượt đã trả; không dùng `start_transaction_plan` hay ngày dự kiến.
+- Một read transaction REPEATABLE READ, một mốc `SELECT NOW()` từ DB và timezone kết nối `+07:00` cho toàn bộ cards/list. Không khóa ghi. Không JOIN ảnh trong count/list; ảnh nhiều không nhân số.
+- Tối đa5 lượt quá hạn, `end_transaction_plan ASC,id ASC`, `overdue_seconds=TIMESTAMPDIFF(SECOND,end,generated_at)`. UI hiển thị dưới1giờ / giờ nguyên / ngày+giờ, làm tròn xuống; không dựa đồng hồ/múi giờ browser.
+- Tái sử dụng index sẵn: `ix_devices_available`, `ix_transactions_overdue`, `ix_transactions_created`; không migration/seed mới. Home đọc khi mount/Tải lại, không polling/cache; lỗi hoặc403 xóa số cũ, không giả zero; dispose/đổi phiên chặn response muộn. Vue kiểm timestamp/UTC+7, sáu count nguyên không âm và mảng≤5 có đầy đủ nested fields/ID/duration trước render;200 sai projection thành `ApiError(kind:'response')`, báo lỗi/Tải lại chủ động, không tự retry hay đổi trạng thái quyền.
+- Chỉ ghép dưới menu Home Admin hiện có. Không biểu đồ/Chart.js, không cron, không trang dashboard trùng. History API/filter của B không đổi; phần hash/deep link đã được A [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>) trong PR #70; hai góp ý tùy chọn được tiếp thu trong follow-up28/12. Không coi đó là GitHub APPROVED hoặc Completed trước merge/smoke/Closed.
 
 ## 7. Validate và luồng xác nhận
 

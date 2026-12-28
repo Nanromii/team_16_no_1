@@ -1,5 +1,7 @@
 # Thiết lập môi trường phát triển
 
+> **Cập nhật T5-C01 #60 — 28/12/2026:** Tổng quan Admin đã triển khai/test trên branch; A đã review COMMENTED ngày28/12, bổ sung theo review/chờ CI HEAD mới và merge; [cách tái lập và giới hạn](<checkpoints/t5-c01-admin-overview.md>). Dùng cùng runtime/lockfile, DB/API/files/session riêng; không migration hoặc thay XAMPP. Các câu “T5 chưa triển khai” trong snapshot26/12 bên dưới là lịch sử T4; profile/NC hiện vẫn chưa làm.
+
 ## 1. Phạm vi và phiên bản
 
 Backend dùng **PHP thuần + PDO**, theo Model–Controller; frontend dùng Vue/Vite. Không cài framework PHP, ORM, router backend hoặc công cụ container để chạy bộ nền này.
@@ -118,13 +120,21 @@ npm run dev
 
 Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
 
-Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.**
+Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm.
 
 **Runtime/lượt ALL01:** PHP8.6.0, Node26.14.0, Vue3.5.47, MariaDB10.4.32; DB/API riêng43361, không đụngDB3306. Npm ci,153 unit/build79 và các suite final đã PASS; first2792 là intermediate, B03final2789 có CGI413 mới là lượt cuối trước merge. Không claim SMTP live mới.
 
 Checker schema yêu cầu DB thử tên được allowlist (`final_course` hoặc `final_course_test*` theo source); lần ALL01 dùng DB **fresh final_course trong isolated43361**, không nới guard B03 hoặc dùng DB3306. Config API copy phải UTF-8 **không BOM** để tránh output trước header; lỗi BOM private config ban đầu đã xử lý là lỗi dựng harness, không kết luận app bug. Không cài runtime/harness vào dependency app hoặc ghi secret/config/cookie/log ra Git.
 
 C03 dùng cùng PHP8.6.0/Node26.14.0/Vue3.5.47 theo lockfile, không migration/seed/extension/dependency mới. Dùng API/session/tệp/DB **riêng**; lần21/12 MariaDB10.4.32 riêng port43340, không chạm DB3306. Cách tái lập và cleanup: [checkpoint C03](<checkpoints/t4-c03-borrow-return.md>). Giới hạn JSON413 của SAPI ở mục6 vẫn áp dụng; không tăng trần PHP để né test.
+
+### Tái lập Tổng quan Admin T5-C01
+
+[HTTP/PDO suite](<../tests/admin_overview_check.php>) và [browser fixture CLI](<../tests/admin_overview_browser_fixture.php>) chỉ nhận API copy ngoài source và DB **`final_course_t5_c01` trên MariaDB riêng, cổng khác3306**. `43370` là ví dụ/lượt27/12, không bắt buộc; lượt review28/12 kiểm cổng43371 với user không phải root có mật khẩu. Không trỏ sang DB làm việc chỉ vì cổng khác3306. Cấu hình DB trong API copy phải cùng server/database với `NO1_TEST_DSN`; suite đối chiếu DATABASE/hostname/@@port trước ghi.
+
+- `NO1_TEST_USER` / `NO1_TEST_PASS`: credentials cho hai kết nối PDO phụ của HTTP suite; mặc định root/mật khẩu rỗng chỉ dành local disposable. Nếu đặt mật khẩu, nhập qua môi trường riêng, không commit/log. Browser fixture lấy credentials từ config API copy, không tự dùng root.
+- Tài khoản test cần quyền trên DB chính và **`final_course_t5_c01_empty`** (CREATE/DROP/DDL/DML) để thử schema rỗng; không cấp quyền toàn server nếu không cần. Suite không xóa/import đè seed để thử empty và chỉ DROP DB rỗng do chính lượt chạy tạo.
+- HTTP API vẫn127.0.0.1:8000, Vue5173/CORS cũ; thay cổng DB không thay cổng API/browser. Cài fixture ảnh trong API copy và luôn cleanup tag/ID/tệp thử trong finally, chạy writer tuần tự. [Lệnh đầy đủ/kết quả/giới hạn](<checkpoints/t5-c01-admin-overview.md#5-tái-lập-an-toàn>).
 
 ## 6. Server nghiệm thu upload và giới hạn PHP built-in
 
@@ -140,7 +150,7 @@ Tài khoản seed chỉ dùng local. Người mới clone đăng nhập bằng f
 
 **Sổ kết quả hiện hành:** T4 đã main qua PR56/#41 Closed và có postmerge smoke riêng. Kết quả trước merge giữ đúng lượt tại PROGRESS; không còn ghi các suite final đã đạt là đang chạy. Không suy ra review mới hoặc T5 hoàn tất.
 
-**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; T5 placeholder giữ nguyên.
+**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; Tại lượt T4 này, placeholder T5 còn nguyên; tổng quan mới theo hồ sơ T5-C01, không suy từ số test T4.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
 

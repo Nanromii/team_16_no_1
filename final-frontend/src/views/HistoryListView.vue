@@ -5,7 +5,7 @@ import { createHistoryState } from '../composables/historyState.js'
 import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
 
-const props = defineProps({ storageKey: String })
+const props = defineProps({ storageKey: String, routeOverdue: { type: String, default: null } })
 const emit = defineEmits(['retry-session'])
 let storage
 try { storage = window.sessionStorage } catch { /* Optional preferences. */ }
@@ -13,10 +13,18 @@ const {
   draftFilters: filters, items, loading, error, permissionDenied,
   page, perPageDraft, pagination, paginationOffset,
   load, search, changePerPage, goToPage, dispose,
-} = createHistoryState({ api, storage, storageKey: props.storageKey })
+} = createHistoryState({ api, storage, storageKey: props.storageKey, routeOverdue: props.routeOverdue })
 const busy = computed(() => loading.value)
 onMounted(() => load())
 onUnmounted(dispose)
+
+function submitSearch() {
+  // Keep an overview deep link truthful after toggling its checkbox, including F5.
+  if (props.routeOverdue !== null) {
+    window.history.replaceState(null, '', `#/history?overdue=${filters.overdue === '1' ? '1' : '0'}`)
+  }
+  return search()
+}
 
 function overdueLabel(item) {
   if (item.returned_date !== null) return 'Đã trả'
@@ -35,7 +43,7 @@ function overdueClass(item) {
       <header class="catalog-heading">
         <div><p class="eyebrow">QUẢN TRỊ LỊCH SỬ</p><h1>Lịch sử mượn <span>› Tra cứu</span></h1></div>
       </header>
-      <form class="catalog-filters" role="search" @submit.prevent="search">
+      <form class="catalog-filters" role="search" @submit.prevent="submitSearch">
         <label for="history-device">Thiết bị (mã/tên)
           <input id="history-device" v-model="filters.device_q" type="search" maxlength="100"
             placeholder="Mã hoặc tên thiết bị" :disabled="permissionDenied">

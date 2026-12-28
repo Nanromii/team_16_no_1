@@ -1,7 +1,7 @@
 import { computed, reactive, ref } from 'vue'
 import { ApiError } from '../services/api.js'
 
-export function createHistoryState({ api, storage, storageKey = 'no11.search.v1' }) {
+export function createHistoryState({ api, storage, storageKey = 'no11.search.v1', routeOverdue = null }) {
   let saved
   try { saved = JSON.parse(storage?.getItem(storageKey) || 'null') } catch { /* Optional preferences. */ }
   const valid = saved && typeof saved.device_q === 'string' && saved.device_q.length <= 200
@@ -9,6 +9,10 @@ export function createHistoryState({ api, storage, storageKey = 'no11.search.v1'
     && ['', '1'].includes(saved.overdue)
   let applied = valid ? { device_q: saved.device_q, borrower_q: saved.borrower_q, overdue: saved.overdue }
     : { device_q: '', borrower_q: '', overdue: '' }
+  // An explicit deep link is a complete preset, not an intersection with stale searches.
+  if (routeOverdue === '1' || routeOverdue === '0') {
+    applied = { device_q: '', borrower_q: '', overdue: routeOverdue === '1' ? '1' : '' }
+  }
   const draftFilters = reactive({ ...applied })
   const items = ref([])
   const loading = ref(false)

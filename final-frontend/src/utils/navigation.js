@@ -352,6 +352,13 @@ export function parseActivateRoute(hash) {
     }
 }
 
+// Only the two documented deep-link values are accepted; no arbitrary query forwarding.
+export function parseHistoryRoute(hash) {
+    if (hash === '#/history') return { matched: true, overdue: null }
+    const match = /^#\/history\?overdue=([01])$/.exec(hash)
+    return { matched: Boolean(match), overdue: match ? match[1] : null }
+}
+
 /*
  * Check whether a hash belongs to an Admin route.
  */
@@ -422,6 +429,7 @@ export function parseDeviceEditHash(hash) {
 export function isAdminRoute(hash) {
     return (
         ADMIN_ALLOWED_ROUTES.has(hash) ||
+        parseHistoryRoute(hash).matched ||
         parseClassroomEditRoute(hash).matched ||
         parseDeviceTypeEditHash(hash) !== null ||
         parseDeviceEditHash(hash).matched
