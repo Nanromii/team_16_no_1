@@ -42,21 +42,27 @@ foreach ([['throw', true, false, 1205, false], ['false', true, false, 1205, fals
     ['ok', false, true, 1205, false], ['ok', false, false, 1205, false],
     ['ok', false, false, 1213, true]] as [$outcome, $active, $committing, $driver, $remove]) {
     $pdo = new LoanOutcomePdo($outcome); $pdo->active = $active;
-    $filename = bin2hex(random_bytes(16)).'.png'; $path = $directory.DIRECTORY_SEPARATOR.$filename;
-    if (file_put_contents($path, 'owned-outcome-fixture') === false) throw new RuntimeException('Fixture write failed');
+    $filenames = []; $paths = [];
+    for ($i=0; $i<5; $i++) {
+        $filename = bin2hex(random_bytes(16)).'.png'; $path = $directory.DIRECTORY_SEPARATOR.$filename;
+        $filenames[]=$filename; $paths[]=$path;
+        if (file_put_contents($path, 'owned-outcome-fixture') === false) throw new RuntimeException('Fixture write failed');
+    }
     $original = new PDOException('Injected transaction fault'); $original->errorInfo = ['HY000', $driver, 'Injected'];
     try {
         try {
-            $abort->invoke(new LoanModel($pdo, 1), $original, $filename, $committing);
+            $abort->invoke(new LoanModel($pdo, 1), $original, $filenames, $committing);
             throw new RuntimeException('Expected abort failure');
         } catch (ApiException $error) {
             if ($error->status !== ($remove ? 409 : 500)) throw new RuntimeException('Unsafe retry classification for uncertain transaction');
             ++$checks;
-            if (is_file($path) === $remove) throw new RuntimeException('Image cleanup violated transaction certainty boundary');
-            ++$checks;
+            foreach ($paths as $path) {
+                if (is_file($path) === $remove) throw new RuntimeException('Image cleanup violated transaction certainty boundary');
+                ++$checks;
+            }
         }
     } finally {
-        if (is_file($path) && file_get_contents($path) === 'owned-outcome-fixture') unlink($path);
+        foreach ($paths as $path) if (is_file($path) && file_get_contents($path) === 'owned-outcome-fixture') unlink($path);
     }
 }
 echo "Loan transaction outcome: $checks checks PASS (PDO fault injection and owned-file retention, not real disconnect).\n";

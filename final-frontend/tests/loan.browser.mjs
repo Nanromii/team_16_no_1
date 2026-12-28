@@ -19,7 +19,7 @@ page.on('request',r=>{if(r.method()==='POST'&&/\/(borrow|return)\.php$/.test(new
 function check(ok,label){assert.ok(ok,label);console.log(`PASS ${++checks}: ${label}`)}
 async function shot(name){if(screenshot){await mkdir(screenshot,{recursive:true});await page.screenshot({path:resolve(screenshot,name),fullPage:true})}}
 async function list(){await page.getByTestId('device-count').waitFor();await page.locator('tr[data-id="23"]').waitFor()}
-async function openBorrow(){await page.locator('tr[data-id="23"]').getByRole('button',{name:'Mượn',exact:true}).click();await page.locator('#loan-classroom').waitFor();await page.waitForFunction(()=>!document.querySelector('fieldset')?.disabled)}
+async function openBorrow(){await go('#/user/devices/23/borrow');await page.locator('#loan-classroom').waitFor();await page.waitForFunction(()=>!document.querySelector('fieldset')?.disabled)}
 async function fill(){await page.locator('#loan-classroom').selectOption('1');await page.locator('#loan-start_transaction_plan').fill('2026-01-01T08:00');await page.locator('#loan-end_transaction_plan').fill('2026-01-01T09:00');await page.locator('#loan-note').fill('C03 browser fixture');await page.locator('#loan-image').setInputFiles(fixture)}
 async function go(hash){await page.evaluate(h=>{location.hash=h},hash)}
 try{
@@ -46,7 +46,7 @@ try{
   await page.locator('#loan-end_transaction_plan').fill('2026-01-01T09:00')
   check(await page.locator('#loan-room-error, #error-start_transaction_plan, #error-end_transaction_plan').count()===0,'editing room and dates clears stale field errors')
   await page.locator('#loan-note').fill('x'.repeat(1001));await page.getByRole('button',{name:'Mượn',exact:true}).click();await page.locator('#loan-note-error').waitFor()
-  await fill();check(await page.locator('img[alt="Xem trước ảnh vừa chọn"]').isVisible(),'one selected image preview')
+  await fill();check(await page.locator('img[alt="Xem trước ảnh 1"]').isVisible(),'one selected image preview')
   check(await page.locator('#loan-note-error, #loan-image-error').count()===0 && await describedIdsExist(),'editing note and image clears errors without dangling descriptions')
   const beforeCancel=writes;await page.getByRole('button',{name:'Hủy',exact:true}).click();await list();check(writes===beforeCancel,'Cancel returns/reloads list without write');check(await page.getByLabel('Số dòng mỗi trang').inputValue()==='20','Cancel keeps applied per_page')
   await openBorrow();await fill();await shot('01-borrow-desktop.png')
@@ -88,7 +88,7 @@ try{
   await page.getByRole('button',{name:'Hủy',exact:true}).click();await list()
   let release;const delayed=new Promise(r=>{release=r})
   await page.route('**/app/controller/borrow_options.php?**',async route=>{const response=await route.fetch();await delayed;await route.fulfill({response})})
-  await page.locator('tr[data-id="23"]').getByRole('button',{name:'Mượn',exact:true}).click();await page.getByRole('heading',{name:'Mượn thiết bị',exact:true}).waitFor()
+  await go('#/user/devices/23/borrow');await page.getByRole('heading',{name:'Mượn thiết bị',exact:true}).waitFor()
   await page.getByRole('button',{name:'Về danh sách',exact:true}).click();release();await list();await page.unroute('**/app/controller/borrow_options.php?**')
   check(await page.locator('.loan-page').count()===0,'late options after unmount cannot reopen protected form')
   // A real committed POST whose RESPONSE is delayed must not restore a departed form.

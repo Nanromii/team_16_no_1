@@ -5,11 +5,11 @@ import { parseLoanHash, resolveGuardedHash } from '../src/utils/navigation.js'
 import { ApiError } from '../src/services/api.js'
 const options = () => ({ device: { id: 23, device_type: { max_hours: 1 } }, user: { name: 'User' }, classrooms: { items: [{ id: 1 }] } })
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b }); return { promise, resolve, reject } }
-function fixture(action = 'borrow') {
+function fixture(action = 'borrow', multipleImages = false) {
   let who='3:login', writes=0, reads=0, successes=0, verifies=0
   const api = { get: async () => { reads++; return { data: action === 'borrow' ? options() : { id:23, device:{id:9}, returned_date:null, borrow_note:'' } } },
     post: async () => { writes++; return { code: action === 'borrow' ? 201 : 200, data: { id:23, returned_date:'2026-12-21 20:00:00' }, message:'OK' } } }
-  const state=createLoanState({action,id:23,api,verifySession:async()=>{verifies++; return {authenticated:true,role:'user'}},identity:()=>who,onSuccess:()=>successes++})
+  const state=createLoanState({action,id:23,api,multipleImages,verifySession:async()=>{verifies++; return {authenticated:true,role:'user'}},identity:()=>who,onSuccess:()=>successes++})
   function fill() { Object.assign(state.draft,{classroom_id:'1',start_transaction_plan:'2026-01-01T08:00:00',end_transaction_plan:'2026-01-01T09:00:00',note:'',image:new File(['png'],'photo.png',{type:'image/png'})}) }
   return {state,api,fill,setIdentity:(v)=>{who=v},stats:()=>({writes,reads,successes,verifies})}
 }
@@ -81,4 +81,34 @@ test('return uses transaction_id only, never user_id/device_id/returned_date',as
   const f=fixture('return');await f.state.load();f.fill()
   f.api.post=async(endpoint,form)=>{assert.equal(endpoint,'return.php');assert.deepEqual([...form.keys()],['image','transaction_id','return_note']);return{code:200,data:{id:23,returned_date:'2026-12-21 20:00:00'},message:'OK'}}
   await f.state.submit();assert.equal(f.stats().successes,1)
+})
+
+test('NC borrow validates 0/6/type/size, preserves file order, keeps BB single input',async()=>{
+  const f=fixture('borrow',true);await f.state.load();f.fill()
+  const photo=(n)=>new File(['png'],`${n}.png`,{type:'image/png'})
+  for(const files of [[],Array.from({length:6},(_,i)=>photo(i)),[new File(['gif'],'a.gif',{type:'image/gif'})],[new File([new Uint8Array(5242881)],'a.png',{type:'image/png'})]]) {
+    f.state.draft.images=files;await f.state.submit();assert.ok(f.state.errors.value.images)
+  }
+  assert.equal(f.stats().writes,0)
+  f.state.draft.images=Array.from({length:5},(_,i)=>photo(i))
+  f.api.post=async(endpoint,form)=>{assert.equal(form.has('image'),false);assert.deepEqual(form.getAll('images[]').map(f=>f.name),['0.png','1.png','2.png','3.png','4.png']);return{code:201,data:{id:1},message:'OK'}}
+  await f.state.submit();assert.equal(f.stats().successes,1);assert.deepEqual([...f.state.draft.images],[])
+})
+test('NC 422 retains every File and draft, unknown blocks even explicit options reload',async()=>{
+  const f=fixture('borrow',true);await f.state.load();f.fill()
+  f.state.draft.images=[new File(['png'],'one.png',{type:'image/png'}),new File(['png'],'two.png',{type:'image/png'})]
+  const files=[...f.state.draft.images];f.api.post=async()=>{throw new ApiError('bad',{status:422,errors:{'images.1':'bad image'}})}
+  await f.state.submit();assert.deepEqual([...f.state.draft.images],files);assert.equal(f.state.draft.classroom_id,'1');assert.equal(f.state.uncertain.value,false)
+  f.api.post=async()=>{throw new ApiError('lost',{kind:'network'})}
+  await f.state.submit();assert.equal(f.state.uncertain.value,true)
+  const before=f.stats();await f.state.load();await f.state.submit();assert.deepEqual(f.stats(),before);assert.deepEqual([...f.state.draft.images],files)
+  f.state.dispose();assert.deepEqual([...f.state.draft.images],[]);assert.equal(f.state.detail.value,null)
+})
+for(const phase of ['read','write'])test(`NC late ${phase} cannot restore images or success after user switch`,async()=>{
+  const f=fixture('borrow',true);const gate=deferred()
+  if(phase==='write'){await f.state.load();f.fill();f.state.draft.images=[new File(['png'],'one.png',{type:'image/png'})];f.api.post=()=>gate.promise}
+  else f.api.get=()=>gate.promise
+  const pending=phase==='read'?f.state.load():f.state.submit();await new Promise(setImmediate)
+  f.setIdentity('4:new');f.state.invalidate();gate.resolve(phase==='read'?{data:options()}:{code:201,data:{id:4},message:'OK'});await pending
+  assert.equal(f.stats().successes,0);assert.equal(f.state.detail.value,null);assert.deepEqual([...f.state.draft.images],[])
 })
