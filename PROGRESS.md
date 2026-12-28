@@ -451,7 +451,7 @@ Chủ repo xác nhận không triển khai T5 lúc này. PR58/#57 là bổ sung 
 
 **Chốt hồi quy sửa phạm vi:** source T4 cuối cófixNo13 kiểmhash toànPHP, fullHTTP/PDO/concurrency **2647PASS** chạy tuần tự (2649 làlượttrướcfix, khôngcộng). A03Unicode92/A02101,PHP62lint,153unit/build79,Header39/profileplaceholderkhôngform,thiếtbịbrowser49 vàdocs38/888targets/21headings0missing. CIHEADcuốisaucommitđượckiểmtratrênPR58,khôngdùngCIcũT5.
 
-### T5-C02 — 28/12/2026 UTC+7, In Progress
+## 12. T5-C02 — hiện hành28/12/2026 UTC+7, In Progress
 
 Đã kiểm đủ4gate #41/#60; #60 PR70 merged main1297af4/#60 Closed/CIHEAD+main SUCCESS, smoke exact-main mới202HTTP/PDO+34browser PASS. Đồng bộ hai ô nghiệm thu #60 còn sót, **gỡ blocked #65 trước rồi mới tạo** branch `feat/t5-c02-borrow-popup-multi-image` từ1297af4. Không thay dependency/workflow hoặc mở gate C03.
 
