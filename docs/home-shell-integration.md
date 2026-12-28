@@ -1,5 +1,7 @@
 # Hướng dẫn tích hợp Header, Menu và Khung Trang chủ (T2-A03)
 
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+
 Tài liệu này mô tả cấu trúc khung giao diện dùng chung do thành viên **A (`tuan-hoang-le`)** bàn giao trong **T2-A03 (#6)** để thành viên **B (`Snowyn-856`)** và **C (`Nanromii`)** ghép các màn hình T2, T4 và Tổng quan quản trị T5 mà không phải viết lại Header, quản lý phiên hay cơ chế chặn route.
 
 ## 1. Các thành phần dùng chung
@@ -8,7 +10,7 @@ Tài liệu này mô tả cấu trúc khung giao diện dùng chung do thành vi
 |---|---|
 | [navigation.js](../final-frontend/src/utils/navigation.js) | Cấu hình route/menu theo vai trò, hàm `resolveGuardedHash()`, định dạng thời điểm đăng nhập `Y-m-d H:i`, tạo URL avatar `web/avatar/{avatar}` |
 | [AppHeader.vue](../final-frontend/src/components/AppHeader.vue) | Header dùng chung ở mọi màn hình đã đăng nhập: avatar tròn `32×32`, tên tài khoản (`login_id` với Admin, `name` với User), menu con toggle/bấm ngoài tự đóng, giờ đăng nhập, Đăng xuất |
-| [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue) | Trang chủ quản trị với 5 nhóm chức năng và component **Tổng quan hôm nay** đọc DB thật (T5-C01 #60, đã có review A, follow-up chờ merge) |
+| [AdminHomeView.vue](../final-frontend/src/views/AdminHomeView.vue) | Trang chủ quản trị với 5 nhóm chức năng và component **Tổng quan hôm nay** đọc DB thật (T5-C01 #60 Completed, PR70 merged/#60 Closed sau review A COMMENTED) |
 | [UserHomeView.vue](../final-frontend/src/views/UserHomeView.vue) | Khung Trang chủ người dùng chỉ hiển thị 2 nhóm của User (*Mượn và trả thiết bị* T4, *Tài khoản* T5) |
 | [PlaceholderFeatureView.vue](../final-frontend/src/views/PlaceholderFeatureView.vue) | Khung giữ chỗ cho route chưa triển khai `#/user/profile`, không gọi API |
 | [App.vue](../final-frontend/src/App.vue) | Lớp điều hướng hash tối thiểu dùng state phiên từ [authSession.js](../final-frontend/src/services/authSession.js) và [api.js](../final-frontend/src/services/api.js) |
@@ -29,8 +31,8 @@ Các màn hình T2 đã merge vào `main` đã được kích hoạt trực ti�
 - **T5-C01 #60 — 27/12:** [AdminHomeView](<../final-frontend/src/views/AdminHomeView.vue>) ghép [AdminOverview](<../final-frontend/src/components/AdminOverview.vue>) ngay dưới menu cũ. Dùng singleton API `GET dashboard.php`; 4 thẻ và tối đa5 lượt quá hạn từ DB, thời điểm UTC+7 phía server. [Contract](<api-contract.md>) / [checkpoint](<checkpoints/t5-c01-admin-overview.md>).
 - [State](<../final-frontend/src/composables/adminOverviewState.js>) chỉ đọc khi mount/Tải lại; kiểm timestamp/UTC+7/count/list và field lồng nhau trước render; response200 sai shape báo lỗi với `kind: 'response'`, cho Tải lại chủ động, không giả0/refresh phiên. Loading/error không giữ KPI cũ,403 xóa data và yêu cầu shell `retry-session`. App key Home theo accountKey, unmount/dispose chặn late response, không storage/polling. User không mount tổng quan, API vẫn require_admin.
 - `parseHistoryRoute` dùng chung guard/mount, chỉ `#/history`, `#/history?overdue=1` và `#/history?overdue=0`. Deep link khởi tạo preset toàn bộ (không giao với từ khóa storage cũ); API History `overdue=1` đã có từ T4, không thay contract backend B. App key History theo identity+hash. F5/back/forward áp lại URL; bỏ chọn+tìm cập nhật URL0 không thêm entry.
-- File phối hợp A/B: App, navigation, AdminHome, History view/state. Không sửa Header/auth/helper hay nghiệp vụ History/borrow/return. A đã [review COMMENTED trên 22b59ed](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>) ngày28/12, không phải trạng thái GitHub APPROVED. Hai góp ý tùy chọn đã được tiếp thu trong follow-up; B có thể đối chiếu link/filter. CI HEAD sau bổ sung phải kiểm riêng, chưa merge/nghiệm thu.
-- Vùng placeholder không KPI/API chỉ là hành vi **lịch sử T2/T4**, đã thay trên branch T5-C01; profile và NC giữ nguyên chưa triển khai. Chưa ghi Completed trước merge/Closed.
+- File phối hợp A/B: App, navigation, AdminHome, History view/state. Không sửa Header/auth/helper hay nghiệp vụ History/borrow/return. A đã [review COMMENTED trên 22b59ed](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>) ngày28/12, không phải trạng thái GitHub APPROVED. Hai góp ý tùy chọn đã được tiếp thu trong follow-up; B có thể đối chiếu link/filter. CI HEAD6fb28f3/main1297af4 SUCCESS, PR70 merged/#60 Closed và postmerge202HTTP+34browser PASS; chưa nghiệm thu toàn T5.
+- Vùng placeholder không KPI/API chỉ là hành vi **lịch sử T2/T4**, đã thay trên main qua PR70/T5-C01 Completed; popup mượn C02 đang branch/test riêng, profile và NC khác chưa triển khai. Không ghi C02 Completed trước merge/Closed.
 
 ## 4. Điểm gắn cho các màn hình T4 / T5 khác
 
@@ -76,10 +78,16 @@ Lịch sử hướng dẫn trước merge C02/C01: fetch main, giữ đầy đ�
 
 ## 7. C03 lifecycle và bàn giao hiện hành
 
-**Snapshot lịch sử T4 — 26/12/2026 (T5-C01 mới xem mục3):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm.
+**Snapshot lịch sử T4 — 26/12/2026 (T5-C01 mới xem mục3):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm.
 
 No16 chỉ lưu applied preferences ở key cũ, giữ qua No17/18/Hủy/thành công/F5. **Logout/đổi danh tính User xóa key** theo góp ý review C02; watch post-flush tránh nhầm các field hydration session cập nhật tuần tự với đổi User, không phá F5. Không lưu File/token/rows/ID lượt hoặc draft C03 vào storage. No17/18 giữ File trong memory, revoke objectURL khi đổi ảnh/unmount/mất quyền; revision+identity chặn late response, busy đặt trước await chống double submit. POST không retry, unknown outcome yêu cầu đọc lại;403 xóa data/draft rồi dùng syncSession chung.
 
 **Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; Tại lượt T4 này, placeholder T5 còn nguyên; tổng quan mới theo hồ sơ T5-C01, không suy từ số test T4.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C02 — popup trên No16 và tương thích route
+
+[UserDeviceListView](<../final-frontend/src/views/UserDeviceListView.vue>) chặn riêng action Mượn để mở [AppDialog](<../final-frontend/src/components/AppDialog.vue>) tại chỗ; không đổi hash/reload, không thay App/Header/auth/route guard. [LoanActionView](<../final-frontend/src/views/LoanActionView.vue>) nhận mode `modal` để dùng1–5File, còn route BB `#/user/devices/{id}/borrow` vẫn1ảnh và `#/user/loans/{id}/return` vẫn trang riêng. Return đọc đủ `borrow_images` của chính mình; không popup trả C03.
+
+AppDialog native modal giữ inert nền/trap focus/Escape/backdrop/return focus. Popup truyền busy cả khi POST và unknown; Hủy/×/ngoài/Escape chỉ đóng khi chưa gửi/known error. Unknown chỉ đối soát GET/dọn draft, không retry. Success đóng, notice và gọi state No16 load bằng **applied** filters/page (có sửa trang hợp lệ); focus tới action dòng sau refresh, fallback summary nếu dòng biến mất. Identity/dispose chặn focus/request cũ. [Test và ảnh desktop/mobile](<checkpoints/t5-c02-borrow-popup-multi-image.md>).

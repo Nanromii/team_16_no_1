@@ -1,6 +1,6 @@
 # T2-A02 — Bằng chứng Đăng nhập và Đăng xuất
 
-> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ. **Cập nhật T5-C01 — 28/12:** Tổng quan Admin đã triển khai/test trên [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70), A đã review COMMENTED; bổ sung phòng thủ response và cấu hình test theo góp ý, chờ CI HEAD mới/merge/smoke/Closed. [Hồ sơ T5-C01](<t5-c01-admin-overview.md>); No15/profile và NC chưa triển khai. Không dùng kết quả T2/T4 bên dưới làm test mới T5.
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
 
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 

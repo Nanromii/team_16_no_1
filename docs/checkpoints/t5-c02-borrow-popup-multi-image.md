@@ -1,0 +1,113 @@
+# T5-C02 — No17: Popup mượn và nhiều ảnh lúc mượn
+
+## 1. Trạng thái, gate và phạm vi
+
+- Issue [#65](https://github.com/Nanromii/team_16_no_1/issues/65), owner **C — Nanromii**, reviewer **A — tuan-hoang-le**; phối hợp B — Snowyn-856 về History. **In Progress**, đã triển khai/kiểm thử trên branch, chưa merge/#65Closed/Completed. Không tự nhận review/approval hoặc nghiệm thu toàn T5.
+- Kiểm trực tiếp GitHub #41/#60/native dependencies: PR56/58 và PR70 đã merged, #41/#57/#60 Closed. #60 còn hai ô nghiệm thu chưa đồng bộ: chạy mới exact-main **1297af4ccdf33feebffa1cf641ff5b90ab99c8d4**, **202 overview HTTP/PDO +34 browser PASS**, fixture cleanup; [CI HEAD6fb28f3](https://github.com/Nanromii/team_16_no_1/actions/runs/52253838344) và [CI main1297af4](https://github.com/Nanromii/team_16_no_1/actions/runs/52254432539) SUCCESS2/2. Review A **COMMENTED**, không blocker; hai gợi ý tùy chọn đã xử lý, không biến thành GitHub APPROVED. Đồng bộ #60 theo bằng chứng, [ghi gate trên #65](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8144131433).
+- **Thứ tự đã thực hiện:** xác minh đủ gate → gỡ label `blocked` khỏi #65 → tạo `feat/t5-c02-borrow-popup-multi-image` từ origin/main1297af4 (Git sạch) → code/test/docs. Không prefix codex, không force-push hoặc thay nhánh khác. Không có CodeGraph index.
+- Nguồn: [phân công BB/NC](<../requirements/assigne_list.md#L7-L46>), [No16/17](<../requirements/No1_muon_tra_thiet_bi.md#L1370-L1479>), issue65, [contract bổ sung](<../api-contract.md#13-t5-c02-65--popup-mượn-và-nhiều-ảnh>). [Quyết định tối thiểu gửi A/B review](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8144279024) giữ tương thích; chưa nhận đó là A/B đã review.
+- Chỉ popup Mượn NC và1–5ảnh phase1; **không** popup trả C03/#66, nhiều ảnh trả, quản lý nhiều ảnh thiết bị Admin B01, xem ảnh lớn SH01, CSV, batch/email/profile hoặc nghiệm thu/nộp toàn T5. Không đổi requirements/HTML mẫu/phân công, schema/seed, starter/helper/auth/CI/runtime/lockfile/bảo vệ main.
+
+## 2. Wiring và quyết định tương thích
+
+| Thành phần | Kết quả |
+|---|---|
+| [No16 view](<../../final-frontend/src/views/UserDeviceListView.vue>) | Action Mượn mở modal tại dòng, không đổi hash/reload; state danh sách vẫn mount. Success notice+GET bằng applied filters/page, clamp trang hợp lệ sẵn có; focus action dòng mới hoặc summary nếu biến mất. Identity/dispose chặn focus cũ |
+| [LoanActionView](<../../final-frontend/src/views/LoanActionView.vue>) / [state](<../../final-frontend/src/composables/loanState.js>) | Dùng cùng component/state/api/auth; mode modal dùng images[], route BB vẫn image đơn. Đúng device/user chỉ đọc/room/time/current max_hours, duration giây không start≥now. Native dialog trap/inert/label/Escape/backdrop/return-focus, responsive800px/mobile |
+| [AppDialog](<../../final-frontend/src/components/AppDialog.vue>) | Tái dùng **không sửa helper**; busy từ child bao gồm loading/POST/unknown. Cancel/×/Escape/backdrop không ghi; busy/unknown không đóng/retry. Unknown có nút riêng Đối soát danh sách (bỏ draft+GET, không replay hay giả hủy commit) |
+| [Borrow controller](<../../final-api/app/controller/borrow.php>) / [LoanInput](<../../final-api/app/controller/loan_common.php>) | POST endpoint cũ; image đơn hoặc images[]1–5, không cả hai. Cấu trúc liên tiếp0..N−1; từng file MIME thật/extension/size/image-structure/error kiểm trước move/transaction. errors.images hoặc images.index; image legacy giữ lỗi riêng |
+| [LoanModel](<../../final-api/app/model/loan.php>) | Giao thức khóa T4 nguyên: type→device→open/current max_hours→room/User shared. Lưu phase1/sort_order1..N; sở hữu từng basename ngay sau move. Rollback known dọn toàn bộ file; cleanup lỗi tiếp tục tên khác/log pending; COMMIT/rollback unknown giữ tất cả để đối soát |
+| GET options / return chính chủ | options thêm device.images; return/writer thêm borrow_images theo sort_order,id, giữ borrow_image đầu/return_image alias. Return BB hiển thị đủ ảnh mượn, không biến thành popup/multi-upload |
+| B History / C01 dashboard | Query/projection B không đổi: phase1 đầu theo sort_order,id, count không JOIN ảnh; KPI không JOIN ảnh. CSV #64 chưa có, **không tuyên bố CSV đã kiểm**; bàn giao B giữ1transaction/row khi triển khai |
+
+User No16 vẫn projection allowlist không note/ảnh/lịch sử/transaction ID của người khác. Owner filter chạy trước đọc mảng ảnh; trả hộ/missing cùng404. Không endpoint upload công khai/test bypass/storage File/password/token. ObjectURL revoke lúc thay file/đóng/unmount/identity; late GET/POST không phục hồi draft hoặc gọi success.
+
+## 3. Môi trường, trần request và lệnh tái lập
+
+Thực chạy28/12/2026 UTC+7, **PHP8.6.0**, **Node26.14.0**, **Vue3.5.47/Vite8.4.1** theo lockfile, **MariaDB10.4.32**, Chrome headless qua Playwright cài ngoài app. DB/API/session/upload/config/log riêng ở instance **43372**, không3306, không đổi XAMPP hoặc runtime hệ thống. Config API copy là UTF-8 không BOM; suite hash source trừ db.php và kiểm identity/DB allowlist. Snapshot writers/browser chạy tuần tự.
+
+5×5MiB=25MiB + multipart/text: `upload_max_filesize=8M`, `post_max_size=32M`, `max_file_uploads=20` (≥6 bắt buộc, tránh PHP cắt request6 thành5). Apache riêng18080/PHP8.6CGI, `LimitRequestBody 41943040`40MiB để32MiB+1 đến controller trả JSON413. PHP built-in8000/18000 dùng kiểm multipart/race, không lấy HTML/status413 built-in thay CGI JSON. Trần proxy lớn hơn có thể cần handler413 riêng khi request vượt40MiB; không hứa app JSON ngoài lớp mình kiểm. [Setup](<../development-setup.md>) không tự sửa config production.
+
+Dùng DB **mới/rỗng**, schema→seed→fixture, [DB guide](<../../database/README.md>); không import đè. API copy trỏ `final_course_t4_c03` trên cổng riêng không3306, cùng session.save_path/ini cho hai worker. Từ gốc repo (php/node đã đúng runtime):
+
+```powershell
+php -c $phpIni -S 127.0.0.1:8000 -t $apiCopy
+# terminal2, cùng copy/DB/ini
+php -c $phpIni -S 127.0.0.1:18000 -t $apiCopy
+# terminal3
+$env:NO1_TEST_DSN='mysql:host=127.0.0.1;port=<isolatedPort>;dbname=final_course_t4_c03;charset=utf8mb4'
+php -c $phpIni tests/loan_check.php $apiCopy
+php -c $phpIni tests/loan_outcome_check.php
+# Apache riêng18080/CGI dùng cùng copy/ini, post32M/proxy40MiB
+php -c $phpIni tests/borrow_upload_limit_check.php $apiCopy
+node --test final-frontend/tests/*.test.js
+npm --prefix final-frontend run build
+```
+
+Browser: Vue5173/cùng host127.0.0.1; `NO1_PLAYWRIGHT_MODULE` trỏ module Playwright ngoài app, `NO1_CHROME_PATH` trỏ Chrome. Không thêm dependency/lockfile.
+
+```powershell
+$tag='t5-borrow-'+[guid]::NewGuid().ToString('N').Substring(0,16)
+try {
+  $env:NO1_BORROW_FIXTURE=(php -c $phpIni tests/borrow_popup_fixture.php $apiCopy create $tag)
+  if($LASTEXITCODE){throw 'fixture failed'}
+  node final-frontend/tests/borrow-popup.browser.mjs
+  if($LASTEXITCODE){throw 'browser failed'}
+} finally { php -c $phpIni tests/borrow_popup_fixture.php $apiCopy cleanup $tag }
+```
+
+Fixture CLI chỉ tạo device có tag/multi-device-image, không phiên giả; login bằng form thật. Cleanup đúng tag và generated image không còn reference, không xóa seed hoặc reset AUTO_INCREMENT. Suite BB [loan.browser.mjs](<../../final-frontend/tests/loan.browser.mjs>) vẫn kiểm route đơn/1ảnh, dùng device23/seed DB riêng và yêu cầu caller dọn transaction fixture có chữ ký (không chạy DB demo).
+
+## 4. Ma trận expected / actual — lần chạy mới C02
+
+| Kiểm tra / nguồn | Expected | Actual |
+|---|---|---|
+| [Loan HTTP/PDO](<../../tests/loan_check.php>) | Auth/CSRF/input/time/currentmax/exact/+1s/room/status;1/5file, jpg/jpeg/png,0/6/GIF/MIME/quá5MiB;5×5MiB; lỗi ảnh cuối/DB ảnh3; ownership/History/dashboard; hai User/hai worker cùng5ảnh chỉ1open; return/C01/protocol B races; snapshot cleanup | **495 assertions PASS**, không cộng lần intermediate492. Query/count/photo-order/filesize có đối chiếu DB/bytes |
+| [Outcome fault](<../../tests/loan_outcome_check.php>) | Rollback throw/false/ack và COMMIT boundary giữ/dọn **cả5file** an toàn | **51 PASS**, PDO injection/owned files; không giả real disconnect |
+| [CGI limit](<../../tests/borrow_upload_limit_check.php>) | Actual Apache+PHP8.6CGI:32MiB+1→413 JSON; per-file>8M→422 indexed; DB/files nguyên | **6 PASS** |
+| [Popup browser](<../../final-frontend/tests/borrow-popup.browser.mjs>) | Đúng dòng/in-place/options đủ ảnh/read-only user/5previews; Tab/ShiftTab; Cancel/×/backdrop/Escape không POST/focus/revoke;0/6/local errors; mobile;422 giữ5File; double click1POST; actual committed response delay khóa đóng; success applied filter/ownership/focus; byte order; own return5ảnh; unknown locks/reconcile; session loss/new User | **30 PASS**,0 browser runtime errors, tagged fixture cleanup thành công |
+| [BB route browser](<../../final-frontend/tests/loan.browser.mjs>) | Direct route vẫn1ảnh, BB roundtrip/reload broken-image/mobile/errors/stale GET/committed response/logout | **28 PASS**, exact fixture transactions/files đã dọn |
+| [Toàn bộ unit](<../../final-frontend/tests/loan-state.test.js>) | Hồi quy shared client/auth/forms, thêm4tests multi/order/422/unknown/read+write stale identity | **165/165 PASS** (loan21) |
+| PHP lint / production build | Đúng runtime, không syntax/build error | **68 PHP PASS**, **82 modules build PASS** |
+| [No16](<../../tests/user_device_search_check.php>) / [History](<../../tests/history_check.php>) / [Overview](<../../tests/admin_overview_check.php>) hồi quy riêng | Đọc/quyền/privacy/count không hỏng; DB/API copy đúng guard và source mới | **1248 No16 +135 History +206 Overview PASS mới**. Overview có số assertion biến thiên theo số seed đang quá hạn tại lúc chạy;202 smoke exact-main trước branch là lượt khác, không cộng |
+
+Ảnh kết quả (dữ liệu giả, native input theo locale Chrome): [Desktop](<assets/t5-c02/desktop.png>) · [Mobile](<assets/t5-c02/mobile.png>). Dialog scroll nội bộ để tới ảnh và nút cuối, nền inert; không dùng ảnh này làm bằng chứng upload5×5MiB (nguồn là HTTP suite).
+
+### Giới hạn và các lượt lỗi đã xử lý minh bạch
+
+- cURL tự Expect:100-continue + timeout15s không phù hợp25MiB trên Windows built-in: đổi **harness** `Expect:`/timeout60s, không đổi app. Race request đầu dùng25MiB khiến6s barrier chưa nhìn đủ worker: tách payload race5ảnh nhỏ,25MiB vẫn kiểm riêng; rerun PASS. Không gọi lượt fail317/457assertions là pass.
+- Browser harness từng dùng datetime-local giây0 không được Playwright fill, đổi về phút; đọc body response khi native fetch đang cố ý hold gây deadlock test, chuyển release trước body. Một lượt HMR khi sửa source được dừng/dọn tag/rerun source frozen. Không giảm assertion UI/DB hoặc sửa app theo kết quả giả.
+- Browser422/network/response-delay là injection **có nhãn**; actual saved bytes/real borrow-return/session/logout và backend fault rollback/races dùng PHP/DB thật. PDO outcome là injected acknowledgements, không bằng chứng process crash/DB network disconnect thực.
+- DB+filesystem không atomic qua crash/disconnect. Unknown giữ files/log để đối soát; lỗi dọn pending cần vận hành, không hứa xóa chắc chắn. Chưa test Oracle MySQL/máy A-B mới/load lớn/SMTP live/CSV; không auto-merge/close/#66gate.
+
+## 5. Checklist triển khai và kiểm thử (issue65)
+
+- [x] Popup No16 tại chỗ, dùng chung service/state/auth/CSRF/khóa, giữ route BB.
+- [x] Đúng device/session user chỉ đọc, room/time/currentmax/duration giây, không start≥now.
+- [x]1–5ảnh≤5MiB, kiểm mọi file, phase1/sort_order, rollback/unknown giữ an toàn.
+- [x] Success notice/đóng/applied filters/page/ownership; known error giữ File; Cancel/×/backdrop không ghi; busy/unknown không close/retry.
+- [x] Keyboard/focus/mobile/revoke/stale response/logout/đổiUser; read-side đủ ảnh có quyền, privacy giữ.
+- [x]25MiB/trần SAPI/413JSON thật; History ảnh đầu/count không nhân; phối hợp B/CSV chưa làm ghi rõ.
+- [x] Docs/contract/handoff và tương thích BB được cập nhật; không tick Completed do push/CI.
+- [x] Popup/error/File/mobile/focus/late/doubleclick/session bằng browser/unit mới.
+- [x]1/5/0/6/MIME/GIF/size/ảnhthứk/DB/unknown/413 bằng HTTP+PDO+CGI.
+- [x] Hai User/haiworker1open/current max/room/status/routeBB/No16/History/dashboard có kiểm theo ma trận.
+- [x] Runtime/lint/build/DB/API/files/session riêng và cleanup; không secret/runtime/log/dump committed.
+
+## 6. Acceptance và bước còn lại
+
+- [x] Có ma trận expected/actual, source/lệnh/giới hạn/UI ảnh; chỉ scope C02 (batch ngoài phạm vi).
+- [ ] Reviewer A và phối hợp B đã phản hồi/xử lý đúng nguồn; không tự review thay họ.
+- [ ] PR liên kết #65, required PHP lint/Frontend build **HEAD cuối** xanh; test nghiệp vụ không thay bằng CI.
+- [ ] PR merged main, smoke bản ghép, #65 Closed rồi mới **Completed**. Không merge hoặc đóng issue theo yêu cầu hiện tại.
+
+Source SHA và PR/CI sau chia commit/push được ghi bằng bằng chứng thực bên dưới; chưa có SHA không dùng placeholder như kết quả đã commit.
+
+## 7. Source đã chia commit và rà soát tài liệu
+
+- Backend: **9a3d3f36f2468821482a561c9971c6a41417e207** — `feat(borrow): support ordered multi-image loans with safe rollback`.
+- Vue: **9261b5b46c406bc940a73834a0e0fca37c80a6db** — `feat(borrow): open accessible multi-image popup from device search`.
+- Tests và ảnh: **20a24137f29b5db55565c4d33f461c92bc0490e2** — `test(borrow): cover popup lifecycle multi-image races and CGI limits`.
+- Lượt495HTTP/51outcome/6CGI/30popup/28BB/165unit/68lint/82modules ở mục4 kiểm executable source này; commit test/docs tiếp theo không đổi feature. Test-source guard/fixture source hashes được kiểm trước ghi.
+- Đọc rà toàn bộ40Markdown dự án (root, DB/fixtures, integration guides, scaffold/foundation, T2/T4/T5, requirements/phân công) và HTML mẫu. Cập nhật35docs hiện có +checkpoint C02 mới: trạng thái C01 đã merge/Closed, C02 đang branch; nội dung cụ thể ở contract/client/auth/upload/setup/DB/shell/No16/C03/History/handoff/PROGRESS. Requirements/HTML/phân công, mail và fixtures giữ nguyên vì không đổi yêu cầu/SMTP/bộảnh. Không viết lại checkbox/test lịch sử thành T5 mới.
+- Validator local: **40Markdown,1048targets,76lineanchors,5headinganchors C02,0failure** sau nội dung tích hợp; lượt1040/4 là intermediate, không cộng. Không xác minh external links hoặc toàn bộ heading lịch sử. `git diff --check` PASS; không runtime/config/log/dump/secret/lockfile/schema/helper/CI thay đổi.

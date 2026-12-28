@@ -1,8 +1,10 @@
 # Hợp đồng API dùng chung — No1
 
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+
 ## 1. Phạm vi và quy ước nền
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. Đây là baseline T4. **T5-C01 #60 (28/12):** Tổng quan Admin đã triển khai/kiểm thử trên branch `feat/t5-c01-admin-overview`, đã có review A COMMENTED, bổ sung theo review/chờ CI HEAD mới và merge; xem [checkpoint](<checkpoints/t5-c01-admin-overview.md>). No15/profile, đổi mật khẩu và NC vẫn chưa triển khai. Profile/change-password còn là dự kiến; `dashboard.php` là endpoint đọc thật trong PR T5-C01.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. Đây là baseline T4. **T5-C01 #60 (28/12):** Tổng quan Admin đã triển khai/kiểm thử trên branch `feat/t5-c01-admin-overview`, đã có review A COMMENTED, đã merge PR70/main1297af4 và #60 Closed; xem [checkpoint](<checkpoints/t5-c01-admin-overview.md>). No15/profile, đổi mật khẩu và NC vẫn chưa triển khai. Profile/change-password còn là dự kiến; `dashboard.php` là endpoint đọc thật trong PR T5-C01.
 
 Nguồn ưu tiên: [phân công BB/NC](<requirements/assigne_list.md#L48-L92>) → [đặc tả No1](<requirements/No1_muon_tra_thiet_bi.md>) → [PHP starter](<../final-api/app/common/api.php>). Một ảnh và trang Vue riêng là đủ BB; popup/nhiều ảnh/CSV/cron là NC, không được biến thành điều kiện bắt đầu làm việc.
 
@@ -170,18 +172,18 @@ History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name
 | `device_type_options.php` GET | Admin | Không | `{items:[{id,code,name,max_hours}]}` không phân trang, chỉ data dropdown; T2/T4 |
 | `user_devices.php` GET | User hoạt động | id hoặc q,loan_statuses[],mine,page,per_page | thiết bị public user hoặc items/pagination; T4 |
 | `borrow_options.php` GET | User hoạt động | device_id | device + max_hours + `{items:classrooms[]}` cho form, user public từ session; T4 |
-| `borrow.php` POST multipart | User + CSRF | device_id,classroom_id,start_transaction_plan,end_transaction_plan,borrow_note,image | 201 + lượt public của chính mình; T4 |
+| `borrow.php` POST multipart | User + CSRF | device_id,classroom_id,start_transaction_plan,end_transaction_plan,borrow_note; image đơn BB **hoặc** images[]1–5 T5-C02 | 201 + lượt public chính mình, thêm borrow_images/giữ borrow_image; mục13 |
 | `return.php` GET | User hoạt động | transaction_id | chi tiết chính lượt chưa trả của mình; T4 |
 | `return.php` POST multipart | User + CSRF | transaction_id,return_note,image | lượt của mình với returned_date server; T4 |
-| `dashboard.php` GET | Admin hoạt động | Không; query thừa422 | 200 generated_at/timezone/summary/overdue_items tối đa5; T5-C01 #60, đã test và có review A COMMENTED, follow-up chờ CI HEAD mới/merge. Guest/User403; method khác405/Allow:GET; OPTIONS204 theo starter; no-store |
+| `dashboard.php` GET | Admin hoạt động | Không; query thừa422 | 200 generated_at/timezone/summary/overdue_items tối đa5; T5-C01 #60 Completed, PR70 merged main1297af4/#60 Closed, review A COMMENTED, CI HEAD/main và postmerge smoke PASS. Guest/User403; method khác405/Allow:GET; OPTIONS204 theo starter; no-store |
 
-`borrow_options.php` có shape chính xác `{device:{id,code,name,description,image,device_type:{id,code,name,max_hours}},user:{id,name},classrooms:{items:[{id,name,building}]}}`; user lấy từ session, classrooms không có avatar/mô tả hay quyền quản trị. Response borrow POST và return GET/POST dùng shape chính xác `{id,device:{id,code,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`; không có user khác, bản thân người mượn được xác định từ session. `borrow_image`/`return_image` dùng `{id,file_name,sort_order}` hoặc null. Không trả cột generated/audit không cần thiết.
+`borrow_options.php` có shape `{device:{id,code,name,description,image,images,device_type:{id,code,name,max_hours}},user:{id,name},classrooms:{items:[{id,name,building}]}}` (images thêm tại T5-C02); user lấy từ session, classrooms không có avatar/mô tả hay quyền quản trị. Response borrow POST và return GET/POST dùng shape `{id,device:{id,code,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,borrow_images,return_image,is_overdue}` (borrow_images thêm tại T5-C02); không có user khác, bản thân người mượn được xác định từ session. `borrow_image`/`return_image` dùng `{id,file_name,sort_order}` hoặc null. Không trả cột generated/audit không cần thiết.
 
 `device_type_options.php` do C bảo trì, B dùng thay vì tự tạo API loại trùng; `borrow_options.php` cung cấp phòng cho user với dữ liệu tối thiểu, **không mở quyền truy cập API quản trị phòng học**. Dropdown options là endpoint chỉ đọc riêng, không dùng per_page=1000 để vượt quy ước danh sách.
 
 Thiết bị user không trả thông tin người khác đang mượn: `{id,code,name,description,device_type:{id,code,name,max_hours},image,loan_status,is_mine,current_transaction_id}`. `current_transaction_id` chỉ có giá trị với lượt của chính user, ngược lại null. `available_flag=1` luôn được áp dụng phía server; không cho user chọn flag để xem đồ hỏng.
 
-Dashboard **T5-C01 #60, đã triển khai/kiểm thử trên branch, chưa Completed trước merge**:
+Dashboard **T5-C01 #60 Completed, PR70 đã merge main1297af4/#60 Closed**:
 
 ```text
 {generated_at:"Y-m-d H:i:s", timezone:"+07:00",
@@ -352,3 +354,21 @@ Các sửa integration đã lên main qua PR56/02ba1db, #41 Closed; không còn 
 - **Validation/lifecycle:** email FE/BE phải cùng whitespace/format contract, password không trim; Unicode text đếm code points/NFC theo từng form, không để native UTF16 maxlength cắt emoji trước validate. CSRF403 khi guest token rotate phải có recovery rõ bằng session refresh chung, **không replay create/reset/borrow/delete**. Identity/unmount vô hiệu callback cũ, dọn password/File/preview; Loan/Device/Classroom unknown final write khóa thao tác/đọc lại trước xác nhận mới. Follow-up Register ALL01 bổ sung uncertainty lock, không replay/manual submit lại từ draft cũ; dọn password/File/preview khi kết quả create chưa xác định. Validate phải code200 + valid=true; create phải code201 + email khớp + status0, sai shape/code là unknown chứ không báo success. RegisterView bỏ native maxlength32/50/1000 để không cắt Unicode UTF16 trước codepoint validation; backend rules không đổi. Follow-up FE đã có regression mới và **153/153 unit + build79modules PASS**; không nhận PASS từ unit152 cũ. Khi unknown không nhận prior success: khóa writer, dọn password/File/preview, đưa link login/kiểm email thay vì gửi lại draft cũ.
 
 Không có migration/seed/trigger ứng dụng/cron/framework/dependency mới vì đợt ALL01. DB transaction + filesystem + SMTP không nguyên tử qua process crash/disconnect; log không secret và đối soát vận hành vẫn cần khi outcome chưa xác định. T5/NC không được đánh dấu done từ các thay đổi này.
+
+## 13. T5-C02 #65 — popup mượn và nhiều ảnh
+
+Trạng thái: triển khai/test trên `feat/t5-c02-borrow-popup-multi-image`, chưa merge/Completed. [Quyết định đề nghị A/B review](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8144279024), [checkpoint](<checkpoints/t5-c02-borrow-popup-multi-image.md>). Không endpoint/schema/helper mới.
+
+| Giao diện | Contract bổ sung tương thích |
+|---|---|
+| `POST borrow.php` multipart | Field text BB giữ nguyên; **một trong** `image` (1file cũ) hoặc `images[]` (1–5file). Gửi cả hai422 `errors.images`; danh sách chỉ index0..N−1, không nested/sparse/scalar, không field file dư. Upload errors/MIME thật/cấu trúc/extension/size kiểm mọi file trước ghi; lỗi nhóm `images`, lỗi file `images.<index>` zero-based. jpg/jpeg/png≤5MiB mỗi ảnh, không GIF |
+| Response201 borrow / GET+POST return chính chủ | Projection cũ giữ `borrow_image`, `return_image`; thêm `borrow_images:[{id,file_name,sort_order}]` theo sort_order,id, `borrow_image` bằng phần tử đầu hoặc null. Không thêm mảng ảnh trả/đổi return writer; C03 riêng |
+| GET borrow_options.php | `device.images` chứa toàn bộ ảnh thiết bị an toàn theo sort_order,id, giữ `device.image` ảnh đầu. Đây là read-side, không triển khai quản lý nhiều ảnh Admin B01 |
+| GET user_devices.php | Không đổi projection/privacy; không note/borrow_images/transaction ID của người khác |
+| B History | Không thay projection/query: vẫn ảnh phase1 đầu sort_order,id và count theo transaction không JOIN toàn ảnh. CSV #64 **chưa triển khai/chưa test**, B phải giữ1transaction/row khi làm; không nhận CSV đã pass |
+
+Transaction giữ type→device→current max_hours/duration giây→room/User shared; không thêm start≥now. 1–5ảnh cùng transaction, type1, sort_order1..N theo thứ tự FileList. Mỗi basename được ghi nhận trước INSERT ảnh; fail ảnh thứk/DB rollback known dọn tất cả file đã lưu. Nếu cleanup file lỗi tiếp tục thử tên còn lại và log pending; unknown COMMIT/rollback giữ toàn bộ tên để đối soát. Không hứa atomic DB+filesystem qua crash hoặc exactly-once từ client.
+
+SAPI: request5×5MiB=25MiB cộng overhead, cấu hình `upload_max_filesize=8M`, `post_max_size=32M`, `max_file_uploads=20` (**≥6**, nếu thấp hơn server500 fail-closed tránh PHP cắt6 thành5). Proxy/Apache ví dụ40MiB để ứng dụng trả413 JSON khi vượt32MiB. Đã kiểm thực qua CGI; request lớn hơn proxy có thể bị chặn trước PHP và không có JSON ứng dụng. [Setup](<development-setup.md>).
+
+Vue dùng chung state/service/auth với route BB; mở Mượn từ No16 giữ hash và danh sách. Busy trước await, không enqueue double POST; lỗi known giữ draft/File, focus lỗi có label/describedby. Success đóng/notice/GET applied filters và page hợp lệ, action theo ownership; ảnh preview revoke khi thay/đóng/mất phiên. Unknown không cho Cancel/×/Escape/backdrop/options reload/retry; **Đối soát danh sách** là hành động riêng bỏ draft, GET trạng thái và không replay. Không coi đối soát là hủy transaction đã commit. Identity/logout/dispose bỏ protected state và late response không được hồi phục. Return tiếp tục trang BB một ảnh, chỉ bổ sung hiển thị đủ ảnh mượn có quyền.

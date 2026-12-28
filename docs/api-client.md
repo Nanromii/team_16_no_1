@@ -1,5 +1,7 @@
 # API client Vue dùng chung — T2-C01
 
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+
 Client: [api.js](<../final-frontend/src/services/api.js>), native `fetch`, không thêm dependency. Dùng singleton mặc định để A/B/C chia sẻ CSRF token trong bộ nhớ. Không tạo wrapper riêng, không lưu token/cookie/mật khẩu vào localStorage hoặc log.
 
 ## 1. Base URL, GET và query
@@ -26,7 +28,7 @@ await api.get('user_devices.php', {
 // Mảng rỗng [] được serialize bằng bỏ key = mọi tình trạng. GET không cần CSRF.
 ```
 
-Tên endpoint là tên tệp `.php`, không có `/` đầu, URL ngoài hoặc `?query` gắn sẵn. Truyền query bằng object riêng; giữ `snake_case`, dùng string/number hoặc array string/number; flag là `0`/`1`, không boolean. `null`/`undefined` được bỏ qua, chuỗi rỗng được giữ. GET không có body/CSRF và không tự mở session; module import không gọi mạng. Các endpoint ví dụ T2/T4 nay đã wired/main; ví dụ chỉ minh họa cách gọi, không chứng minh test mới/Completed. Profile T5 vẫn chưa triển khai; `dashboard.php` đã được ghép vào Home Admin trên PR #70/T5-C01, chưa merge. GET này không có query/CSRF; quyền do server kiểm tra.
+Tên endpoint là tên tệp `.php`, không có `/` đầu, URL ngoài hoặc `?query` gắn sẵn. Truyền query bằng object riêng; giữ `snake_case`, dùng string/number hoặc array string/number; flag là `0`/`1`, không boolean. `null`/`undefined` được bỏ qua, chuỗi rỗng được giữ. GET không có body/CSRF và không tự mở session; module import không gọi mạng. Các endpoint ví dụ T2/T4 nay đã wired/main; ví dụ chỉ minh họa cách gọi, không chứng minh test mới/Completed. Profile T5 vẫn chưa triển khai; `dashboard.php` đã được ghép vào Home Admin trên PR #70/T5-C01, đã merge main1297af4/#60 Closed. GET này không có query/CSRF; quyền do server kiểm tra.
 
 ## 2. JSON, FormData và xóa
 
@@ -119,7 +121,7 @@ Không gọi session trong smoke, không import lại/ghi DB, không đổi samp
 
 ## 7. ALL01 — client không che kết quả ghi chưa xác định
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm.
 
 Native fetch client không tự retry POST/PUT/DELETE. Sau unknown final write, UI phải vô hiệu writer/đọc lại trước xác nhận mới, không chỉ thay câu báo lỗi rồi cho cùng action bấm lại vô hạn. Rollback DB không thể suy từ mất response,500 hoặc `inTransaction()` false. Các form Classroom/Device/Loan/Register phải xử lý lifecycle riêng theo source thực tế, dùng chung authSession để reverify; không phát lại writer tự động sau CSRF refresh.
 
@@ -129,3 +131,18 @@ Unit144 là baseline trước fixes; accounts+nav30/allfrontend152 là rerun sna
 **Sổ kết quả hiện hành:** T4 đã main qua PR56/#41 Closed và có postmerge smoke riêng. Kết quả trước merge giữ đúng lượt tại PROGRESS; không còn ghi các suite final đã đạt là đang chạy. Không suy ra review mới hoặc T5 hoàn tất.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C02 — gọi mượn nhiều ảnh, giữ API BB
+
+```js
+const form = new FormData()
+for (const file of selectedFiles) form.append('images[]', file)
+form.set('device_id', String(deviceId))
+form.set('classroom_id', String(classroomId))
+form.set('start_transaction_plan', startUtc7)
+form.set('end_transaction_plan', endUtc7)
+form.set('borrow_note', note)
+await api.post('borrow.php', form) // Singleton/CSRF/credentials/boundary như cũ.
+```
+
+Không gửi `image` đồng thời, không gửi user_id/audit.1–5file≤5MiB, lỗi `images`/`images.<index>` giữ File/draft trong memory. API client không retry. Response201 principal projection thêm `borrow_images`, vẫn giữ `borrow_image` ảnh đầu cho BB. Popup dùng state chung với route BB; unknown khóa submit/Cancel/×/Escape/backdrop, chỉ có **Đối soát danh sách** bỏ draft và GET lại, không POST cũ. Logout/identity/unmount bỏ dữ liệu+objectURL, stale response không phục hồi form. [Contract](<api-contract.md#13-t5-c02-65--popup-mượn-và-nhiều-ảnh>) và [ma trận C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>).

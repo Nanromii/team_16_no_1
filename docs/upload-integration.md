@@ -1,15 +1,17 @@
 # Hướng dẫn tích hợp helper upload ảnh dùng chung
 
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+
 ## 1. Phạm vi
 
 `final-api/app/common/upload.php` chỉ cung cấp helper kiểm tra/lưu/dọn một ảnh.
-Không tạo endpoint upload công khai, token temp-upload, nhiều ảnh, resize hoặc cloud storage.
+Helper không tự gom nhiều ảnh và không tạo endpoint upload công khai, token temp-upload, resize hoặc cloud storage. **T5-C02** gom1–5ảnh ở controller/model mượn, gọi nguyên helper cho từng file; helper gốc không thay đổi.
 
 Helper dùng chung cho:
 
 - Avatar phòng: preset `avatar`, field `avatar`, thư mục `final-api/web/avatar`.
 - Thiết bị: preset `device`, field `image`, thư mục `final-api/web/device`.
-- Mượn/trả: preset `borrow`, field `image`, thư mục `final-api/web/borrow`.
+- Mượn/trả BB: preset `borrow`, field `image`, thư mục `final-api/web/borrow`. NC mượn T5-C02 dùng lựa chọn `images[]`1–5file trên **cùng** `borrow.php`; không gửi cả `image` và `images[]`. Trả BB vẫn1ảnh.
 
 DB chỉ lưu tên file do helper trả về, không lưu đường dẫn tuyệt đối hoặc URL.
 
@@ -117,7 +119,7 @@ Không tạo endpoint upload công khai hoặc dữ liệu upload thật.
 
 ## 7. ALL01 — ownership/outcome và bằng chứng mới
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm. Các ví dụ helper T2 không tự chứng minh mọi writer T4 đã kiểm; dùng ma trận kết quả cuối.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm. Các ví dụ helper T2 không tự chứng minh mọi writer T4 đã kiểm; dùng ma trận kết quả cuối.
 
 - Classroom đọc projection trước commit và theo dõi outcome; COMMIT attempted rồi mất ack luôn unknown, không dọn ảnh mới hoặc báo rollback chắc chắn. DELETE lấy avatar/history sau room lock, refcheck ảnh giữa users/classrooms để tránh stale/shared unlink.
 - Loan/Device writer đọc response trước commit; abort unknown giữ generated filename, không lộ path/secret và không replay. Loan outcome23 mới kiểm PDO injection + file owned thật, **không real disconnect/crash**; Device outcome6 PDO fault (không DB) PASS mới, cùng COMMIT irreversible boundary; không real disconnect. Phase1 giữ nguyên lúc thêm phase2; Device chỉ thay primary, giữ extra rows/order (không làm NC UI nhiều ảnh).
@@ -132,3 +134,9 @@ Xem [ma trận](<../PROGRESS.md>) và [contract outcome](<api-contract.md#12-all
 **Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; Tại lượt T4 này, placeholder T5 còn nguyên; tổng quan mới theo hồ sơ T5-C01, không suy từ số test T4.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C02 — bộ ảnh mượn (không sửa helper)
+
+[LoanInput](<../final-api/app/controller/loan_common.php>) kiểm cấu trúc danh sách liên tiếp,1–5file và validate **mọi file trước transaction/move**; field lỗi `images` hoặc `images.<index>` (zero-based), field `image` cũ giữ lỗi riêng. [LoanModel](<../final-api/app/model/loan.php>) dùng nguyên giao thức khóa T4; mỗi file sinh basename riêng, lưu phase1/sort_order1..N; danh sách tên được sở hữu ngay sau move trước INSERT ảnh. Fail ảnh thứk rollback known dọn toàn bộ tên đã lưu; cleanup từng file best-effort để lỗi một file không bỏ qua phần còn lại, log vận hành nếu pending. COMMIT/rollback unknown giữ **tất cả** ảnh để đối soát, không xóa ảnh có thể committed, không retry writer. Đây không phải atomic filesystem+DB qua crash/disconnect.
+
+Trần mới và giới hạn CGI/proxy tại [setup](<development-setup.md>); [suite HTTP/DB](<../tests/loan_check.php>) kiểm5×5MiB, ảnh cuối lỗi/DB ảnh3/race/cleanup; [suite CGI](<../tests/borrow_upload_limit_check.php>) kiểm413 JSON thực, không chỉ helper. [Hồ sơ C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>) ghi kết quả theo source. Avatar/device/Admin nhiều ảnh và popup trả không được mở rộng vì task này.

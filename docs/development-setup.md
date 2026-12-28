@@ -1,6 +1,6 @@
 # Thiết lập môi trường phát triển
 
-> **Cập nhật T5-C01 #60 — 28/12/2026:** Tổng quan Admin đã triển khai/test trên branch; A đã review COMMENTED ngày28/12, bổ sung theo review/chờ CI HEAD mới và merge; [cách tái lập và giới hạn](<checkpoints/t5-c01-admin-overview.md>). Dùng cùng runtime/lockfile, DB/API/files/session riêng; không migration hoặc thay XAMPP. Các câu “T5 chưa triển khai” trong snapshot26/12 bên dưới là lịch sử T4; profile/NC hiện vẫn chưa làm.
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
 
 ## 1. Phạm vi và phiên bản
 
@@ -60,12 +60,16 @@ extension=intl
 ; extension=curl ; Bật thêm khi chạy harness HTTP.
 date.timezone=Asia/Ho_Chi_Minh
 upload_max_filesize=8M
-post_max_size=12M
+post_max_size=32M
+max_file_uploads=20
+max_input_time=120
+max_execution_time=120
+memory_limit=256M
 display_errors=Off
 log_errors=On
 ```
 
-Đây là trần kỹ thuật cho phần BB một ảnh, không thay thế giới hạn 2 MB/5 MB và MIME trong đặc tả. NC nhiều ảnh chưa triển khai; chỉ điều chỉnh trần request sau khi có nhu cầu được nhóm xác nhận.
+Trần hiện hành cho T5-C02 nhận tối đa **5×5 MiB =25 MiB** dữ liệu ảnh cộng multipart overhead/text: `upload_max_filesize=8M`, `post_max_size=32M`, `max_file_uploads=20` (bắt buộc ≥6 để yêu cầu6ảnh không bị PHP cắt im lặng thành5). Giới hạn nghiệp vụ vẫn2MiB avatar/device và5MiB mỗi ảnh borrow; không nhận GIF lúc mượn. Cấu hình reverse proxy/Apache phải lớn hơn32MiB, ví dụ `LimitRequestBody 41943040` (40MiB), để PHP có cơ hội trả413 JSON. Request vượt trần proxy vẫn có thể bị trả HTML trước ứng dụng; không hứa JSON ở lớp chưa cấu hình. Timeout/memory là ví dụ vận hành, không sửa runtime hoặc helper. Built-in Windows có giới hạn SAPI; bằng chứng413 phải qua Apache+PHP8.6 CGI thật, xem [checkpoint C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>).
 
 ```powershell
 $php = 'D:\duong-dan\php-8.6.0\php.exe'
@@ -120,7 +124,7 @@ npm run dev
 
 Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
 
-Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm.
+Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm.
 
 **Runtime/lượt ALL01:** PHP8.6.0, Node26.14.0, Vue3.5.47, MariaDB10.4.32; DB/API riêng43361, không đụngDB3306. Npm ci,153 unit/build79 và các suite final đã PASS; first2792 là intermediate, B03final2789 có CGI413 mới là lượt cuối trước merge. Không claim SMTP live mới.
 

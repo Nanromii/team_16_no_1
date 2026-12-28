@@ -1,9 +1,11 @@
 # T5-C01 — Tổng quan hôm nay trên Home Admin
 
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+
 ## 1. Trạng thái và phạm vi
 
 - Issue [#60](https://github.com/Nanromii/team_16_no_1/issues/60), owner C — Nanromii, reviewer A — tuan-hoang-le. Branch `feat/t5-c01-admin-overview` từ exact-main `2a256c05bf572a04f23421cc760ef3f2437b6ecb` (Git sạch).
-- **28/12/2026 UTC+7: In Progress; A đã [review COMMENTED trên22b59ed](https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196), kết luận không blocker.** Hai góp ý tùy chọn đều hợp lý và được tiếp thu: phòng thủ response200 sai shape và linh hoạt credentials/cổng DB test. Chưa có review lại trên follow-up; không biến chữ “Approve” trong body thành trạng thái GitHub APPROVED. Chờ CI HEAD mới/merge/smoke/Closed, không tự đóng issue hoặc mở gate NC. CI `22b59ed` [SUCCESS2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/52085139883) là lịch sử, không thay CI commit bổ sung.
+- **Lịch sử trước merge ngày28/12/2026 UTC+7: In Progress; A đã [review COMMENTED trên22b59ed](https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196), kết luận không blocker.** Hai góp ý tùy chọn đều hợp lý và được tiếp thu: phòng thủ response200 sai shape và linh hoạt credentials/cổng DB test. Chưa có review lại trên follow-up; không biến chữ “Approve” trong body thành trạng thái GitHub APPROVED. Chờ CI HEAD mới/merge/smoke/Closed, không tự đóng issue hoặc mở gate NC. CI `22b59ed` [SUCCESS2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/52085139883) là lịch sử, không thay CI commit bổ sung.
 - Tiên quyết #41 Closed/PR56 merged `02ba1db`; #57 Closed/PR58 merged `2a256c0` đã xác minh trên GitHub trước tạo branch. Không rewrite kết quả lịch sử T4.
 - Source/test ban đầu27/12: **`ac6b2d40cad9e9884d144ea86f28dbe460a06a0a`** / **`4ca7219e773e9b42fbcb0483282898ea103c99ac`**. Follow-up28/12 thay state/test/harness theo review tại **`57ce034b97ba48454f83066c20950a729cff3973`**; kết quả mới ở mục8, không dùng source/SHA cũ chứng nhận thay đổi mới. Commit docs kế tiếp chỉ đồng bộ tài liệu.
 - Chỉ BB Tổng quan Admin. Không profile/đổi mật khẩu, biểu đồ, cron, CSV, nhiều ảnh hoặc báo cáo nghiệm thu toàn T5; không thay schema/seed/lockfile/runtime/helper/CI/bảo vệ main.
@@ -113,7 +115,7 @@ HTTP suite dùng `NO1_TEST_USER/PASS` cho cả PDO đối chiếu và PDO DB r�
 - [x] Reviewer A đã phản hồi COMMENTED trên22b59ed, không có blocker; hai góp ý tùy chọn đã tiếp thu và kiểm thử follow-up (mục8). Chưa có review lại trên commit bổ sung, không ghi GitHub APPROVED.
 - [x] [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70) đã liên kết `Closes #60`; CI source/docs `074488a` đạt2/2.
 - [x] CI sau đồng bộ liên kết docs `de5bc4d` đã [SUCCESS2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/52084950115); lần cập nhật checkbox này chỉ đổi docs. Trạng thái HEAD cuối luôn đối chiếu trực tiếp [checks PR #70](https://github.com/Nanromii/team_16_no_1/pull/70/checks), không suy từ SHA trước.
-- [ ] PR merged main, smoke bản ghép và #60 Closed rồi mới Completed; chưa mở gate #65–69.
+- [x] PR70 merged main1297af4, #60 Closed; postmerge mới202 HTTP/PDO +34 browser PASS, CI HEAD/main SUCCESS. Chỉ xác nhận gate #60; gate khác của mỗi issue vẫn phải kiểm riêng.
 
 ## 7. Giới hạn còn lại
 
@@ -148,4 +150,8 @@ Browser fixture create/cleanup chạy thành công bằng config không-root tr�
 
 Đối chiếu danh mục **39 Markdown tracked** cùng HTML đặc tả: README/PROGRESS; DB/fixture; API contract/client, auth/shell/setup/mail/upload/handoff; scaffold/foundation; toàn bộ checkpoint T2/T4/T5 và requirements. Cập nhật **35 tài liệu liên quan** về response guard, credentials/port/quyền DB rỗng, review source/trạng thái và tích hợp History/Loan; không chỉ đổi overview checkpoint. Validator trên toàn39Markdown: **978 local targets và74 line anchors PASS**, `git diff --check` PASS (không xác minh link ngoài hay toàn bộ heading anchors). Các banner cũ nói toàn bộ dashboard chưa làm được tách khỏi snapshot T4 và dẫn sang PR70. Nội dung/kết quả/checkbox lịch sử không được biến thành test T5 mới.
 
-Requirements/HTML mẫu, phân công BB/NC, mail và fixture guide giữ nguyên vì không đổi yêu cầu gốc, SMTP hoặc bộ ảnh; không sửa đề để hợp thức hóa code. PR58/#57 đã merged/Closed là baseline, không T5-ALL. Chỉ C-BB-07/T5-C01 In Progress; No15/NC và nghiệm thu/nộp cuối toàn T5 vẫn chưa hoàn tất. CI mới/commit sau push đối chiếu trực tiếp PR70, không lấy xanh22b59ed thay HEAD mới.
+Requirements/HTML mẫu, phân công BB/NC, mail và fixture guide giữ nguyên vì không đổi yêu cầu gốc, SMTP hoặc bộ ảnh; không sửa đề để hợp thức hóa code. PR58/#57 đã merged/Closed là baseline, không T5-ALL. Tại snapshot follow-up trước merge, C-BB-07/T5-C01 còn In Progress; trạng thái sau merge xem mục9. No15/NC khác và nghiệm thu/nộp cuối toàn T5 chưa hoàn tất; C02 đang triển khai riêng. CI mới/commit sau push đối chiếu trực tiếp PR70, không lấy xanh22b59ed thay HEAD mới.
+
+## 9. Chốt sau merge và mở gate C02 — 28/12/2026 UTC+7
+
+PR70 merged main **1297af4ccdf33feebffa1cf641ff5b90ab99c8d4**, #60 Closed. [CI HEAD6fb28f3](https://github.com/Nanromii/team_16_no_1/actions/runs/52253838344) và [main1297af4](https://github.com/Nanromii/team_16_no_1/actions/runs/52254432539) đều PHP lint/Frontend build SUCCESS. Trước tạo branch C02, Git sạch và suite kiểm source API copy khớp exact-main1297af4; chạy mới **202 HTTP/PDO +34 browser PASS**, gồm create→Vue borrow→Vue return→Overview/History, runtime PHP8.6.0/Node26.14.0/Vue3.5.47/MariaDB10.4.32, DB/API/files/session riêng43372. Fixture được dọn. Hai ô nghiệm thu GitHub còn sót đã đồng bộ theo bằng chứng này; review A giữ **COMMENTED**, không tự tạo approval mới. C-BB-07/#60 **Completed**, không đồng nghĩa toàn T5 hoàn tất. #65 đã kiểm thêm #41, gỡ blocked trước tạo branch; không tự mở gate C03 hoặc các issue khác.

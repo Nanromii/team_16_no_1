@@ -1,6 +1,6 @@
 # Bổ sung chốt T4 — toàn bộ BB đến T4 và mọi docs liên quan
 
-> **Cách đọc hiện tại — 28/12/2026:** tài liệu này lưu hồ sơ thu gọn/chốt T4 của PR58 (đã merge main2a256c0/#57 Closed ngày26/12). Các câu “gỡ T5”, “chưa triển khai T5” và kết quả bên dưới chỉ đúng trong snapshot PR58, không phủ nhận Tổng quan Admin được triển khai riêng sau đó tại [PR #70 / T5-C01](<t5-c01-admin-overview.md>). PR70 đã có review A COMMENTED, đang bổ sung/chờ CI HEAD mới và merge; No15/profile/NC và nghiệm thu toàn T5 vẫn chưa làm. Không sửa hồi tố checkbox/test T4 thành kết quả T5.
+> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
 
 ## 1. Phạm vi được chủ repo xác nhận
 
