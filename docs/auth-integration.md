@@ -46,6 +46,10 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 > - Frontend và backend phải dùng cùng host **`http://127.0.0.1`** (`5173` và `8000`) với `credentials: 'include'`.
 > - Chỉ `GET /app/controller/session.php` trả `csrf_token`; không trả lại `csrf_token` ở các endpoint nghiệp vụ khác.
 
+### Tổng quan Admin (T5-C01 / PR #70)
+
+[Dashboard controller](<../final-api/app/controller/dashboard.php>) dùng `api_init()` → `require_method(['GET'])` → `auth_prepare_db(db())` → `require_admin($pdo)`, rồi chặn query thừa. Admin phải còn `actived_flag=1`; guest/User403 và `no-store`, không mở quyền dựa vào việc ẩn menu. GET không đòi CSRF, không trả token; method ghi405, OPTIONS204 do starter xử lý trước auth. Home key theo phiên,403 xóa protected projection và chỉ phục hồi qua `retry-session` của shell. Response200 sai shape là lỗi dữ liệu, không tự coi là mất quyền hoặc phát lại request. [Hồ sơ T5-C01](<checkpoints/t5-c01-admin-overview.md>); chưa merge/Closed, không thay helper auth/session.
+
 ## 4. Cách kiểm thử cục bộ
 
 [Kiểm thử helper](<../tests/auth_check.php>) chạy độc lập với login và giao diện Vue. Dùng DB local riêng đã import schema/seed; xem [kết quả và phạm vi T2-A01](<checkpoints/t2-a01-auth-session.md>).

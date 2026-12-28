@@ -26,7 +26,7 @@ await api.get('user_devices.php', {
 // Mảng rỗng [] được serialize bằng bỏ key = mọi tình trạng. GET không cần CSRF.
 ```
 
-Tên endpoint là tên tệp `.php`, không có `/` đầu, URL ngoài hoặc `?query` gắn sẵn. Truyền query bằng object riêng; giữ `snake_case`, dùng string/number hoặc array string/number; flag là `0`/`1`, không boolean. `null`/`undefined` được bỏ qua, chuỗi rỗng được giữ. GET không có body/CSRF và không tự mở session; module import không gọi mạng. Các endpoint ví dụ T2/T4 nay đã wired/main; ví dụ chỉ minh họa cách gọi, không chứng minh test mới/Completed. Endpoint profile/dashboard T5 vẫn chưa triển khai.
+Tên endpoint là tên tệp `.php`, không có `/` đầu, URL ngoài hoặc `?query` gắn sẵn. Truyền query bằng object riêng; giữ `snake_case`, dùng string/number hoặc array string/number; flag là `0`/`1`, không boolean. `null`/`undefined` được bỏ qua, chuỗi rỗng được giữ. GET không có body/CSRF và không tự mở session; module import không gọi mạng. Các endpoint ví dụ T2/T4 nay đã wired/main; ví dụ chỉ minh họa cách gọi, không chứng minh test mới/Completed. Profile T5 vẫn chưa triển khai; `dashboard.php` đã được ghép vào Home Admin trên PR #70/T5-C01, chưa merge. GET này không có query/CSRF; quyền do server kiểm tra.
 
 ## 2. JSON, FormData và xóa
 
@@ -88,6 +88,10 @@ try {
 
 Client giữ message/field errors của HTTP 403/404/405/409/413/415/422/500 và các lỗi envelope hợp lệ khác. Tầng gọi phân biệt bằng status/field, **không so sánh câu thông báo để quyết định quyền**. Không tự logout mọi 403: đó có thể là sai quyền, phiên hết hiệu lực, CSRF hoặc sai thông tin login. Nếu cần xác minh phiên/token, tầng gọi chủ động `await api.refreshSession()`, dùng trạng thái session và lỗi theo contract; yêu cầu người dùng xác nhận lại thao tác ghi. Client **không retry** request ghi, không điều hướng hay thay đổi quyền.
 
+### Tổng quan Admin — T5-C01 / PR #70
+
+[State tổng quan](<../final-frontend/src/composables/adminOverviewState.js>) gọi `api.get('dashboard.php')` sau guard/session của shell. Client chung chỉ xác minh envelope; state kiểm projection trước render: timestamp/UTC+7, đủ sáu count nguyên không âm, `overdue_items` là mảng tối đa5 và đủ field lồng nhau/ID/duration. Response200 thiếu/sai field thành `ApiError` với `kind: 'response'`, ẩn toàn bộ KPI/bảng cũ, báo lỗi và cho **Tải lại** chủ động; không ép dữ liệu lỗi thành0, tự refresh phiên hay retry. 403 vẫn đi nhánh kiểm tra phiên riêng, dispose/latest-request không đổi. [Contract](<api-contract.md>) / [regression và giới hạn](<checkpoints/t5-c01-admin-overview.md>). Không thêm wrapper/dependency hoặc sửa client chung.
+
 ## 5. Kiểm thử và bàn giao
 
 Dùng Node **26.14.0** theo [môi trường](<development-setup.md>), từ thư mục frontend:
@@ -115,7 +119,7 @@ Không gọi session trong smoke, không import lại/ghi DB, không đổi samp
 
 ## 7. ALL01 — client không che kết quả ghi chưa xác định
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.**
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm.
 
 Native fetch client không tự retry POST/PUT/DELETE. Sau unknown final write, UI phải vô hiệu writer/đọc lại trước xác nhận mới, không chỉ thay câu báo lỗi rồi cho cùng action bấm lại vô hạn. Rollback DB không thể suy từ mất response,500 hoặc `inTransaction()` false. Các form Classroom/Device/Loan/Register phải xử lý lifecycle riêng theo source thực tế, dùng chung authSession để reverify; không phát lại writer tự động sau CSRF refresh.
 

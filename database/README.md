@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu dùng chung No1
 
-> **T5-C01 #60 — 27/12 (branch chờ review/merge):** Tổng quan đọc snapshot DB thật, dùng index sẵn `ix_devices_available`, `ix_transactions_overdue`, `ix_transactions_created`; không đổi schema/seed. Ngày hôm nay theo `transactions.created` UTC+7, không lịch bắt đầu. [Contract](<../docs/api-contract.md>) / [kiểm thử và cleanup](<../docs/checkpoints/t5-c01-admin-overview.md>). Các snapshot T4 bên dưới không mô tả trạng thái triển khai T5 hiện tại; profile/NC chưa làm.
+> **T5-C01 #60 — 28/12 (branch đã có review A COMMENTED, đang bổ sung/chờ merge):** Tổng quan đọc snapshot DB thật, dùng index sẵn `ix_devices_available`, `ix_transactions_overdue`, `ix_transactions_created`; không đổi schema/seed. Ngày hôm nay theo `transactions.created` UTC+7, không lịch bắt đầu. [Contract](<../docs/api-contract.md>) / [kiểm thử và cleanup](<../docs/checkpoints/t5-c01-admin-overview.md>). Các snapshot T4 bên dưới không mô tả trạng thái triển khai T5 hiện tại; profile/NC chưa làm.
 
 ## 1. Phạm vi và nguyên tắc
 
@@ -126,6 +126,12 @@ $env:NO1_TEST_USER = 'root'
 
 Chỉ chạy trên database phát triển riêng. Các INSERT rollback vẫn có thể làm tăng bộ đếm AUTO_INCREMENT; id không cần liên tục. Script không đổi schema hoặc dữ liệu thật, không mô phỏng rằng auth/mượn–trả API đã hoàn thành.
 
+### DB thử Tổng quan Admin — T5-C01
+
+[Suite overview](<../tests/admin_overview_check.php>) nhận `NO1_TEST_DSN`, `NO1_TEST_USER`, `NO1_TEST_PASS` (mặc định root/rỗng cho local disposable); hai PDO phụ dùng cùng credentials. Config DB của **API copy** cũng phải trỏ cùng DB/user đó; suite đối chiếu tên DB/hostname/cổng trước ghi. [Browser fixture](<../tests/admin_overview_browser_fixture.php>) dùng config API copy, chỉ tạo/dọn tag `t5-overview-<16hex>`.
+
+Guard vẫn chỉ cho **`final_course_t5_c01`**, từ chối server `@@port=3306`; cổng riêng43370 chỉ là ví dụ, không cố định. Cần instance/datadir mới ngoài Git, không DB chứa dữ liệu cần giữ; cổng khác3306 tự nó không chứng minh an toàn. User thử cần quyền CREATE/DROP/DDL/DML chỉ trên DB chính và `final_course_t5_c01_empty`; suite tạo DB rỗng riêng rồi dọn, không TRUNCATE seed. Mật khẩu qua môi trường riêng, không đưa vào docs/log/commit. [Tái lập và kiểm chứng user không-root/cổng khác](<../docs/checkpoints/t5-c01-admin-overview.md>). Schema/seed/index ứng dụng không đổi.
+
 ## 8. Bàn giao và thay đổi tiếp theo
 
 A/B dùng SQL chung, không tự tạo bảng cùng tên với cấu trúc khác. Nếu cần thay đổi, cập nhật schema/tài liệu và thảo luận trong PR trước khi ghép; không sửa trực tiếp dữ liệu mẫu để che lỗi ứng dụng. Người mới clone phải import vào database riêng và kiểm tra bằng [verify.sql](<verify.sql>), sau đó cài ảnh fixture theo hướng dẫn.
@@ -139,7 +145,7 @@ Không migration/seed/index/trigger nghiệp vụ mới. [LoanModel](<../final-a
 
 ## 10. ALL01 — kiểm chứng mới và ranh giới schema (26/12/2026)
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **T5 No15/profile, đổi mật khẩu và Tổng quan Admin chưa triển khai; NC chưa làm.** Không migration/seed/trigger ứng dụng/dependency mới.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm. Không migration/seed/trigger ứng dụng/dependency mới.
 
 **database/check.php142 PASS mới** trên schema/seed fresh `final_course` trong MariaDB10.4.32 isolated43361; DB3306 không đụng. Guard từ chối tên DB B03 đúng thiết kế, không sửa guard để chạy. Auth46/login54/upload48 mới PASS. B03 first2792 checks gồm CGI413+real borrow/DELETE hai thứ tự, nhưng copy lúc chạy chưa gồm toàn fixes A/Classroom song song, không final toàn patch. Loan outcome23 injected+owned files PASS, không real disconnect. Các kết quả final khác đã chốt theo [ma trận](<../PROGRESS.md>), không còn đang chạy.
 
@@ -148,6 +154,6 @@ Row locks/FK/check/generated UNIQUE không chứng minh filesystem/SMTP atomicit
 
 **Sổ kết quả hiện hành:** T4 đã main qua PR56/#41 Closed và có postmerge smoke riêng. Kết quả trước merge giữ đúng lượt tại PROGRESS; không còn ghi các suite final đã đạt là đang chạy. Không suy ra review mới hoặc T5 hoàn tất.
 
-**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; T5 placeholder giữ nguyên.
+**Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; Tại lượt T4 này, placeholder T5 còn nguyên; tổng quan mới theo hồ sơ T5-C01, không suy từ số test T4.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
