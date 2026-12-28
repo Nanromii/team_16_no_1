@@ -65,7 +65,7 @@ Fixture cleanup trong finally: C04 về0loans/devices/users/rooms/types và khô
 
 - [x] Implementation/test/runbook/checklist có nguồn và scope NC đúng; phần live còn thiếu được nêu, không tick giả.
 - [ ] A review proposal + thay đổi helper dùng chung trên PR; không bắt buộc GitHub APPROVED nhưng không giả review đã có.
-- [ ] CI HEAD cuối PHP lint/Frontend build xanh (đối chiếu PR sau push).
+- [x] CI HEAD `e0f2c2a` **PHP lint + Frontend build SUCCESS2/2**, [run52274448971](https://github.com/Nanromii/team_16_no_1/actions/runs/52274448971). Commit kế tiếp chỉ đồng bộ bằng chứng/checklist; HEAD mới nhất luôn đối chiếu [PR72 checks](https://github.com/Nanromii/team_16_no_1/pull/72/checks), không lấy CI main thay branch.
 - [ ] PR merged main → smoke exact-main mới → issue Closed → mới Completed; không tự merge hoặc chốt toàn T5.
 
 ## 5. Audit docs toàn dự án
