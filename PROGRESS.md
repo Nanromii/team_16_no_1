@@ -453,4 +453,6 @@ Chủ repo xác nhận không triển khai T5 lúc này. PR58/#57 là bổ sung 
 
 ## T5-C04 — bàn giao kỹ thuật28/12/2026
 
+[PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) đã mở về main, reviewer A được request; feature `1fb1700`, tests `70ae2f1`, docs `b9b5fb3` đã push. CI theo HEAD mới nhất; live receipt/review/merge/Closed còn mở.
+
 Gate #41/#60 đã đối chiếu đủ4điều kiện trên GitHub; gỡ blocked trước tạo branch từmain1297af4. [Checkpoint](<docs/checkpoints/t5-c04-overdue-reminder.md>) và [runbook](<docs/overdue-reminder.md>) ghi60PDO/process/TCP +15CLI/HTTP, mail71/A02101/A0392/FE161/build82 PASS mới, giới hạn và checklist còn mở. Không gửi SMTP live hoặc bật cron/Task Scheduler. Delivery outcome additive trong mail A cần A review, không sửa caller A02/A03; schema/seed/lockfile/runtime/CI/protection giữ nguyên. Không lấy C04 thay BB No15 hoặc nghiệm thu toàn T5.
