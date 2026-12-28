@@ -127,6 +127,15 @@ try {
   check(await page.locator('[data-kpi]').count() === 0, 'network error removes old KPI, no fake zero')
   await page.getByRole('button', { name: 'Tải lại tổng quan', exact: true }).click(); await waitOverview()
   check(true, 'explicit retry recovers real data')
+  // Explicit malformed-200 injections: valid envelope, invalid dashboard projection.
+  for (const data of [{ ...afterReturn, summary: null }, { ...afterReturn, overdue_items: [null] }]) {
+    await page.route('**/dashboard.php', route => route.fulfill({ json: { success: true, code: 200, message: '', data, errors: {} } }), { times: 1 })
+    await page.getByRole('button', { name: 'Tải lại tổng quan', exact: true }).click()
+    await page.getByRole('alert').filter({ hasText: 'Không thể tải tổng quan' }).waitFor()
+    check(await page.locator('[data-kpi]').count() === 0 && await page.locator('.overview-table').count() === 0, 'malformed 200 hides KPI/table and shows retry, not a render crash')
+    await page.getByRole('button', { name: 'Tải lại tổng quan', exact: true }).click(); await waitOverview()
+    check(true, 'explicit retry recovers after malformed response')
+  }
   // Explicit empty-response injection, separate from real empty DB checked by PHP suite.
   const zero = { ...afterReturn, summary: Object.fromEntries(Object.keys(afterReturn.summary).map(key => [key, 0])), overdue_items: [] }
   await page.route('**/dashboard.php', route => route.fulfill({ json: { success: true, code: 200, message: '', data: zero, errors: {} } }), { times: 1 })

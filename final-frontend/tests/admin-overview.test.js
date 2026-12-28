@@ -5,7 +5,42 @@ import { createHistoryState } from '../src/composables/historyState.js'
 import { parseHistoryRoute, resolveGuardedHash } from '../src/utils/navigation.js'
 import { ApiError } from '../src/services/api.js'
 
-const payload = { summary: { overdue_loans: 7 }, overdue_items: [{ id: 1 }] }
+const payload = {
+  generated_at: '2026-12-28 10:00:00', timezone: '+07:00',
+  summary: { devices_total: 10, devices_available: 9, devices_broken: 1, open_loans: 8, overdue_loans: 7, loans_today: 2 },
+  overdue_items: [{ id: 1, device: { code: 'MC0001', name: 'Máy chiếu' }, user: { name: 'Giáo viên' },
+    classroom: { name: '101', building: 'A5' }, end_transaction_plan: '2026-12-27 10:00:00', overdue_seconds: 86400 }],
+}
+
+test('overview rejects malformed success data without exposing stale KPI and allows explicit retry', async () => {
+  const invalid = [undefined, null, {}, { ...payload, summary: null }, { ...payload, summary: [] },
+    { ...payload, summary: { ...payload.summary, open_loans: '8' } },
+    { ...payload, summary: { ...payload.summary, loans_today: -1 } },
+    { ...payload, summary: { ...payload.summary, devices_total: null } },
+    { ...payload, generated_at: null }, { ...payload, timezone: 'UTC' },
+    { ...payload, overdue_items: null }, { ...payload, overdue_items: {} },
+    { ...payload, overdue_items: Array(6).fill(payload.overdue_items[0]) },
+    ...[null, {}, { ...payload.overdue_items[0], device: null }, { ...payload.overdue_items[0], user: null },
+      { ...payload.overdue_items[0], classroom: null }, { ...payload.overdue_items[0], overdue_seconds: '3600' }]
+      .map(item => ({ ...payload, overdue_items: [item] })),
+  ]
+  for (const malformed of invalid) {
+    let calls = 0
+    const state = createAdminOverviewState({ api: { get: () => ({ data: ++calls === 2 ? malformed : payload }) } })
+    await state.load(); assert.deepEqual(state.data.value, payload)
+    await state.load()
+    assert.equal(state.data.value, null); assert.ok(state.error.value)
+    assert.equal(state.loading.value, false); assert.equal(state.permissionDenied.value, false)
+    assert.equal(calls, 2) // No automatic replay or session refresh for a shape error.
+    await state.load(); assert.deepEqual(state.data.value, payload); assert.equal(state.error.value, '')
+  }
+})
+
+test('overview accepts real zero counts and an empty overdue list', async () => {
+  const empty = { ...payload, summary: Object.fromEntries(Object.keys(payload.summary).map(key => [key, 0])), overdue_items: [] }
+  const state = createAdminOverviewState({ api: { get: () => ({ data: empty }) } })
+  await state.load(); assert.deepEqual(state.data.value, empty); assert.equal(state.error.value, '')
+})
 
 test('overview loads only on demand, clears stale data during refresh and recovers on retry', async () => {
   let calls = 0

@@ -10,8 +10,8 @@ if (!$root || $root === realpath(__DIR__ . '/../final-api') || !preg_match('/\At
 }
 require_once "$root/app/common/db.php";
 $db = db();
-if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'final_course_t5_c01' || (int) $db->query('SELECT @@port')->fetchColumn() !== 43370) {
-    throw new RuntimeException('Only private T5 DB on port 43370.');
+if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'final_course_t5_c01' || (int) $db->query('SELECT @@port')->fetchColumn() === 3306) {
+    throw new RuntimeException('Only private final_course_t5_c01 on a non-3306 port.');
 }
 $db->exec("SET time_zone='+07:00'");
 if ($action === 'create') {

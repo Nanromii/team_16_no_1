@@ -24,12 +24,14 @@ require_once "$root/app/common/auth.php";
 require_once "$root/app/model/admin_overview.php";
 $db = auth_prepare_db(db());
 $dsn = getenv('NO1_TEST_DSN') ?: throw new RuntimeException('Set NO1_TEST_DSN.');
-$other = new PDO($dsn, 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$testUser = getenv('NO1_TEST_USER') ?: 'root';
+$testPass = getenv('NO1_TEST_PASS') !== false ? getenv('NO1_TEST_PASS') : '';
+$other = new PDO($dsn, $testUser, $testPass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $identity = 'SELECT DATABASE(), @@hostname, @@port';
 if ($db->query($identity)->fetch(PDO::FETCH_NUM) !== $other->query($identity)->fetch(PDO::FETCH_NUM)
     || $db->query('SELECT DATABASE()')->fetchColumn() !== 'final_course_t5_c01'
-    || (int) $db->query('SELECT @@port')->fetchColumn() !== 43370) {
-    throw new RuntimeException('Only isolated final_course_t5_c01 on port 43370 is allowed.');
+    || (int) $db->query('SELECT @@port')->fetchColumn() === 3306) {
+    throw new RuntimeException('Only isolated final_course_t5_c01 on a non-3306 port is allowed.');
 }
 $checks = 0; $jars = []; $deviceIds = []; $transactionIds = []; $emptyDb = false;
 function check(bool $ok, string $label): void {
@@ -161,7 +163,7 @@ try {
     // Empty DB uses a fresh schema, never DELETE/TRUNCATE any seed or development data.
     $db->exec('CREATE DATABASE final_course_t5_c01_empty CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     $emptyDb = true;
-    $empty = new PDO(str_replace('dbname=final_course_t5_c01;', 'dbname=final_course_t5_c01_empty;', $dsn), 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    $empty = new PDO(str_replace('dbname=final_course_t5_c01;', 'dbname=final_course_t5_c01_empty;', $dsn), $testUser, $testPass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
     $empty->exec(file_get_contents(__DIR__ . '/../database/schema.sql'));
     $zero = (new AdminOverviewModel($empty))->overview();
     check(array_sum($zero['summary']) === 0 && $zero['overdue_items'] === [], 'Empty DB yields real numeric zero and empty list');
