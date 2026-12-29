@@ -2,8 +2,8 @@
 
 ## 1. Trạng thái và phạm vi
 
-- Branch hiện tại: `feat/t5-b01-device-multi-image-create` (tạo từ HEAD `1297af4`).
-- **Trạng thái: In Progress (source, unit/HTTP/browser test scripts và tài liệu đã chuẩn bị; chưa chạy runtime PHP 8.6 / Node 26 / MariaDB disposable, chưa commit/push/PR/CI/merge/Closed).**
+- Issue [#62](https://github.com/Nanromii/team_16_no_1/issues/62), [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73) (reviewer `@Nanromii` đã được request), branch `feat/t5-b01-device-multi-image-create` (từ main `1297af4`). HEAD đã review lần 1: `28b643cc177f91eaae3f4b5c58345738dfb5fa46` (CI PHP lint + Frontend build `run 52352457903` SUCCESS — chỉ là lịch sử tại `28b643c`, phải kiểm lại trên HEAD cuối sau khi push).
+- **Trạng thái: In Progress (đã push nhánh/mở PR #73; đã sửa fixture `tests/device_outcome_check.php` và đồng bộ `PROGRESS`, `README`, `development-setup`, `team-handoff`, `api-contract`, `upload-integration` theo review trên `28b643c`. Còn chờ cập nhật mô tả PR thêm `Closes #62`, chạy đủ runtime nghiệm thu PHP 8.6.0 / Node 26.14.0 / MariaDB disposable / Apache CGI / browser E2E, kiểm CI HEAD cuối, merge `main`, smoke bản ghép và Closed `#62`).**
 - NC là tùy chọn theo đề, không thay thế hoặc chặn nghiệm thu BB. Không sửa `schema.sql`, `seed.sql`, `upload.php`, `user_device_search.php`, `DeviceEditView.vue`, `DeviceListView.vue`, `UserDeviceListView.vue`, `package-lock.json`, CI hay cấu hình XAMPP.
 - Ngoài phạm vi: thêm/xóa từng ảnh khi sửa (T5-B02 #63), popup ảnh lớn (SH01).
 
@@ -26,7 +26,7 @@ Worst-case ≈ `21,008,520` byte (`~20.04 MiB`). Profile local khuyến nghị (
 
 - [device-form.test.js](<../../final-frontend/tests/device-form.test.js>): unit test tạo 1/2/10 ảnh, từ chối 0/11 ảnh, lỗi vị trí 1-based, đổi thứ tự/xóa/revoke URL, giữ `File`/order khi `Sửa lại`, xử lý `413`/`422`/`403`, response `201` sai shape/thứ tự.
 - [device_multi_image_check.php](<../../tests/device_multi_image_check.php>): HTTP/PDO suite trên DB/API disposable (`final_course_t4_b03` hoặc `_b02`): Auth/CSRF, 0/1/2/3/10/11 ảnh, `exact 2 MiB`, `UPLOAD_ERR_NO_FILE` (đơn lẻ và xen kẽ), sparse/string/nested/mixed/text fields, 1 file lỗi trong nhiều file, `validate` chỉ đọc, thumbnail & không nhân count trên Admin list/User list/User detail/`borrow_options.php`, tương thích `image` cũ, `update()` từ chối `images[]`/giữ ảnh phụ, DB trigger fault ảnh #3, FS fault dọn sạch rollback, `DELETE` dọn đủ file; tùy chọn `NO1_CHECK_10X2M=1` và `NO1_CHECK_413=1`.
-- [device_outcome_check.php](<../../tests/device_outcome_check.php>): PDO fault injection + temp upload dir riêng kiểm 6 lỗi outcome cũ, guard 0/11 ảnh, **5 unknown outcome giữ nguyên cả 2 file**, rollback xác nhận lỗi `INSERT` ảnh #2 xóa cả 2 file, lỗi save ảnh #2 xóa file #1, lỗi unlink từng phần trên file #1 vẫn xóa file #2.
+- [device_outcome_check.php](<../../tests/device_outcome_check.php>): PDO fault injection + temp upload dir riêng kiểm 6 lỗi outcome cũ (không file), guard 0/11 ảnh, **6 unknown outcome giữ nguyên đúng 2 file đã lưu** (`commit-closed`, `commit-active`, `commit-false`, `rollback-throw`, `rollback-false`, `rollback-no-active` — với 3 case `rollback-*` inject lỗi `1205` ở `INSERT INTO device_images` #2 sau khi assert `$saveCall === 2` & `count($savedNames) === 2`), rollback xác nhận lỗi `INSERT` ảnh #2 xóa cả 2 file, lỗi save ảnh #2 xóa file #1, lỗi unlink từng phần trên file #1 vẫn xóa file #2.
 - [device_create_edit_check.php](<../../tests/device_create_edit_check.php>): cập nhật `public_device()` kiểm `images[]` khớp `image`.
 - [device-create-edit.browser.mjs](<../../final-frontend/tests/device-create-edit.browser.mjs>): bổ sung bước `26` E2E T5-B01 (chọn 3 ảnh, phím `Enter` đổi thứ tự, bỏ ảnh #3, mobile 375px không tràn, `validate` chỉ đọc, `Sửa lại` giữ text/2 Files/order/preview, double-click `Đăng ký`, xác nhận DB 2 dòng `sort_order 1..2`, Admin list không nhân số và đúng thumbnail).
 
@@ -68,14 +68,15 @@ node final-frontend/tests/device-create-edit.browser.mjs
 
 | Kiểm tra | Expected | Actual | Ghi chú môi trường |
 |---|---|---|---|
-| `git diff --check` | Exit 0, không lỗi whitespace | **PASS** | Chạy trực tiếp trên workspace |
-| PHP syntax lint (`devices.php` controller/model, `device_multi_image_check.php`, `device_create_edit_check.php`, `device_outcome_check.php`) | Exit 0, không lỗi cú pháp | **PASS (PHP 8.0.30)** | Chưa lint bằng PHP **8.6.0** |
-| `tests/device_outcome_check.php` | Toàn bộ checks PASS | **CHƯA CHẠY PHP 8.6** | XAMPP PHP 8.0.30 thiếu `ReflectionMethod::invoke()` private không `setAccessible` |
-| `node --test final-frontend/tests/*.test.js` | Toàn bộ unit PASS | **CHƯA CHẠY** | Máy hiện tại không có Node 26.14.0 |
-| `npm --prefix final-frontend run build` | Build production PASS | **CHƯA CHẠY** | Máy hiện tại không có Node 26.14.0 |
-| `tests/device_multi_image_check.php` (gồm `10×2 MiB` & JSON `413`) | Toàn bộ checks PASS, snapshot nguyên vẹn | **CHƯA CHẠY** | Chưa có MariaDB disposable + PHP 8.6 + Apache CGI |
-| `tests/device_create_edit_check.php` / `b02_edge_check.php` / `user_device_search_check.php` | Hồi quy BB T4 PASS | **CHƯA CHẠY** | Chưa có DB/API copy disposable |
-| `device-create-edit.browser.mjs` (gồm bước 26 T5-B01 + ảnh chụp desktop/mobile) | PASS, 0 pageerrors | **CHƯA CHẠY** | Chưa có Node 26 / API + DB disposable |
+| `git diff --check` | Exit 0, không lỗi whitespace | **PASS** | Review `1297af4..28b643c` và lượt sửa hiện tại |
+| Required CI tại HEAD `28b643c` ([run 52352457903](https://github.com/Nanromii/team_16_no_1/actions/runs/52352457903)) | PHP lint + Frontend build xanh | **SUCCESS (lịch sử `28b643c`)** | Phải chạy/kiểm lại trên HEAD cuối sau commit sửa; CI không chạy suite nghiệp vụ |
+| `node --test final-frontend/tests/*.test.js` | Toàn bộ unit PASS | **165/165 PASS (tương thích Node 24.22.3)** | Review trên `28b643c`, Vue 3.5.47; **chưa** thay nghiệm thu Node 26.14.0 |
+| `npm --prefix final-frontend run build` | Build production PASS | **PASS, 82 modules (tương thích Node 24.22.3)** | Review trên `28b643c`, Vite 8.4.1; **chưa** thay nghiệm thu Node 26.14.0 |
+| PHP syntax lint (5 file PHP sửa/thêm) | Exit 0, không lỗi cú pháp | **PASS (PHP 8.2.12 review / 8.0.30 local)** | Cần đối chiếu lint PHP 8.6.0 qua CI HEAD cuối |
+| `tests/device_outcome_check.php` | Toàn bộ 17 checks PASS | **17/17 PASS (shim PHP 8.0.30; cần chạy lại trực tiếp PHP 8.6.0)** | Trước sửa FAIL trên `28b643c` (exit 255, `kept=0`). Đã sửa inject ở `INSERT INTO device_images` #2 cho `rollback-throw`/`rollback-false` và thêm `rollback-no-active`, assert đủ 2 file đã save trước khi kiểm `500` + giữ đúng 2 basename. |
+| `tests/device_multi_image_check.php` (bắt buộc bật `NO1_CHECK_10X2M=1` & `NO1_CHECK_413=1`) | Toàn bộ checks PASS (không skip), snapshot nguyên vẹn | **NOT RUN** | Chưa có MariaDB disposable + PHP 8.6.0 + Apache CGI; script đã gắn nhãn `PASS (PARTIAL)` nếu thiếu một trong hai cờ. |
+| `tests/device_create_edit_check.php` / `b02_edge_check.php` / `user_device_search_check.php` | Hồi quy BB T4 PASS | **NOT RUN** | Chưa có DB/API copy disposable |
+| `device-create-edit.browser.mjs` (gồm bước 26 T5-B01 + ảnh chụp desktop/mobile) | PASS, 0 pageerrors | **NOT RUN** | Chưa có Node 26.14.0 / API + DB disposable |
 
 ## 6. Checklist (11 / 12 / 13)
 
@@ -85,7 +86,7 @@ node final-frontend/tests/device-create-edit.browser.mjs
 - [x] Mỗi ảnh 1 `device_images` row, `sort_order` theo thứ tự chọn; thumbnail nhỏ nhất ở Admin/User, không nhân số khi JOIN; tương thích 1 ảnh và contract rõ.
 - [x] Device + mọi image rows trong transaction; cleanup theo known/unknown outcome T4, không unlink file có thể đã commit; không đổi schema.
 - [x] Đánh giá multipart `10 × 2 MiB` & cấu hình SAPI/proxy trong guide, không tự sửa XAMPP; bàn giao shape/order/read-side cho B02/C02.
-- [ ] Đồng bộ docs/checkpoint xong phần source; **chưa** ghi done vì chưa chạy runtime thật/chưa PR/CI/merge.
+- [x] Đồng bộ contract/docs/PROGRESS/README/setup/handoff/checkpoint và bàn giao B02/C02; **không** đánh dấu done khi mới push/CI xanh (PR #73 vẫn **In Progress**, chờ `Closes #62` trong body, test thật, merge, smoke, Closed).
 
 ### 12. Checklist kiểm thử
 - [ ] Tạo 1/2/10 ảnh thật, 0/11 ảnh, đúng/vượt 2 MiB, fake MIME/sai đuôi, 1 file lỗi trong nhiều file (script đã sẵn, chờ chạy PHP 8.6/DB thật).
@@ -96,11 +97,11 @@ node final-frontend/tests/device-create-edit.browser.mjs
 ### 13. Acceptance Criteria
 - [ ] Matrix expected/actual thực chạy, source SHA đã commit, lệnh tái lập và bằng chứng desktop/mobile/keyboard.
 - [ ] Checklist triển khai & kiểm thử đủ; phản hồi reviewer đúng người đã giải quyết (không tự nhận review/approval).
-- [ ] PR liên kết issue, required PHP lint / Frontend build ở HEAD cuối xanh.
-- [ ] PR merged `main`, smoke bản ghép và Issue Closed xác minh được rồi mới ghi Completed/bàn giao.
+- [ ] PR liên kết issue (`Closes #62` trong mô tả PR), required PHP lint / Frontend build ở HEAD cuối xanh.
+- [ ] PR merged `main`, smoke bản ghép và Issue #62 Closed xác minh được rồi mới ghi Completed/bàn giao.
 
 ## 7. Giới hạn còn lại
 
 - DB + filesystem không nguyên tử qua OS crash/disconnect thật; khi unknown outcome giữ file và ghi log để đối soát vận hành.
 - PHP built-in (`php -S`) có thể trả HTML `413` trước PHP; cần Apache + PHP 8.6 CGI riêng để chứng minh JSON `413`.
-- Máy kiểm tra hiện tại chỉ có XAMPP PHP 8.0.30 nên toàn bộ test thực chạy phải thực hiện lại trên môi trường PHP 8.6.0 / Node 26.14.0 / MariaDB disposable trước khi mở/merge PR.
+- Máy kiểm tra hiện tại chỉ có XAMPP PHP 8.0.30 nên toàn bộ test thực chạy phải thực hiện lại trên môi trường PHP 8.6.0 / Node 26.14.0 / MariaDB disposable trước khi merge PR #73.

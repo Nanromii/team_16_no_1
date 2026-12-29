@@ -120,7 +120,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 ### Nâng cao (3 điểm, T5 tùy chọn)
 
-- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký nhiều ảnh thiết bị theo giới hạn trong đặc tả — **Chưa bắt đầu**.
+- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký nhiều ảnh thiết bị (1–10 ảnh, tương thích 1 ảnh `image`) — **In Progress — [#62](https://github.com/Nanromii/team_16_no_1/issues/62)/[PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)**. Đã có code/test/docs bàn giao B02/C02; đã sửa fixture `device_outcome_check.php` sau review HEAD `28b643c` (17/17 shim PHP 8.0.30). Còn chờ chạy đủ matrix HTTP/DB/browser/`10×2 MiB`/JSON `413` trên PHP 8.6.0/Node 26.14.0/MariaDB riêng, `Closes #62` trên PR body, CI HEAD cuối, merge `main`, smoke và Closed issue ([checkpoint T5-B01](<docs/checkpoints/t5-b01-device-multi-image-create.md>)).
 - [ ] **B-NC-02 — No10 (1 điểm)**: thêm/xóa riêng từng ảnh khi sửa, bảo đảm còn ảnh và thứ tự ảnh — **Chưa bắt đầu**.
 - [ ] **B-NC-03 — No11 (1 điểm)**: export CSV toàn bộ kết quả đúng bộ lọc, UTF-8/BOM và chống CSV injection theo đặc tả — **Chưa bắt đầu**.
 

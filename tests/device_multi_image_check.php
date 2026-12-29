@@ -401,12 +401,14 @@ try {
     }
 
     // 11. Optional 10 x 2 MiB real upload test (enabled when local post_max_size >= 24M).
+    $skipped = [];
     if (getenv('NO1_CHECK_10X2M') === '1') {
         $exactFiles = array_map(fn ($i) => image_fixture('exact', "m2_$i"), range(1, 10));
         $created20m = expect_json(curl_request($admin, [], $fields('M020'), $exactFiles), 201);
         $ownedDevices[] = $created20m->id;
         check(count($created20m->images) === 10 && array_column($created20m->images, 'sort_order') === range(1, 10), '10x2MiB multipart create succeeded');
     } else {
+        $skipped[] = '10x2MiB (NO1_CHECK_10X2M=1)';
         echo "NOT RUN: optional 10x2MiB (set NO1_CHECK_10X2M=1 with post_max_size>=24M).\n";
     }
 
@@ -416,6 +418,7 @@ try {
         check($limit > 0 && $limit <= 64 * 1024 * 1024, 'Bounded post limit');
         readonly_check(raw_request($admin, [], str_repeat('x', $limit + 1), 'multipart/form-data; boundary=T5B01Large'), 413);
     } else {
+        $skipped[] = 'JSON413 (NO1_CHECK_413=1)';
         echo "NOT RUN: optional 413 (set NO1_CHECK_413=1 with server post limit).\n";
     }
 } catch (Throwable $e) {
@@ -457,4 +460,8 @@ try {
 }
 
 if ($failure !== null) throw $failure;
-echo "PASS: $checks checks; T5-B01 multi-image create, ordering, rollback cleanup, backward compatibility verified.\n";
+if ($skipped !== []) {
+    echo "PASS (PARTIAL — NOT RUN: " . implode(', ', $skipped) . "): $checks checks; enable both flags for full acceptance.\n";
+} else {
+    echo "PASS: $checks checks; T5-B01 multi-image create, ordering, 10x2MiB, JSON413, rollback cleanup, backward compatibility verified.\n";
+}
