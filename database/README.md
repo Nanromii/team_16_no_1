@@ -1,5 +1,7 @@
 # Cơ sở dữ liệu dùng chung No1
 
+> **T5-B01 — 30/12/2026:** No9 nhiều ảnh dùng nguyên `device_images`/UNIQUE(device_id,sort_order), không migration/seed mới. [PR73/checkpoint](<../docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi HTTP337/writer2774/outcome17/browser66 PASS trên DB riêng; `sort_order=1..N`, detail `images[]`, list/options chỉ thumbnail không nhân count. Dọn known rollback có refcheck, unknown không unlink. Chưa merge/smoke main/Closed; snapshot cũ nói NC chưa làm không áp dụng B01 trên PR.
+
 > **T5-C01 #60 — 28/12 (branch đã có review A COMMENTED, đang bổ sung/chờ merge):** Tổng quan đọc snapshot DB thật, dùng index sẵn `ix_devices_available`, `ix_transactions_overdue`, `ix_transactions_created`; không đổi schema/seed. Ngày hôm nay theo `transactions.created` UTC+7, không lịch bắt đầu. [Contract](<../docs/api-contract.md>) / [kiểm thử và cleanup](<../docs/checkpoints/t5-c01-admin-overview.md>). Các snapshot T4 bên dưới không mô tả trạng thái triển khai T5 hiện tại; profile/NC chưa làm.
 
 ## 1. Phạm vi và nguyên tắc

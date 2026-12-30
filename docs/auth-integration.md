@@ -1,5 +1,7 @@
 # Hướng dẫn tích hợp Auth, Session, CSRF và Phân quyền (T2-A01)
 
+> **T5-B01 — 30/12/2026:** No9 nhiều ảnh giữ nguyên Admin/CSRF/session helpers và guard route; không tin UI để cấp quyền. HTTP337 và browser66 đã kiểm guest/User/sai-CSRF/phiên bị thu hồi/no-replay/lifecycle. [Kết quả và source](<checkpoints/t5-b01-device-multi-image-create.md>); không auth feature mới hoặc thay hợp đồng session.
+
 ## 1. Thành phần bàn giao
 
 - [AuthModel](<../final-api/app/model/auth.php>): đọc trạng thái `admins.actived_flag` / `users.status` từ DB (không `SELECT *`) và đặt `SET time_zone = '+07:00'` trên kết nối PDO nghiệp vụ mà không sửa starter `db.php`.

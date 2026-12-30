@@ -1,5 +1,7 @@
 # Thiết lập môi trường phát triển
 
+> **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 trên PR73 chưa merge/Closed.
+
 > **Cập nhật T5-C01 #60 — 28/12/2026:** Tổng quan Admin đã triển khai/test trên branch; A đã review COMMENTED ngày28/12, bổ sung theo review/chờ CI HEAD mới và merge; [cách tái lập và giới hạn](<checkpoints/t5-c01-admin-overview.md>). Dùng cùng runtime/lockfile, DB/API/files/session riêng; không migration hoặc thay XAMPP. Các câu “T5 chưa triển khai” trong snapshot26/12 bên dưới là lịch sử T4; profile/NC hiện vẫn chưa làm.
 
 ## 1. Phạm vi và phiên bản
@@ -65,7 +67,14 @@ display_errors=Off
 log_errors=On
 ```
 
-Đây là trần kỹ thuật cho phần BB một ảnh, không thay thế giới hạn 2 MB/5 MB và MIME trong đặc tả. NC nhiều ảnh chưa triển khai; chỉ điều chỉnh trần request sau khi có nhu cầu được nhóm xác nhận.
+Đây là **profile BB một ảnh** (`post_max_size=12M`), không thay thế giới hạn `2 MiB`/`5 MiB` và MIME trong đặc tả.
+
+Với **profile NC T5-B01 ([#62](https://github.com/Nanromii/team_16_no_1/issues/62) / [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73), In Progress — tạo thiết bị 1–10 ảnh × 2 MiB ≈ `20.04 MiB` worst-case)**, tạo file ini/conf **local riêng ngoài Git** (không sửa XAMPP toàn máy):
+
+- `upload_max_filesize=8M` (giữ `≥ 2M`; ứng dụng vẫn kiểm chặt `2 MiB`/ảnh để trả JSON `422`).
+- `max_file_uploads=20` (bắt buộc `≥ 11` để 11–20 ảnh vào được PHP và bị từ chối `422` thay vì PHP âm thầm cắt bớt).
+- `post_max_size=24M` (`25,165,824` byte — đủ biên cho `10 × 2 MiB` mà vẫn giữ trần thực để kiểm `413`).
+- Apache `LimitRequestBody=32M` (hoặc Nginx `client_max_body_size≥32M`) lớn hơn `post_max_size` để PHP/controller trả JSON `413`; lưu ý `php -S` built-in có thể trả HTML `413` trước PHP. Chi tiết ngân sách: [upload-integration.md](<upload-integration.md#đánh-giá-multipart-và-cấu-hình-local-cho-t5-b01-nc-no9-110-ảnh--2-mib>).
 
 ```powershell
 $php = 'D:\duong-dan\php-8.6.0\php.exe'

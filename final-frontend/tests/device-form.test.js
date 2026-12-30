@@ -8,36 +8,104 @@ import { ApiError } from '../src/services/api.js'
 // No source-copy form implementation, DOM dependency or package/lockfile change.
 const sources = await Promise.all(['DeviceCreateView', 'DeviceEditView'].map(name => readFile(new URL(`../src/views/${name}.vue`, import.meta.url), 'utf8')))
 const deferred = () => Promise.withResolvers()
-const item = (id = 1) => ({ id, code: 'MC0001', device_type_id: 1, name: 'Camera', description: 'Description', available_flag: 1, loan_status: 'free', image: { file_name: 'old.png' } })
+const item = (id = 1) => ({ id, code: 'MC0001', device_type_id: 1, name: 'Camera', description: 'Description', available_flag: 1, loan_status: 'free', image: { id: 1, file_name: 'old.png', sort_order: 1 }, images: [{ id: 1, file_name: 'old.png', sort_order: 1 }] })
 const options = { code: 200, data: { items: [{ id: 1, code: 'MC', name: 'Camera' }, { id: 2, code: 'PC', name: 'Computer' }] } }
 async function mount(edit = false, overrides = {}, props = { id: 1 }) {
   const session = reactive({ authenticated: true, role: 'admin', account: { id: 1, logged_in_at: 'now' } })
   const calls = [], disposed = [], mounted = [], revokes = []
+  let urlSeq = 0
   const window = { location: { hash: edit ? '#/devices/edit?id=1' : '#/devices/create' } }
   const api = {
     get: async (endpoint, query) => { calls.push(['get', endpoint, query]); return endpoint.includes('options') ? options : query?.suggest_code ? { code: 200, data: { code: query.device_type_id === '2' ? 'PC0002' : 'MC0002' } } : { code: 200, data: item(props.id) } },
-    post: async (endpoint, body, query) => { calls.push(['post', endpoint, body, query]); return body.get('step') === 'validate' ? { code: 200, data: { valid: true } } : { code: edit ? 200 : 201, data: { ...item(props.id || 1), ...Object.fromEntries(body), device_type_id: Number(body.get('device_type_id')), available_flag: Number(body.get('available_flag')) } } },
+    post: async (endpoint, body, query) => {
+      calls.push(['post', endpoint, body, query])
+      if (body.get('step') === 'validate') return { code: 200, data: { valid: true } }
+      const sentCount = body.getAll('images[]').length || (body.get('image') ? 1 : 0)
+      const returnedImages = Array.from({ length: Math.max(1, sentCount) }, (_, idx) => ({ id: idx + 1, file_name: `img-${idx + 1}.png`, sort_order: idx + 1 }))
+      return { code: edit ? 200 : 201, data: { ...item(props.id || 1), code: body.get('code'), name: body.get('name'), description: body.get('description'), device_type_id: Number(body.get('device_type_id')), available_flag: Number(body.get('available_flag')), image: returnedImages[0], images: returnedImages } }
+    },
     ...overrides,
   }
-  const bindings = { computed, nextTick, reactive, ref, watch, onMounted: cb => mounted.push(cb), onBeforeUnmount: cb => disposed.push(cb), api, ApiError, authSession: session, syncSession: async () => session, defineProps: () => props, defineEmits: () => () => {}, resolveBackendOrigin: () => 'http://api.test', parseDeviceEditHash: hash => ({ id: Number(new URLSearchParams(hash.split('?')[1]).get('id')) }), window, URL: { createObjectURL: () => 'blob:preview', revokeObjectURL: value => revokes.push(value) }, FormData, ...overrides.bindings }
+  const bindings = { computed, nextTick, reactive, ref, watch, onMounted: cb => mounted.push(cb), onBeforeUnmount: cb => disposed.push(cb), api, ApiError, authSession: session, syncSession: async () => session, defineProps: () => props, defineEmits: () => () => {}, resolveBackendOrigin: () => 'http://api.test', parseDeviceEditHash: hash => ({ id: Number(new URLSearchParams(hash.split('?')[1]).get('id')) }), window, URL: { createObjectURL: () => `blob:preview-${++urlSeq}`, revokeObjectURL: value => revokes.push(value) }, FormData, ...overrides.bindings }
   const script = sources[edit ? 1 : 0].split('<script setup>')[1].split('</script>')[0].replace(/^import .*$/gm, '')
-  const exports = edit ? 'form,step,errors,notice,busy,loaded,needsReload,newImage,newImagePreview,newImageInput,load,submit,edit,onNewImageChange,loadDeviceTypes,optionsError,blocked,checkSession,suggestCode' : 'form,step,errors,requestError,submitting,image,imagePreview,submitValidate,submitCreate,onImageChange,loadDeviceTypes,optionsError,blocked,checkSession,suggestCode'
+  const exports = edit ? 'form,step,errors,notice,busy,loaded,needsReload,newImage,newImagePreview,newImageInput,load,submit,edit,onNewImageChange,loadDeviceTypes,optionsError,blocked,checkSession,suggestCode' : 'form,step,errors,requestError,submitting,images,submitValidate,submitCreate,onImageChange,moveImage,removeImage,loadDeviceTypes,optionsError,blocked,checkSession,suggestCode'
   const state = new Function(...Object.keys(bindings), `${script}\nreturn {${exports}}`)(...Object.values(bindings))
   for (const cb of mounted) await cb()
   await tick()
   return { state, calls, session, window, revokes, unmount: () => disposed.forEach(cb => cb()) }
 }
 async function tick() { for (let i = 0; i < 15; i++) await Promise.resolve(); await nextTick() }
-const file = () => new File(['image'], 'photo.png', { type: 'image/png' })
-function fillCreate(state) { Object.assign(state.form, { code: 'MC00A1', device_type_id: '1', name: ' Name ', description: ' Description ' }); state.onImageChange({ target: { files: [file()] } }) }
+const file = (name = 'photo.png', type = 'image/png', size = 5) => new File([new Uint8Array(size)], name, { type })
+function fillCreate(state, selected = [file()]) { Object.assign(state.form, { code: 'MC00A1', device_type_id: '1', name: ' Name ', description: ' Description ' }); state.onImageChange({ target: { files: selected } }) }
 
-test('create validates numeric options, normalizes text, retains File, ends on step three', async () => {
+test('create validates numeric options, normalizes text, retains Files and order, ends on step three', async () => {
   const { state: s, calls, unmount } = await mount()
-  fillCreate(s); await tick(); const selected = s.image.value
+  const f1 = file('first.png'), f2 = file('second.jpg', 'image/jpeg')
+  fillCreate(s, [f1, f2]); await tick()
   await s.submitValidate(); assert.equal(s.step.value, 2); assert.equal(s.form.name, 'Name')
-  s.step.value = 1; assert.equal(s.image.value, selected); await s.submitValidate(); await s.submitCreate()
-  assert.equal(s.step.value, 3); const posts = calls.filter(c => c[0] === 'post').length
-  await s.submitCreate(); await s.submitValidate(); assert.equal(calls.filter(c => c[0] === 'post').length, posts)
+  s.step.value = 1; assert.deepEqual(s.images.value.map(item => item.file), [f1, f2])
+  await s.submitValidate(); await s.submitCreate()
+  assert.equal(s.step.value, 3); const posts = calls.filter(c => c[0] === 'post')
+  assert.deepEqual(posts[0][2].getAll('images[]').map(f => f.name), ['first.png', 'second.jpg'])
+  assert.deepEqual(posts[2][2].getAll('images[]').map(f => f.name), ['first.png', 'second.jpg'])
+  await s.submitCreate(); await s.submitValidate(); assert.equal(calls.filter(c => c[0] === 'post').length, posts.length)
+  unmount()
+})
+test('create supports 10 images, rejects 0 and 11, checks per-file type/size with 1-based position', async () => {
+  const { state: s, calls, unmount } = await mount()
+  fillCreate(s, []); await tick(); await s.submitValidate()
+  assert.match(s.errors.images, /ít nhất 1/)
+  s.onImageChange({ target: { files: Array.from({ length: 11 }, (_, i) => file(`p${i + 1}.png`)) } })
+  await s.submitValidate(); assert.match(s.errors.images, /tối đa 10/)
+  s.onImageChange({ target: { files: [file('ok.png'), file('bad.txt', 'text/plain')] } })
+  await s.submitValidate(); assert.match(s.errors.images, /Ảnh thứ 2/)
+  s.onImageChange({ target: { files: [file('ok.png'), file('huge.png', 'image/png', 2 * 1024 * 1024 + 1)] } })
+  await s.submitValidate(); assert.match(s.errors.images, /Ảnh thứ 2/)
+  assert.equal(calls.filter(c => c[0] === 'post').length, 0)
+  const ten = Array.from({ length: 10 }, (_, i) => file(`t${i + 1}.png`))
+  s.onImageChange({ target: { files: ten } })
+  await s.submitValidate(); assert.equal(s.step.value, 2)
+  await s.submitCreate(); assert.equal(s.step.value, 3)
+  assert.equal(calls.filter(c => c[0] === 'post')[1][2].getAll('images[]').length, 10)
+  unmount()
+})
+test('create reorder and remove update preview order, FormData order, and revoke removed URL', async () => {
+  const { state: s, calls, revokes, unmount } = await mount()
+  const f1 = file('a.png'), f2 = file('b.jpg', 'image/jpeg'), f3 = file('c.gif', 'image/gif')
+  fillCreate(s, [f1, f2, f3]); await tick()
+  s.moveImage(2, -1) // [a, c, b]
+  s.moveImage(1, -1) // [c, a, b]
+  assert.deepEqual(s.images.value.map(i => i.file.name), ['c.gif', 'a.png', 'b.jpg'])
+  s.removeImage(1) // [c, b]
+  assert.deepEqual(s.images.value.map(i => i.file.name), ['c.gif', 'b.jpg'])
+  assert.equal(revokes.length, 1)
+  await s.submitValidate()
+  const sent = calls.filter(c => c[0] === 'post')[0][2].getAll('images[]')
+  assert.deepEqual(sent.map(f => f.name), ['c.gif', 'b.jpg'])
+  unmount()
+  assert.equal(revokes.length, 3)
+})
+test('create handles HTTP 413 preserving draft and selected Files', async () => {
+  const { state: s, unmount } = await mount(false, { post: async () => { throw new ApiError('Too large', { status: 413 }) } })
+  const f1 = file('a.png'), f2 = file('b.png')
+  fillCreate(s, [f1, f2]); await tick()
+  await s.submitValidate()
+  assert.equal(s.step.value, 1)
+  assert.match(s.requestError.value, /giới hạn máy chủ/)
+  assert.deepEqual(s.images.value.map(i => i.file), [f1, f2])
+  unmount()
+})
+test('create rejects malformed create response when images[] order or thumbnail mismatches', async () => {
+  const { state: s, unmount } = await mount(false, {
+    post: async (_, body) => body.get('step') === 'validate'
+      ? { code: 200, data: { valid: true } }
+      : { code: 201, data: { ...item(9), code: body.get('code'), name: body.get('name'), description: body.get('description'), device_type_id: 1, available_flag: 1, image: { id: 2, file_name: 'b.png', sort_order: 2 }, images: [{ id: 1, file_name: 'a.png', sort_order: 1 }] } },
+  })
+  fillCreate(s, [file('a.png'), file('b.png')]); await tick()
+  await s.submitValidate(); assert.equal(s.step.value, 2)
+  await s.submitCreate()
+  assert.notEqual(s.step.value, 3)
+  assert.match(s.requestError.value, /Chưa xác định được kết quả/)
   unmount()
 })
 test('edit sends id on validate/update, keeps File and normalizes draft on Sửa lại', async () => {
@@ -45,7 +113,7 @@ test('edit sends id on validate/update, keeps File and normalizes draft on Sửa
   s.form.name = ' New name '; s.onNewImageChange({ target: { files: [file()] } }); const selected = s.newImage.value
   await s.submit(); assert.equal(s.step.value, 'confirm'); s.edit(); assert.equal(s.newImage.value, selected); assert.equal(s.form.name, 'New name')
   await s.submit(); await s.submit(); assert.equal(s.step.value, 'done')
-  assert.ok(calls.filter(c => c[0] === 'post').every(c => c[3].id === 1)); assert.deepEqual(revokes, ['blob:preview']); unmount()
+  assert.ok(calls.filter(c => c[0] === 'post').every(c => c[3].id === 1)); assert.deepEqual(revokes, ['blob:preview-1']); unmount()
 })
 for (const edit of [false, true]) {
   test(`${edit ? 'edit' : 'create'} options failure is visible and retry preserves draft/File`, async () => {
@@ -53,19 +121,21 @@ for (const edit of [false, true]) {
     const { state: s, unmount } = await mount(edit, { get: async (endpoint) => { if (endpoint.includes('options')) { if (fail) throw new ApiError('offline', { kind: 'network' }); return options } return { code: 200, data: item() } } })
     assert.match(s.optionsError.value, /Không thể tải/)
     s.form.name = 'Retained'; const selected = file(); (edit ? s.onNewImageChange : s.onImageChange)({ target: { files: [selected] } })
-    fail = false; await s.loadDeviceTypes(); assert.equal(s.optionsError.value, ''); assert.equal(s.form.name, 'Retained'); assert.equal((edit ? s.newImage : s.image).value, selected); unmount()
+    fail = false; await s.loadDeviceTypes(); assert.equal(s.optionsError.value, ''); assert.equal(s.form.name, 'Retained')
+    assert.equal(edit ? s.newImage.value : s.images.value[0]?.file, selected); unmount()
   })
   test(`${edit ? 'edit' : 'create'} 422 image errors return to input with selected File`, async () => {
-    const { state: s, unmount } = await mount(edit, { post: async () => { throw new ApiError('Invalid', { status: 422, errors: { image: 'Bad image' } }) } })
+    const field = edit ? 'image' : 'images'
+    const { state: s, unmount } = await mount(edit, { post: async () => { throw new ApiError('Invalid', { status: 422, errors: { [field]: 'Bad image' } }) } })
     if (edit) s.onNewImageChange({ target: { files: [file()] } }); else { fillCreate(s); await tick() }
-    await (edit ? s.submit() : s.submitValidate()); assert.equal((edit ? s.errors.value : s.errors).image, 'Bad image'); assert.ok((edit ? s.newImage : s.image).value); unmount()
+    await (edit ? s.submit() : s.submitValidate()); assert.equal((edit ? s.errors.value : s.errors)[field], 'Bad image'); assert.ok(edit ? s.newImage.value : s.images.value.length); unmount()
   })
   test(`${edit ? 'edit' : 'create'} 403 verifies shared session, clears draft/File on changed identity, never replays write`, async () => {
     let state, posts = 0, refreshes = 0
     const { state: s, session, unmount } = await mount(edit, { post: async () => { posts++; throw new ApiError('Forbidden', { status: 403 }) }, bindings: { syncSession: async () => { refreshes++; if (posts) state.authenticated = false } } })
     state = session
     if (edit) s.onNewImageChange({ target: { files: [file()] } }); else { fillCreate(s); await tick() }
-    await (edit ? s.submit() : s.submitValidate()); assert.equal(posts, 1); assert.ok(refreshes >= 2); assert.equal(s.form.name, ''); assert.equal((edit ? s.newImage : s.image).value, null); unmount()
+    await (edit ? s.submit() : s.submitValidate()); assert.equal(posts, 1); assert.ok(refreshes >= 2); assert.equal(s.form.name, ''); assert.equal(edit ? s.newImage.value : s.images.value.length, edit ? null : 0); unmount()
   })
   test(`${edit ? 'edit' : 'create'} delayed validation cannot revive data after unmount`, async () => {
     const pending = deferred()
@@ -96,10 +166,10 @@ for (const edit of [false, true]) {
     let posts = 0
     const { state: s, unmount } = await mount(edit, { post: async () => { posts++; throw new ApiError('CSRF expired', { status: 403 }) } })
     if (edit) s.onNewImageChange({ target: { files: [file()] } }); else { fillCreate(s); await tick() }
-    const selected = (edit ? s.newImage : s.image).value
+    const selected = edit ? s.newImage.value : s.images.value[0]?.file
     await (edit ? s.submit() : s.submitValidate()); assert.equal(s.blocked.value, true); assert.equal(posts, 1)
     await (edit ? s.submit() : s.submitValidate()); assert.equal(posts, 1)
-    await s.checkSession(); assert.equal(s.blocked.value, false); assert.equal((edit ? s.newImage : s.image).value, selected); unmount()
+    await s.checkSession(); assert.equal(s.blocked.value, false); assert.equal(edit ? s.newImage.value : s.images.value[0]?.file, selected); unmount()
   })
   test(`${edit ? 'edit' : 'create'} changed route discards delayed validation result`, async () => {
     const pending = deferred()
