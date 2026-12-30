@@ -9,7 +9,6 @@ import AppDialog from '../components/AppDialog.vue'
 import LoanActionView from './LoanActionView.vue'
 
 defineProps({ notice: { type: String, default: '' } })
-const emit = defineEmits(['open-loan-action'])
 const identity = () => authSession.authenticated && authSession.role === 'user'
   ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : ''
 let storage
@@ -17,22 +16,22 @@ try { storage = window.sessionStorage } catch { /* Optional search preferences o
 const state = createUserDeviceState({ api, verifySession: syncSession, identity, storage })
 const { draft, applied, result, loading, error, fieldError, denied, offset } = state
 const summary = ref(null)
-const borrowId = ref(null)
+const loanAction = ref(null)
 const popupLocked = ref(false)
 const localNotice = ref('')
 let trigger
 let active = true
 function openAction(item) {
   const action = userDeviceAction(item)
-  if (action?.action !== 'borrow') { emit('open-loan-action', action); return }
+  if (!action || loanAction.value) return
   trigger = { id: item.id }
   popupLocked.value = true
-  borrowId.value = item.id
+  loanAction.value = { action: action.action, id: action.device_id ?? action.transaction_id }
   localNotice.value = ''
 }
-function closeBorrow() { if (!popupLocked.value) borrowId.value = null }
-async function finishBorrow(message) {
-  borrowId.value = null
+function closeLoan() { if (!popupLocked.value) loanAction.value = null }
+async function finishLoan(message) {
+  loanAction.value = null
   popupLocked.value = false
   localNotice.value = message
   const owner = identity()
@@ -42,9 +41,9 @@ async function finishBorrow(message) {
   const action = document.querySelector(`.user-devices tr[data-id="${trigger?.id}"] button[data-action]`)
   ;(action || summary.value)?.focus()
 }
-function reconcileBorrow() {
+function reconcileLoan() {
   // Explicit uncertainty recovery, not Cancel/close and never a writer retry.
-  finishBorrow('Đã yêu cầu đối soát. Kiểm tra tình trạng thiết bị; không gửi lại lượt mượn chưa xác định.')
+  finishLoan('Đã yêu cầu đối soát. Kiểm tra tình trạng thiết bị; không gửi lại thao tác mượn/trả chưa xác định.')
 }
 const appliedLabel = computed(() => [applied.q ? `Từ khóa: “${applied.q}”` : 'Mọi từ khóa',
   applied.loan_statuses.length === 1 ? (applied.loan_statuses[0] === 'free' ? 'Đang rảnh' : 'Đang mượn') : 'Mọi tình trạng',
@@ -57,7 +56,7 @@ async function changePage(page) {
   await nextTick()
   summary.value?.focus()
 }
-watch(identity, () => { borrowId.value = null; popupLocked.value = false; localNotice.value = ''; state.invalidate() }, { flush: 'sync' })
+watch(identity, () => { loanAction.value = null; popupLocked.value = false; localNotice.value = ''; state.invalidate() }, { flush: 'sync' })
 onMounted(state.load)
 onUnmounted(() => { active = false; state.dispose() })
 </script>
@@ -121,9 +120,9 @@ onUnmounted(() => { active = false; state.dispose() })
       </table>
       <AppPagination v-if="result" :page="applied.page" :total-pages="result.pagination.total_pages" :disabled="loading" @change="changePage" />
     </section>
-    <AppDialog v-if="borrowId" class="borrow-dialog" title="Mượn thiết bị" :busy="popupLocked" @close="closeBorrow">
-      <LoanActionView :key="borrowId" action="borrow" :id="borrowId" modal @locked="popupLocked = $event"
-        @cancel="closeBorrow" @complete="finishBorrow" @reconcile="reconcileBorrow" />
+    <AppDialog v-if="loanAction" class="borrow-dialog" :title="loanAction.action === 'borrow' ? 'Mượn thiết bị' : 'Trả thiết bị'" :busy="popupLocked" @close="closeLoan">
+      <LoanActionView :key="`${loanAction.action}:${loanAction.id}`" :action="loanAction.action" :id="loanAction.id" modal @locked="popupLocked = $event"
+        @cancel="closeLoan" @complete="finishLoan" @reconcile="reconcileLoan" />
     </AppDialog>
   </main>
 </template>

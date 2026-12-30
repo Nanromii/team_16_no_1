@@ -48,11 +48,6 @@ const deviceEditRoute = computed(() => parseDeviceEditHash(hash.value))
 const loanRoute = computed(() => parseLoanHash(hash.value))
 const historyRoute = computed(() => parseHistoryRoute(hash.value))
 const loanNotice = ref('')
-function openLoanAction(descriptor) {
-  loanNotice.value = ''
-  handleNavigate(descriptor.action === 'borrow'
-    ? `#/user/devices/${descriptor.device_id}/borrow` : `#/user/loans/${descriptor.transaction_id}/return`)
-}
 function finishLoan(message = '') {
   loanNotice.value = message
   handleNavigate('#/user/devices')
@@ -296,7 +291,7 @@ onUnmounted(() => {
     </template>
 
     <template v-else-if="isUser">
-      <UserDeviceListView v-if="hash === '#/user/devices'" :key="accountKey" :notice="loanNotice" @open-loan-action="openLoanAction" />
+      <UserDeviceListView v-if="hash === '#/user/devices'" :key="accountKey" :notice="loanNotice" />
       <LoanActionView v-else-if="loanRoute" :key="`${accountKey}:${hash}`" :action="loanRoute.action" :id="loanRoute.id"
         @complete="finishLoan" @cancel="finishLoan()" />
       <PlaceholderFeatureView
