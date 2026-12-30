@@ -9,16 +9,17 @@ const props = defineProps({ action: { type: String, required: true }, id: { type
 const emit = defineEmits(['complete', 'cancel', 'locked', 'reconcile'])
 const identity = () => authSession.authenticated && authSession.role === 'user'
   ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : ''
+const borrowing = computed(() => props.action === 'borrow')
+const multipleImages = computed(() => props.modal && borrowing.value)
 const state = createLoanState({ action: props.action, id: props.id, api, verifySession: syncSession, identity,
-  onSuccess: (message) => emit('complete', message), multipleImages: props.modal && props.action === 'borrow' })
+  onSuccess: (message) => emit('complete', message), multipleImages: multipleImages.value })
 const { detail, busy, error, errors, needsRead, uncertain, draft } = state
 watch(() => busy.value || uncertain.value, (locked) => emit('locked', locked), { immediate: true, flush: 'sync' })
-const borrowing = computed(() => props.action === 'borrow')
 const title = computed(() => borrowing.value ? 'Mượn thiết bị' : 'Trả thiết bị')
 const noteField = computed(() => borrowing.value ? 'borrow_note' : 'return_note')
 const previews = ref([])
 const imageError = computed(() => errors.value.image || errors.value.images || Object.entries(errors.value).find(([key]) => key.startsWith('images.'))?.[1])
-const selectedFiles = computed(() => props.modal ? draft.images : (draft.image ? [draft.image] : []))
+const selectedFiles = computed(() => multipleImages.value ? draft.images : (draft.image ? [draft.image] : []))
 const originalImages = computed(() => detail.value?.borrow_images || (detail.value?.borrow_image ? [detail.value.borrow_image] : []))
 const failedOriginals = ref([])
 watch(detail, () => { failedOriginals.value = [] })
@@ -41,7 +42,7 @@ function clearFieldError(field) {
   errors.value = remaining
 }
 function selectImage(event) {
-  if (props.modal) draft.images = Array.from(event.target.files || [])
+  if (multipleImages.value) draft.images = Array.from(event.target.files || [])
   else draft.image = event.target.files?.[0] || null
   errors.value = Object.fromEntries(Object.entries(errors.value).filter(([key]) => key !== 'image' && !key.startsWith('images')))
 }
@@ -115,8 +116,8 @@ onUnmounted(() => { state.dispose(); releasePreview() })
             <small id="loan-note-count" :class="{ 'field-error': [...draft.note.trim()].length > 1000 }">{{ [...draft.note.trim()].length }}/1000 ký tự</small>
             <p v-if="errors[noteField]" id="loan-note-error" class="field-error">{{ errors[noteField] }}</p>
             <label for="loan-image">Ảnh {{ borrowing ? 'lúc mượn' : 'khi trả' }} *</label>
-            <input id="loan-image" ref="imageInput" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" :multiple="modal && borrowing" required :aria-invalid="!!imageError" :aria-describedby="imageError ? 'loan-image-rule loan-image-error' : 'loan-image-rule'" @change="selectImage">
-            <small id="loan-image-rule">{{ modal ? 'Từ 1 đến 5 ảnh' : 'Một ảnh' }} jpg/jpeg/png, mỗi ảnh tối đa 5 MiB. Có thể chụp hoặc chọn ảnh trên điện thoại.</small>
+            <input id="loan-image" ref="imageInput" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" :multiple="multipleImages" required :aria-invalid="!!imageError" :aria-describedby="imageError ? 'loan-image-rule loan-image-error' : 'loan-image-rule'" @change="selectImage">
+            <small id="loan-image-rule">{{ multipleImages ? 'Từ 1 đến 5 ảnh' : 'Một ảnh' }} jpg/jpeg/png, mỗi ảnh tối đa 5 MiB. Có thể chụp hoặc chọn ảnh trên điện thoại.</small>
             <p v-if="imageError" id="loan-image-error" class="field-error">{{ imageError }}</p>
             <div class="image-gallery">
               <figure v-for="(item, index) in previews" :key="item.url">

@@ -62,7 +62,7 @@ final class LoanInput
         if (array_key_exists('image', $files) && array_key_exists('images', $files)) {
             throw upload_field_error('images', 'Chỉ gửi image hoặc images[], không gửi cả hai.');
         }
-        if (!array_key_exists('images', $files)) return [self::image($files)];
+        if (!array_key_exists('images', $files)) return self::image($files);
         // PHP silently truncates at max_file_uploads. Keep a sixth slot so an
         // over-limit selection cannot turn into a successful five-file request.
         if ((int) ini_get('max_file_uploads') < 6) throw new ApiException(500, 'Cấu hình tải nhiều ảnh chưa sẵn sàng.');

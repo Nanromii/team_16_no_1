@@ -189,12 +189,13 @@ function public_device(object $item): void
 {
     global $apiRoot, $pdo;
     $keys = array_keys((array) $item); sort($keys);
-    $expected = ['id','code','device_type_id','device_type','name','description','available_flag','loan_status','image','created']; sort($expected);
+    $expected = ['id','code','device_type_id','device_type','name','description','available_flag','loan_status','image','images','created']; sort($expected);
     check($keys === $expected && is_int($item->id) && is_int($item->device_type_id)
         && is_int($item->available_flag) && is_int($item->device_type->id) && is_int($item->device_type->max_hours), 'Exact safe device projection and integer types');
     check($item->image !== null && is_int($item->image->id) && $item->image->sort_order === 1
         && preg_match('/\A[a-f0-9]{32}\.(?:png|gif|jpe?g)\z/', $item->image->file_name) === 1
         && is_file("$apiRoot/web/device/{$item->image->file_name}"), 'One generated stored image projection');
+    check(is_array($item->images) && count($item->images) === 1 && $item->images[0] == $item->image, 'Ordered images[] projection matches primary image');
     check((new DeviceModel($pdo))->find($item->id) === json_decode(json_encode($item, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR), 'HTTP projection matches injected model/DB');
     $s = $pdo->prepare('SELECT COUNT(*) FROM device_images WHERE device_id=?'); $s->execute([$item->id]);
     check((int) $s->fetchColumn() === 1, 'Exactly one image row');

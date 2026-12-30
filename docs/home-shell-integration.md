@@ -1,6 +1,8 @@
 # Hướng dẫn tích hợp Header, Menu và Khung Trang chủ (T2-A03)
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+
+> **T5-B01 — 30/12/2026:** giữ route Admin `#/devices/create`, mở rộng form hiện có1–10ảnh, không route/menu mới. Key identity/unmount/CSRF/no-replay không đổi; File/order/preview chỉ memory và bị dọn khi rời phiên. [Browser66/desktop/mobile/keyboard và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS; No10 vẫn thay primary BB, B02/SH01 ngoài phạm vi.
 
 Tài liệu này mô tả cấu trúc khung giao diện dùng chung do thành viên **A (`tuan-hoang-le`)** bàn giao trong **T2-A03 (#6)** để thành viên **B (`Snowyn-856`)** và **C (`Nanromii`)** ghép các màn hình T2, T4 và Tổng quan quản trị T5 mà không phải viết lại Header, quản lý phiên hay cơ chế chặn route.
 
@@ -88,6 +90,6 @@ No16 chỉ lưu applied preferences ở key cũ, giữ qua No17/18/Hủy/thành 
 
 ## T5-C02 — popup trên No16 và tương thích route
 
-[UserDeviceListView](<../final-frontend/src/views/UserDeviceListView.vue>) chặn riêng action Mượn để mở [AppDialog](<../final-frontend/src/components/AppDialog.vue>) tại chỗ; không đổi hash/reload, không thay App/Header/auth/route guard. [LoanActionView](<../final-frontend/src/views/LoanActionView.vue>) nhận mode `modal` để dùng1–5File, còn route BB `#/user/devices/{id}/borrow` vẫn1ảnh và `#/user/loans/{id}/return` vẫn trang riêng. Return đọc đủ `borrow_images` của chính mình; không popup trả C03.
+[UserDeviceListView](<../final-frontend/src/views/UserDeviceListView.vue>) chặn riêng action Mượn để mở [AppDialog](<../final-frontend/src/components/AppDialog.vue>) tại chỗ; không đổi hash/reload, không thay App/Header/auth/route guard. [LoanActionView](<../final-frontend/src/views/LoanActionView.vue>) chỉ dùng1–5File khi `modal && action === 'borrow'`; return dù modal vẫn1File, còn route BB `#/user/devices/{id}/borrow` vẫn1ảnh và `#/user/loans/{id}/return` vẫn trang riêng. Return đọc đủ `borrow_images` của chính mình; không popup trả C03.
 
 AppDialog native modal giữ inert nền/trap focus/Escape/backdrop/return focus. Popup truyền busy cả khi POST và unknown; Hủy/×/ngoài/Escape chỉ đóng khi chưa gửi/known error. Unknown chỉ đối soát GET/dọn draft, không retry. Success đóng, notice và gọi state No16 load bằng **applied** filters/page (có sửa trang hợp lệ); focus tới action dòng sau refresh, fallback summary nếu dòng biến mất. Identity/dispose chặn focus/request cũ. [Test và ảnh desktop/mobile](<checkpoints/t5-c02-borrow-popup-multi-image.md>).

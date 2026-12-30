@@ -2,12 +2,16 @@
 declare(strict_types=1);
 // PDO fault injection, no DB/HTTP or production test hook. Owned generated files are cleaned.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-require_once __DIR__ . '/../final-api/app/model/loan.php';
+require_once __DIR__ . '/../final-api/app/controller/loan_common.php';
 final class LoanOutcomePdo extends PDO
 {
     public bool $active = false;
     public function __construct(private string $outcome) {}
     public function beginTransaction(): bool { $this->active = true; return true; }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return new LoanOutcomeStatement();
+    }
     public function inTransaction(): bool { return $this->active; }
     public function rollBack(): bool
     {
@@ -16,8 +20,35 @@ final class LoanOutcomePdo extends PDO
         $this->active = false; return true;
     }
 }
+final class LoanOutcomeStatement extends PDOStatement
+{
+    public function __construct() {}
+}
 $checks = 0;
+$fixturePath = __DIR__ . '/../database/fixtures/borrow/seed-borrow-01.png';
+$fixtureFile = ['name' => 'photo.png', 'type' => 'image/png', 'tmp_name' => $fixturePath,
+    'error' => UPLOAD_ERR_OK, 'size' => filesize($fixturePath)];
+if (LoanInput::borrowImages(['image' => $fixtureFile]) !== $fixtureFile) throw new RuntimeException('Legacy borrow input lost its single-file shape');
+++$checks;
+$group = [];
+foreach ($fixtureFile as $key => $value) $group[$key] = [$value];
+if (LoanInput::borrowImages(['images' => $group]) !== [$fixtureFile]) throw new RuntimeException('NC one-file list lost its list shape');
+++$checks;
 $write = new ReflectionMethod(LoanModel::class, 'write');
+// Save-time validation preserves the caller's field, including a one-item NC list.
+foreach ([[1, true, 'image'], [1, false, 'images.0'], [2, true, 'image']] as [$phase, $single, $field]) {
+    $pdo = new LoanOutcomePdo('ok');
+    $file = ['error' => UPLOAD_ERR_PARTIAL];
+    try {
+        $write->invoke(new LoanModel($pdo, 1), static fn(): array => [23, $phase, $single ? $file : [$file]]);
+        throw new RuntimeException('Expected save-time image failure');
+    } catch (ApiException $error) {
+        if ($error->status !== 422 || array_keys($error->errors) !== [$field]) throw new RuntimeException('Save-time image field changed');
+        ++$checks;
+        if ($pdo->active) throw new RuntimeException('Save-time validation did not roll back');
+        ++$checks;
+    }
+}
 foreach (['throw', 'false', 'ok'] as $outcome) {
     $pdo = new LoanOutcomePdo($outcome);
     $original = new PDOException('Injected lock timeout');

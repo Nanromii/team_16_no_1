@@ -1,16 +1,18 @@
 # Hướng dẫn tích hợp helper upload ảnh dùng chung
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+
+> **T5-B01 — 30/12/2026:** orchestration No9 nhiều ảnh ở Controller/Model, helper dưới đây vẫn chỉ1file/lần. [HTTP337/outcome17/browser66](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS trên runtime pin;10×2MiB và JSON413CGI đều bật. Field create `images[]` hoặc `image` cũ; No10 chỉ `image`. DB/files chưa atomic qua crash, unknown giữ file đối soát.
 
 ## 1. Phạm vi
 
 `final-api/app/common/upload.php` chỉ cung cấp helper kiểm tra/lưu/dọn một ảnh.
-Helper không tự gom nhiều ảnh và không tạo endpoint upload công khai, token temp-upload, resize hoặc cloud storage. **T5-C02** gom1–5ảnh ở controller/model mượn, gọi nguyên helper cho từng file; helper gốc không thay đổi.
+Helper không tự gom nhiều ảnh và không tạo endpoint upload công khai, token temp-upload, resize hoặc cloud storage. **T5-B01** gom1–10ảnh thiết bị khi tạo; **T5-C02** gom1–5ảnh ở controller/model mượn, gọi nguyên helper cho từng file; helper gốc không thay đổi.
 
 Helper dùng chung cho:
 
 - Avatar phòng: preset `avatar`, field `avatar`, thư mục `final-api/web/avatar`.
-- Thiết bị: preset `device`, field `image`, thư mục `final-api/web/device`.
+- Thiết bị: preset `device`, field `image` hoặc `images[]`1–10 khi tạo (B01), thư mục `final-api/web/device`.
 - Mượn/trả BB: preset `borrow`, field `image`, thư mục `final-api/web/borrow`. NC mượn T5-C02 dùng lựa chọn `images[]`1–5file trên **cùng** `borrow.php`; không gửi cả `image` và `images[]`. Trả BB vẫn1ảnh.
 
 DB chỉ lưu tên file do helper trả về, không lưu đường dẫn tuyệt đối hoặc URL.
@@ -99,6 +101,26 @@ metadata có `tmp_name` là đường dẫn máy. Chỉ truyền basename do
 ### Tổng quan Admin T5-C01 không tải hoặc ghi ảnh
 
 `dashboard.php` chỉ đọc projection số liệu/tối đa5 lượt; không JOIN bảng ảnh, không gọi upload helper và không đổi preset/cleanup nghiệp vụ. Trường hợp nhiều ảnh không nhân count/list đã được [suite T5-C01](<checkpoints/t5-c01-admin-overview.md>) kiểm trên DB/API copy riêng. Ảnh/tệp tạo trong browser create→borrow→return là fixture của luồng T4; cleanup theo tag chỉ dọn file hết tham chiếu, không seed/upload người dùng. Không suy từ overview rằng NC nhiều ảnh đã làm.
+
+### Đánh giá multipart và cấu hình local cho T5-B01 (NC No9: 1–10 ảnh × 2 MiB)
+
+Luồng tạo thiết bị nhiều ảnh (`POST devices.php`, field `images[]`) giữ nguyên giới hạn mỗi ảnh `2 MiB` (`2,097,152` byte), `jpg/jpeg/png/gif`, và **không sửa helper `upload.php` hay XAMPP toàn máy**. Ngân sách request multipart trường hợp xấu nhất:
+
+- 10 ảnh × `2,097,152` byte = `20,971,520` byte (`20.00 MiB`).
+- Text fields UTF-8 tối đa (`step`, `code`, `device_type_id`, `name` 100 ký tự, `description` 1000 ký tự, `available_flag`) ≈ `4.4 KiB`.
+- Multipart boundaries & headers (16 parts, tên file Unicode dài, boundary tối đa 70 ký tự) ≈ `16–32 KiB`.
+- **Tổng worst-case ≈ `21,008,520` byte (`~20.04 MiB`)**.
+
+| Tham số | Mức T4 BB | Profile local cho T5-B01 (ngoài Git) | Lý do / lưu ý |
+|---|---|---|---|
+| `upload_max_filesize` | `8M` | `8M` (tối thiểu `≥ 2M`) | PHP vẫn để ứng dụng kiểm chặt `2 MiB` nhằm trả JSON `422` cho ảnh `2 MiB + 1 byte`. |
+| `max_file_uploads` | mặc định PHP `20` | `20` (bắt buộc `≥ 11`) | Nếu `< 11`, PHP âm thầm cắt bớt file trước khi vào controller thay vì để PHP trả `422` khi gửi 11–20 ảnh. |
+| `post_max_size` | `12M` | `24M` (`25,165,824` byte) | Đủ biên cho `10 × 2 MiB` (~20.04 MiB) + ~4 MiB dự phòng mà vẫn giữ trần thực để kiểm `413` (`24M + 1 byte`). Không đặt `0`/`-1` để né test. |
+| Apache `LimitRequestBody` | `16M` / `32M` | `32M` (`> post_max_size`) | Cho phép body `24M + 1 byte` đi tới PHP/controller để trả JSON `413` thay vì HTML 413 của Apache. |
+| Nginx `client_max_body_size` | N/A local | `≥ 32M` (`> post_max_size`) | Tương tự Apache khi chạy sau proxy. |
+| `memory_limit` / `max_input_time` | `128M` / `60s` | Giữ `≥ 128M` / `60s` | `finfo`/`getimagesize` kiểm trên temp file đĩa, không decode đồng thời cả 10 bitmap vào RAM. |
+
+Không tự sửa `php.ini`/`httpd.conf` của XAMPP. Cấu hình `post_max_size=24M` chỉ dùng trong file ini riêng ngoài Git khi chạy profile test `10 × 2 MiB` (`NO1_CHECK_10X2M=1`); với `php -S` built-in, request vượt `post_max_size` vẫn có thể trả HTML 413 trước PHP — cần Apache + PHP CGI riêng để kiểm envelope JSON `413`.
 
 ## 5. Kiểm thử CLI
 

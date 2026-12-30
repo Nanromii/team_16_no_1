@@ -1,6 +1,8 @@
 # API client Vue dùng chung — T2-C01
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+
+> **T5-B01 — 30/12/2026:** không đổi singleton client. No9 tạo `FormData`, `append("images[]", file)` theo thứ tự1–10ảnh (hoặc `image`1ảnh cũ), không tự đặt Content-Type; `errors.images` chứa vị trí1-based. Detail/create có `images[]`, list chỉ `image`. [Contract](<api-contract.md>) / [test337HTTP/66browser](<checkpoints/t5-b01-device-multi-image-create.md>);413/422 giữ draft, final unknown khóa writer/không replay. No10 chưa là B02.
 
 Client: [api.js](<../final-frontend/src/services/api.js>), native `fetch`, không thêm dependency. Dùng singleton mặc định để A/B/C chia sẻ CSRF token trong bộ nhớ. Không tạo wrapper riêng, không lưu token/cookie/mật khẩu vào localStorage hoặc log.
 
@@ -145,4 +147,4 @@ form.set('borrow_note', note)
 await api.post('borrow.php', form) // Singleton/CSRF/credentials/boundary như cũ.
 ```
 
-Không gửi `image` đồng thời, không gửi user_id/audit.1–5file≤5MiB, lỗi `images`/`images.<index>` giữ File/draft trong memory. API client không retry. Response201 principal projection thêm `borrow_images`, vẫn giữ `borrow_image` ảnh đầu cho BB. Popup dùng state chung với route BB; unknown khóa submit/Cancel/×/Escape/backdrop, chỉ có **Đối soát danh sách** bỏ draft và GET lại, không POST cũ. Logout/identity/unmount bỏ dữ liệu+objectURL, stale response không phục hồi form. [Contract](<api-contract.md#13-t5-c02-65--popup-mượn-và-nhiều-ảnh>) và [ma trận C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>).
+Không gửi `image` đồng thời, không gửi user_id/audit.1–5file≤5MiB, lỗi `images`/`images.<index>` giữ File/draft trong memory. API client không retry. Response201 principal projection thêm `borrow_images`, vẫn giữ `borrow_image` ảnh đầu cho BB. Popup dùng state chung với route BB; unknown khóa submit/Cancel/×/Escape/backdrop, chỉ có **Đối soát danh sách** bỏ draft và GET lại, không POST cũ. Logout/identity/unmount bỏ dữ liệu+objectURL, stale response không phục hồi form. [Contract](<api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>) và [ma trận C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>).

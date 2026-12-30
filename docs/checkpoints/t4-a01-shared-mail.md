@@ -1,6 +1,6 @@
 # Checkpoint T4-A01 — Email dùng chung (#32)
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
 - **Issue:** [T4-A01 — #32](https://github.com/Nanromii/team_16_no_1/issues/32)
 - **Pull Request:** [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)

@@ -1,0 +1,467 @@
+<?php
+declare(strict_types=1);
+/**
+ * Real HTTP/PDO T5-B01 multi-image create acceptance suite (CLI only).
+ * Usage: php tests/device_multi_image_check.php <DISPOSABLE_API_ROOT>
+ * Env: NO1_TEST_DSN / USER / PASS (final_course_t4_b03 or final_course_t4_b02),
+ *      NO1_TEST_BASE_URL=http://127.0.0.1:8000/app/controller/devices.php
+ *      Optional: NO1_CHECK_10X2M=1 (when server post_max_size >= 24M)
+ *                NO1_CHECK_413=1 + NO1_TEST_POST_LIMIT_BYTES (e.g. 25165824)
+ */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+
+$checks = 0;
+function check(bool $ok, string $label): void
+{
+    global $checks;
+    if (!$ok) throw new RuntimeException('FAIL: ' . $label);
+    ++$checks;
+}
+function endpoint(string $path): string
+{
+    $base = getenv('NO1_TEST_BASE_URL');
+    return substr($base, 0, strrpos($base, '/') + 1) . $path;
+}
+function curl_request(
+    array $session,
+    array $query,
+    array $fields,
+    array $files = [],
+    string $method = 'POST',
+    string $path = 'devices.php',
+    string $fileField = 'images[]'
+): CurlHandle {
+    $url = endpoint($path) . ($query ? '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '');
+    $ch = curl_init($url);
+    $headers = ['Accept: application/json', 'Expect:'];
+    if (isset($session['token'])) $headers[] = 'X-CSRF-Token: ' . $session['token'];
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 60,
+        CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_NOPROXY => '*', CURLOPT_COOKIE => $session['cookie'] ?? '',
+        CURLOPT_HTTPHEADER => $headers, CURLOPT_CUSTOMREQUEST => $method,
+    ]);
+    if ($method === 'POST') {
+        $post = [];
+        foreach ($fields as $name => $value) {
+            if (is_array($value)) {
+                foreach ($value ?: [''] as $k => $v) $post[$name . '[' . $k . ']'] = $v;
+            } else {
+                $post[$name] = $value ?? '';
+            }
+        }
+        if ($files !== []) {
+            if ($fileField === 'images[]') {
+                foreach (array_values($files) as $idx => $file) {
+                    $post["images[$idx]"] = new CURLFile($file['path'], $file['mime'], $file['name']);
+                }
+            } elseif ($fileField === 'raw') {
+                foreach ($files as $key => $file) {
+                    $post[$key] = $file instanceof CURLFile ? $file : new CURLFile($file['path'], $file['mime'], $file['name']);
+                }
+            } else {
+                $file = $files[0];
+                $post[$fileField] = new CURLFile($file['path'], $file['mime'], $file['name']);
+            }
+        }
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $post);
+    }
+    return $ch;
+}
+function raw_request(array $session, array $query, string $body, string $contentType, string $method = 'POST', string $path = 'devices.php'): CurlHandle
+{
+    $ch = curl_request($session, $query, [], [], $method, $path);
+    $headers = ['Accept: application/json', 'Expect:', 'Content-Type: ' . $contentType];
+    if (isset($session['token'])) $headers[] = 'X-CSRF-Token: ' . $session['token'];
+    curl_setopt_array($ch, [CURLOPT_HTTPHEADER => $headers, CURLOPT_POSTFIELDS => $body]);
+    return $ch;
+}
+function response(CurlHandle $ch, string $raw): object
+{
+    $body = substr($raw, curl_getinfo($ch, CURLINFO_HEADER_SIZE));
+    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $json = json_decode($body, false, 512, JSON_THROW_ON_ERROR);
+    check(is_object($json) && ($json->success ?? null) === ($status < 300)
+        && ($json->code ?? null) === $status && is_object($json->errors ?? null)
+        && is_string($json->message ?? null) && property_exists($json, 'data'), "HTTP $status envelope");
+    if ($status >= 400) {
+        check($json->data === null && !preg_match('/SQLSTATE|PDOException|Stack trace|uq_devices|[A-Z]:[\\\\\/]/i', $body), 'Safe error response');
+    }
+    return $json;
+}
+function expect_json(CurlHandle $ch, int $expectedStatus, ?string $expectedField = null, ?string $messageContains = null): mixed
+{
+    $raw = curl_exec($ch);
+    check($raw !== false, 'HTTP transport error ' . curl_errno($ch));
+    $json = response($ch, (string) $raw);
+    check($json->code === $expectedStatus, "Expected HTTP $expectedStatus, got {$json->code}: {$json->message}");
+    if ($expectedField !== null) {
+        check(isset($json->errors->{$expectedField}) && is_string($json->errors->{$expectedField}), "errors.$expectedField");
+        if ($messageContains !== null) {
+            check(str_contains($json->errors->{$expectedField}, $messageContains), "errors.$expectedField contains '$messageContains' (got '{$json->errors->{$expectedField}}')");
+        }
+    }
+    return $json->data;
+}
+function login_session(string $login, string $password): array
+{
+    $cookie = '';
+    $send = function (string $path, ?array $body = null, ?string $token = null) use (&$cookie): object {
+        $session = ['cookie' => $cookie];
+        if ($token !== null) $session['token'] = $token;
+        $ch = $body === null
+            ? curl_request($session, [], [], [], 'GET', $path)
+            : raw_request($session, [], json_encode($body, JSON_THROW_ON_ERROR), 'application/json', 'POST', $path);
+        $raw = curl_exec($ch);
+        check($raw !== false, 'Session transport');
+        $headers = substr((string) $raw, 0, curl_getinfo($ch, CURLINFO_HEADER_SIZE));
+        if (preg_match_all('/^Set-Cookie:\s*([^;\r\n]+)/mi', $headers, $m) && $m[1]) $cookie = end($m[1]);
+        $json = response($ch, (string) $raw);
+        check($json->code === 200, 'Session/login 200');
+        return $json->data;
+    };
+    $guest = $send('session.php');
+    $send('login.php', ['login' => $login, 'password' => $password], $guest->csrf_token);
+    $after = $send('session.php');
+    return ['cookie' => $cookie, 'token' => $after->csrf_token];
+}
+function image_fixture(string $kind = 'png', string $label = 'photo'): array
+{
+    global $tmpDir;
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+    $gif = base64_decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==');
+    $jpg = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAP/EABQRBAAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAT8Q/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//9oACAECAAEFAP/EABQQAQAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//2Q==');
+    $bytes = match ($kind) {
+        'exact' => $png . str_repeat('x', 2 * 1024 * 1024 - strlen($png)),
+        'big' => $png . str_repeat('x', 2 * 1024 * 1024 + 1 - strlen($png)),
+        'gif' => $gif,
+        'jpg', 'jpeg' => $jpg,
+        'fake' => 'not an image',
+        'empty' => '',
+        'mismatch' => $png,
+        default => $png,
+    };
+    $ext = match ($kind) {
+        'gif' => 'gif', 'jpg', 'jpeg', 'mismatch' => $kind === 'mismatch' ? 'jpg' : $kind,
+        'extension' => 'php', default => 'png',
+    };
+    $path = $tmpDir . '/' . bin2hex(random_bytes(6));
+    check(file_put_contents($path, $bytes) === strlen($bytes), 'Write fixture');
+    // Deliberately untrusted client MIME.
+    return ['path' => $path, 'mime' => $kind === 'fake' ? 'image/png' : 'text/plain', 'name' => "$label.$ext"];
+}
+function disk_snapshot(string $dir): array
+{
+    $out = [];
+    foreach (new DirectoryIterator($dir) as $file) {
+        if ($file->isDot()) continue;
+        if ($file->isLink()) throw new RuntimeException('Refusing symlink in upload dir');
+        $out[$file->getFilename()] = $file->isFile() ? hash_file('sha256', $file->getPathname()) : 'dir';
+    }
+    ksort($out);
+    return $out;
+}
+function data_snapshot(): array
+{
+    global $pdo, $apiRoot;
+    $out = [];
+    foreach (['device_types', 'devices', 'device_images', 'transactions', 'transaction_images'] as $table) {
+        $out[$table] = $pdo->query("SELECT * FROM $table ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+    }
+    $out['files_device'] = disk_snapshot("$apiRoot/web/device");
+    return $out;
+}
+function readonly_check(CurlHandle $ch, int $status, ?string $field = null, ?string $contains = null): mixed
+{
+    $before = data_snapshot();
+    $res = expect_json($ch, $status, $field, $contains);
+    check(data_snapshot() === $before, 'Read-only/rejected request left DB and files unchanged');
+    return $res;
+}
+
+require_once __DIR__ . '/b02_test_common.php';
+$apiRoot = realpath($argv[1] ?? '') ?: throw new RuntimeException('Pass disposable API root.');
+$pdo = b02_database($apiRoot);
+$adminLogin = getenv('NO1_TEST_ADMIN_LOGIN') ?: 'admin001';
+$adminPass = getenv('NO1_TEST_ADMIN_PASS') ?: 'AdminDemo123';
+$admin = login_session($adminLogin, $adminPass);
+b02_probe_api($pdo, $admin);
+$original = data_snapshot();
+$ownedTypes = $ownedDevices = $triggers = [];
+$userId = null;
+$tag = 'T5B01-' . bin2hex(random_bytes(5));
+$tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $tag;
+check(mkdir($tmpDir, 0700), 'Create temp fixture dir');
+$failure = null;
+
+try {
+    // Own type & user fixtures (never touch seed rows).
+    $exists = $pdo->prepare('SELECT 1 FROM device_types WHERE code=?');
+    $type = null;
+    for ($i = 0; $i < 676; ++$i) {
+        $code = chr(65 + intdiv($i, 26)) . chr(65 + $i % 26);
+        $exists->execute([$code]);
+        if ($exists->fetchColumn() !== false) continue;
+        $name = "$tag $code";
+        $pdo->prepare('INSERT INTO device_types(code,name,max_hours,description) VALUES(?,?,8,?)')->execute([$code, $name, $tag]);
+        $type = ['id' => (int) $pdo->lastInsertId(), 'code' => $code, 'name' => $name];
+        $ownedTypes[] = $type['id'];
+        break;
+    }
+    check($type !== null, 'Created disposable device type');
+
+    $userEmail = strtolower($tag) . '@example.invalid';
+    $userPass = bin2hex(random_bytes(10));
+    $pdo->prepare('INSERT INTO users(email,password,name,introduction,status) VALUES(?,?,?,?,1)')
+        ->execute([$userEmail, password_hash($userPass, PASSWORD_DEFAULT), $tag, $tag]);
+    $userId = (int) $pdo->lastInsertId();
+    $user = login_session($userEmail, $userPass);
+
+    $png = image_fixture('png', 'one');
+    $jpg = image_fixture('jpg', 'two');
+    $gif = image_fixture('gif', 'three');
+    $jpeg = image_fixture('jpeg', 'four');
+    $fields = fn (string $suffix, string $step = 'create') => [
+        'step' => $step, 'code' => $type['code'] . $suffix,
+        'device_type_id' => (string) $type['id'],
+        'name' => "$tag $suffix", 'description' => "$tag desc $suffix", 'available_flag' => '1',
+    ];
+
+    // 1. Auth & CSRF on validate/create with images[].
+    foreach (['validate', 'create'] as $step) {
+        foreach ([[], $user, ['cookie' => $admin['cookie']], ['cookie' => $admin['cookie'], 'token' => str_repeat('a', 64)]] as $s) {
+            readonly_check(curl_request($s, [], $fields('A001', $step), [$png, $jpg]), 403);
+        }
+    }
+
+    // 2. Count/shape/mixed/malformed rejections (read-only).
+    readonly_check(curl_request($admin, [], $fields('B001'), []), 422, 'image');
+    readonly_check(curl_request($admin, [], $fields('B001'), array_fill(0, 11, $png)), 422, 'images', '10');
+    readonly_check(curl_request($admin, [], $fields('B001'), [$png], 'POST', 'devices.php', 'images'), 422, 'images');
+    readonly_check(curl_request($admin, [], $fields('B001'), [
+        'image' => $png, 'images[0]' => $jpg,
+    ], 'POST', 'devices.php', 'raw'), 422, 'images');
+    readonly_check(curl_request($admin, [], $fields('B001'), [
+        'images[0]' => $png, 'images[2]' => $jpg,
+    ], 'POST', 'devices.php', 'raw'), 422, 'images');
+    readonly_check(curl_request($admin, [], $fields('B001'), [
+        'images[first]' => $png,
+    ], 'POST', 'devices.php', 'raw'), 422, 'images');
+    readonly_check(curl_request($admin, [], $fields('B001'), [
+        'images[0][0]' => $png,
+    ], 'POST', 'devices.php', 'raw'), 422, 'images');
+    readonly_check(curl_request($admin, [], $fields('B001') + ['images' => 'text'], []), 422, 'images');
+
+    // 3. Partial bad file among valid files rejects ALL with 1-based position.
+    foreach (['fake', 'empty', 'big', 'mismatch', 'extension'] as $badKind) {
+        readonly_check(
+            curl_request($admin, [], $fields('B002', 'validate'), [$png, image_fixture($badKind, 'bad'), $gif]),
+            422, 'images', 'Ảnh thứ 2:'
+        );
+        readonly_check(
+            curl_request($admin, [], $fields('B002', 'create'), [$png, image_fixture($badKind, 'bad'), $gif]),
+            422, 'images', 'Ảnh thứ 2:'
+        );
+    }
+
+    // 4. Validate step with 3 valid images is strictly read-only.
+    $validRes = readonly_check(curl_request($admin, [], $fields('C001', 'validate'), [$jpg, $png, $gif]), 200);
+    check($validRes->valid === true, 'validate 3 images returns valid=true');
+
+    // 5. Create with 3 images preserves exact selected order, sort_order 1..3, thumbnail on Admin & User, no multiplication.
+    $created3 = expect_json(curl_request($admin, [], $fields('C001'), [$jpg, $png, $gif]), 201);
+    $ownedDevices[] = $created3->id;
+    check(is_array($created3->images) && count($created3->images) === 3, 'create returned 3 images');
+    $exts = array_map(fn ($img) => strtolower(pathinfo($img->file_name, PATHINFO_EXTENSION)), $created3->images);
+    check($exts === ['jpg', 'png', 'gif'], 'sort_order matches exact selected order jpg -> png -> gif');
+    check(array_column($created3->images, 'sort_order') === [1, 2, 3], 'sort_order strictly 1,2,3');
+    check($created3->image == $created3->images[0], 'primary image matches sort_order 1');
+    foreach ($created3->images as $img) {
+        check(is_file("$apiRoot/web/device/{$img->file_name}"), 'saved image exists on disk');
+    }
+
+    // Admin detail & list (no row multiplication).
+    $adminDetail = expect_json(curl_request($admin, ['id' => (string) $created3->id], [], [], 'GET'), 200);
+    check($adminDetail == $created3, 'Admin GET detail matches create response');
+    $adminList = expect_json(curl_request($admin, ['q' => $created3->code], [], [], 'GET'), 200);
+    check($adminList->pagination->total === 1 && count($adminList->items) === 1, 'Admin list does not multiply device with 3 images');
+    check($adminList->items[0]->image == $created3->images[0], 'Admin list thumbnail is sort_order 1');
+    check(!property_exists($adminList->items[0], 'images'), 'Admin list stays lean without images[] array');
+
+    // User list & detail (no row multiplication, thumbnail = sort_order 1, strict keys).
+    $userList = expect_json(curl_request($user, ['q' => $created3->code], [], [], 'GET', 'user_devices.php'), 200);
+    check($userList->pagination->total === 1 && count($userList->items) === 1, 'User list does not multiply device with 3 images');
+    check($userList->items[0]->image == $created3->images[0], 'User list thumbnail is sort_order 1');
+    $userDetail = expect_json(curl_request($user, ['id' => (string) $created3->id], [], [], 'GET', 'user_devices.php'), 200);
+    check($userDetail->image == $created3->images[0], 'User detail thumbnail is sort_order 1');
+    $userKeys = array_keys((array) $userDetail);
+    sort($userKeys);
+    $expectedUserKeys = ['code', 'current_transaction_id', 'description', 'device_type', 'id', 'image', 'is_mine', 'loan_status', 'name'];
+    check($userKeys === $expectedUserKeys, 'User projection keeps strict allowlist');
+
+    // 6. Update rejects images[] (B02 out of scope), preserves all 3 rows on no-file update, replaces only primary on single image update.
+    readonly_check(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), [$png, $gif]), 422, 'images');
+    $noFileEdit = expect_json(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), []), 200);
+    check($noFileEdit->images == $created3->images, 'Edit without file preserves all 3 images and order');
+    $replacePrimary = expect_json(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), [$jpeg], 'POST', 'devices.php', 'image'), 200);
+    check(count($replacePrimary->images) === 3
+        && $replacePrimary->images[0]->id === $created3->images[0]->id
+        && $replacePrimary->images[0]->file_name !== $created3->images[0]->file_name
+        && $replacePrimary->images[1] == $created3->images[1]
+        && $replacePrimary->images[2] == $created3->images[2], 'Single-image edit replaces only primary row and preserves secondary rows');
+    clearstatcache();
+    check(!is_file("$apiRoot/web/device/{$created3->images[0]->file_name}"), 'Replaced old primary file cleaned up');
+
+    // 7. Backward-compatible single-image create via `image`.
+    $createdSingle = expect_json(curl_request($admin, [], $fields('S001'), [$png], 'POST', 'devices.php', 'image'), 201);
+    $ownedDevices[] = $createdSingle->id;
+    check(count($createdSingle->images) === 1 && $createdSingle->image == $createdSingle->images[0], 'Legacy single image field creates 1 row');
+
+    // 7b. Create with 2 images including one exact 2 MiB boundary image (default mandatory check).
+    $exact2m = image_fixture('exact', 'exact2m');
+    $created2 = expect_json(curl_request($admin, [], $fields('T002'), [$exact2m, $gif]), 201);
+    $ownedDevices[] = $created2->id;
+    check(count($created2->images) === 2 && array_column($created2->images, 'sort_order') === [1, 2], '2 images created with sort_order 1..2');
+    check(filesize("$apiRoot/web/device/{$created2->images[0]->file_name}") === 2 * 1024 * 1024, 'Exact 2 MiB file saved intact');
+    check(strtolower(pathinfo($created2->images[1]->file_name, PATHINFO_EXTENSION)) === 'gif', '2nd image preserves order');
+    // borrow_options.php reads thumbnail via UserDeviceSearchModel without multiplying rows.
+    $borrowOptions = expect_json(curl_request($user, ['device_id' => (string) $created2->id], [], [], 'GET', 'borrow_options.php'), 200);
+    check($borrowOptions->device->id === $created2->id && $borrowOptions->device->image == $created2->images[0], 'borrow_options returns smallest sort_order thumbnail');
+
+    // 7c. Empty multipart slot (UPLOAD_ERR_NO_FILE) in images[] (both sole empty and mixed with valid).
+    $boundary = 'T5B01Empty' . bin2hex(random_bytes(4));
+    $makePart = static function (string $name, string $value) use ($boundary): string {
+        return "--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n";
+    };
+    $emptyBody = '';
+    foreach ($fields('E001') as $k => $v) $emptyBody .= $makePart($k, $v);
+    $emptyBody .= "--$boundary\r\nContent-Disposition: form-data; name=\"images[]\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n";
+    $emptyBody .= "--$boundary--\r\n";
+    readonly_check(raw_request($admin, [], $emptyBody, "multipart/form-data; boundary=$boundary"), 422, 'images');
+
+    $mixedEmptyBody = '';
+    foreach ($fields('E002') as $k => $v) $mixedEmptyBody .= $makePart($k, $v);
+    $mixedEmptyBody .= "--$boundary\r\nContent-Disposition: form-data; name=\"images[]\"; filename=\"ok.png\"\r\nContent-Type: image/png\r\n\r\n" . file_get_contents($png['path']) . "\r\n";
+    $mixedEmptyBody .= "--$boundary\r\nContent-Disposition: form-data; name=\"images[]\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n";
+    $mixedEmptyBody .= "--$boundary--\r\n";
+    readonly_check(raw_request($admin, [], $mixedEmptyBody, "multipart/form-data; boundary=$boundary"), 422, 'images', 'Ảnh thứ 2:');
+
+    // 8. Exact 10 images boundary succeeds in exact order.
+    $tenKinds = ['png', 'jpg', 'gif', 'jpeg', 'png', 'jpg', 'gif', 'jpeg', 'png', 'jpg'];
+    $tenFiles = array_map(fn ($k, $i) => image_fixture($k, "ten_$i"), $tenKinds, array_keys($tenKinds));
+    $created10 = expect_json(curl_request($admin, [], $fields('T010'), $tenFiles), 201);
+    $ownedDevices[] = $created10->id;
+    check(count($created10->images) === 10 && array_column($created10->images, 'sort_order') === range(1, 10), '10 images created with sort_order 1..10');
+    $expectedExts = array_map(fn ($k) => $k, $tenKinds);
+    $actualExts = array_map(fn ($img) => strtolower(pathinfo($img->file_name, PATHINFO_EXTENSION)), $created10->images);
+    check($actualExts === $expectedExts, '10 images order preserved');
+    $list10 = expect_json(curl_request($admin, ['q' => $created10->code], [], [], 'GET'), 200);
+    check($list10->pagination->total === 1, '10-image device counted once');
+
+    // 9. DB fault on 3rd image INSERT rolls back device + image rows #1/#2 AND cleans ALL moved files.
+    $trigger = 't5b01_' . bin2hex(random_bytes(5));
+    $triggers[] = $trigger;
+    $faultCode = $type['code'] . 'F003';
+    $pdo->exec("CREATE TRIGGER `$trigger` BEFORE INSERT ON device_images FOR EACH ROW BEGIN
+        IF NEW.sort_order = 3 AND EXISTS(SELECT 1 FROM devices WHERE id = NEW.device_id AND code = " . $pdo->quote($faultCode) . ") THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'isolated T5-B01 fault on image 3';
+        END IF;
+    END");
+    try {
+        readonly_check(curl_request($admin, [], $fields('F003'), [$png, $jpg, $gif]), 500);
+        $checkFault = $pdo->prepare('SELECT COUNT(*) FROM devices WHERE code=?');
+        $checkFault->execute([$faultCode]);
+        check((int) $checkFault->fetchColumn() === 0, 'Rolled-back faulted device left no DB row');
+    } finally {
+        $pdo->exec("DROP TRIGGER `$trigger`");
+        $triggers = array_values(array_filter($triggers, fn ($t) => $t !== $trigger));
+    }
+
+    // 9b. Filesystem fault during multi-image create rolls back DB and leaves zero orphan files.
+    $deviceDir = "$apiRoot/web/device";
+    $heldDir = "$apiRoot/web/$tag-device-held";
+    check(realpath($deviceDir) === $apiRoot . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'device' && !file_exists($heldDir), 'Safe disposable dir paths for FS fault');
+    check(rename($deviceDir, $heldDir), 'Hold disposable upload dir');
+    try {
+        check(file_put_contents($deviceDir, $tag) === strlen($tag), 'Block disposable upload dir');
+        $beforeFsRows = $pdo->query('SELECT * FROM devices ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+        expect_json(curl_request($admin, [], $fields('F004'), [$png, $jpg, $gif]), 500);
+        check($pdo->query('SELECT * FROM devices ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) === $beforeFsRows, 'FS fault rolls back device row');
+    } finally {
+        if (is_file($deviceDir) && file_get_contents($deviceDir) === $tag) unlink($deviceDir);
+        check(rename($heldDir, $deviceDir), 'Restore disposable upload dir');
+    }
+
+    // 10. DELETE 3-image device removes DB rows AND all 3 files.
+    $beforeDel = array_column($replacePrimary->images, 'file_name');
+    expect_json(curl_request($admin, ['id' => (string) $created3->id], [], [], 'DELETE'), 200);
+    $ownedDevices = array_values(array_filter($ownedDevices, fn ($id) => $id !== $created3->id));
+    clearstatcache();
+    foreach ($beforeDel as $f) {
+        check(!is_file("$apiRoot/web/device/$f"), "DELETE removed file $f");
+    }
+
+    // 11. Optional 10 x 2 MiB real upload test (enabled when local post_max_size >= 24M).
+    $skipped = [];
+    if (getenv('NO1_CHECK_10X2M') === '1') {
+        $exactFiles = array_map(fn ($i) => image_fixture('exact', "m2_$i"), range(1, 10));
+        $created20m = expect_json(curl_request($admin, [], $fields('M020'), $exactFiles), 201);
+        $ownedDevices[] = $created20m->id;
+        check(count($created20m->images) === 10 && array_column($created20m->images, 'sort_order') === range(1, 10), '10x2MiB multipart create succeeded');
+    } else {
+        $skipped[] = '10x2MiB (NO1_CHECK_10X2M=1)';
+        echo "NOT RUN: optional 10x2MiB (set NO1_CHECK_10X2M=1 with post_max_size>=24M).\n";
+    }
+
+    // 12. Optional JSON 413 test (requires CGI/Apache SAPI passing body > post_max_size to PHP).
+    if (getenv('NO1_CHECK_413') === '1') {
+        $limit = (int) (getenv('NO1_TEST_POST_LIMIT_BYTES') ?: 24 * 1024 * 1024);
+        check($limit > 0 && $limit <= 64 * 1024 * 1024, 'Bounded post limit');
+        readonly_check(raw_request($admin, [], str_repeat('x', $limit + 1), 'multipart/form-data; boundary=T5B01Large'), 413);
+    } else {
+        $skipped[] = 'JSON413 (NO1_CHECK_413=1)';
+        echo "NOT RUN: optional 413 (set NO1_CHECK_413=1 with server post limit).\n";
+    }
+} catch (Throwable $e) {
+    $failure = $e;
+} finally {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    foreach ($triggers as $t) { try { $pdo->exec("DROP TRIGGER IF EXISTS `$t`"); } catch (Throwable) {} }
+    foreach ($ownedDevices as $id) {
+        try {
+            $pdo->prepare('DELETE FROM transactions WHERE device_id=?')->execute([$id]);
+            $pdo->prepare('DELETE FROM devices WHERE id=?')->execute([$id]);
+        } catch (Throwable) {}
+    }
+    foreach ($ownedTypes as $id) {
+        try {
+            $s = $pdo->prepare('SELECT id FROM devices WHERE device_type_id=?');
+            $s->execute([$id]);
+            foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $did) {
+                $pdo->prepare('DELETE FROM devices WHERE id=?')->execute([(int) $did]);
+            }
+            $pdo->prepare('DELETE FROM device_types WHERE id=?')->execute([$id]);
+        } catch (Throwable) {}
+    }
+    if ($userId !== null) {
+        try { $pdo->prepare('DELETE FROM users WHERE id=? AND name=?')->execute([$userId, $tag]); } catch (Throwable) {}
+    }
+    foreach (disk_snapshot("$apiRoot/web/device") as $name => $hash) {
+        if (array_key_exists($name, $original['files_device'])) continue;
+        if (!preg_match('/\A[a-f0-9]{32}\.(?:png|gif|jpe?g)\z/', $name)) continue;
+        $ref = $pdo->prepare('SELECT 1 FROM device_images WHERE file_name=? LIMIT 1');
+        $ref->execute([$name]);
+        if ($ref->fetchColumn() === false) @unlink("$apiRoot/web/device/$name");
+    }
+    foreach (new DirectoryIterator($tmpDir) as $f) if (!$f->isDot()) @unlink($f->getPathname());
+    @rmdir($tmpDir);
+    if ($failure === null) {
+        check(data_snapshot() === $original, 'FINALLY: DB and upload files restored to exact snapshot');
+    }
+}
+
+if ($failure !== null) throw $failure;
+if ($skipped !== []) {
+    echo "PASS (PARTIAL — NOT RUN: " . implode(', ', $skipped) . "): $checks checks; enable both flags for full acceptance.\n";
+} else {
+    echo "PASS: $checks checks; T5-B01 multi-image create, ordering, 10x2MiB, JSON413, rollback cleanup, backward compatibility verified.\n";
+}

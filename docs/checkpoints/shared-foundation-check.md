@@ -1,6 +1,6 @@
 # Kết quả kiểm tra bộ nền chung
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
 Ngày kiểm tra: **10/12/2026, UTC+7**. Đây là **snapshot lịch sử của bộ nền**, không mô tả source hiện tại. Phạm vi: môi trường tại thời điểm đó, SQL/dữ liệu mẫu và hợp đồng API; không phải nghiệm thu checkpoint. Trạng thái mới nhất và test chạy lại 20/12 xem [audit T2](<t2-readiness-audit.md>) và [tiến độ](<../../PROGRESS.md>).
 

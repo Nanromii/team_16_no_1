@@ -1,6 +1,6 @@
 # T4-B02 — No11: Lịch sử mượn
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
@@ -69,4 +69,4 @@ ALL01 browser mới26/12: No8/No11 **28 PASS**, gồm real filter/ảnh hai phas
 
 ## T5-C02 — phối hợp ảnh phase1
 
-C02 thêm images[]1–5file vào borrow.php, response principal thêm borrow_images; [contract](<../api-contract.md#13-t5-c02-65--popup-mượn-và-nhiều-ảnh>) giữ borrow_image ảnh đầu. **History B không đổi API/model**: subquery phase1 sort_order,id LIMIT1; count/items không nhân5. C02 HTTP kiểm actual5ảnh và1dòng/count, hồi quy History riêng; [kết quả mới](<t5-c02-borrow-popup-multi-image.md>). CSV #64 chưa triển khai/test, B cần giữ1transaction/row khi làm; không đánh dấu CSV done vì C02. Không tự nhận B đã review.
+C02 thêm images[]1–5file vào borrow.php, response principal thêm borrow_images; [contract](<../api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>) giữ borrow_image ảnh đầu. **History B không đổi API/model**: subquery phase1 sort_order,id LIMIT1; count/items không nhân5. C02 HTTP kiểm actual5ảnh và1dòng/count, hồi quy History riêng; [kết quả mới](<t5-c02-borrow-popup-multi-image.md>). CSV #64 chưa triển khai/test, B cần giữ1transaction/row khi làm; không đánh dấu CSV done vì C02. Không tự nhận B đã review.

@@ -143,13 +143,14 @@ class LoanModel
         try {
             [$id, $phase, $file] = $operation();
             // Legacy callers/return supply one PHP file array; NC borrow supplies a list.
-            $files = array_key_exists('error', $file) ? [$file] : $file;
+            $singleImage = array_key_exists('error', $file);
+            $files = $singleImage ? [$file] : $file;
             if (!array_is_list($files) || count($files) < 1 || count($files) > ($phase === 1 ? 5 : 1)) {
                 throw upload_field_error('images', 'Danh sách ảnh không hợp lệ.');
             }
             $image = $this->db->prepare('INSERT INTO transaction_images (transaction_id,type,file_name,sort_order) VALUES (?,?,?,?)');
             foreach ($files as $index => $upload) {
-                $filename = upload_save_image($upload, $phase === 1 ? 'images.' . $index : 'image', 'borrow');
+                $filename = upload_save_image($upload, $singleImage ? 'image' : 'images.' . $index, 'borrow');
                 $filenames[] = $filename; // Own it BEFORE the image INSERT can fail.
                 $image->execute([$id, $phase, $filename, $index + 1]);
             }

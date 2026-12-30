@@ -1,6 +1,8 @@
 # Cơ sở dữ liệu dùng chung No1
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<../docs/checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<../docs/checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<../docs/checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<../docs/checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<../docs/checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+
+> **T5-B01 — 30/12/2026:** No9 nhiều ảnh dùng nguyên `device_images`/UNIQUE(device_id,sort_order), không migration/seed mới. [PR73/checkpoint](<../docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi HTTP337/writer2774/outcome17/browser66 PASS trên DB riêng; `sort_order=1..N`, detail `images[]`, list/options chỉ thumbnail không nhân count. Dọn known rollback có refcheck, unknown không unlink. PR73 đã merge main `db79eeb` / #62 Closed; smoke sau merge chưa được xác minh trong lượt này; snapshot cũ nói NC chưa làm không áp dụng B01 trên PR.
 
 ## 1. Phạm vi và nguyên tắc
 

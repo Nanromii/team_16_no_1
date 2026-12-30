@@ -1,6 +1,8 @@
 # PROGRESS — Nhóm 16 — No1: Quản lý mượn và trả thiết bị
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<docs/checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<docs/checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<docs/checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<docs/checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<docs/checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+
+> **T5-B01 #62 — 30/12/2026:** [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73) đã merge main `db79eeb`, #62 Closed. No9 tạo1–10ảnh giữ tương thích1ảnh; [matrix/bằng chứng](<docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi kết quả trước merge trên runtime pin. Chưa ghi nhận smoke main mới trong lượt xử lý PR71, không tự nhận Completed.
 >
 > **Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm. Đợt bổ sung docs/checklist T4 tiếp tục tại [#57](https://github.com/Nanromii/team_16_no_1/issues/57) / [PR58](https://github.com/Nanromii/team_16_no_1/pull/58), không phải T5-ALL.
 
@@ -49,9 +51,9 @@ Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được g
 | Thành viên | Họ tên / MSSV / Email / GitHub | Mảng phụ trách trọn luồng | Điểm BB | Điểm NC | Review chéo | Trạng thái nghiệp vụ (không tính helper/client) |
 |---|---|---|---:|---:|---|---|
 | **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | T2 đã nghiệm thu; BB T4 và mail đã main PR56/#41 Closed; No15 T5 chưa bắt đầu, NC chưa làm |
-| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | T2 đã nghiệm thu; BB T4 No4/No8–11 đã main, final test và smoke main02ba1db đạt; NC chưa làm |
+| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | T2 đã nghiệm thu; BB T4 No4/No8–11 đã main, final test và smoke main02ba1db đạt; B01 đã merge PR73/#62 Closed, chưa xác minh smoke main mới; NC khác chưa làm |
 | **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 đã nghiệm thu; BB T4 No7/16/17/18 đã main PR56/#41 Closed; Tổng quan T5-C01 #60 Completed/PR70 merged/#60 Closed; popup mượn T5-C02 đang triển khai/test trên branch, chưa Completed; NC khác chưa làm |
-| **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | T4 hoàn thành phần bắt buộc; T5-C01 Completed; T5-C02 đang triển khai/test, chưa Completed; profile/NC khác chưa triển khai |
+| **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | T4 hoàn thành phần bắt buộc; T5-C01 Completed; B01 merged PR73/#62 Closed; T5-C02 đang triển khai/test, chưa Completed; profile/NC khác chưa triển khai |
 
 Thông tin thành viên được điền theo nội dung nhóm cung cấp ngày **07/12/2026**; email không thay thế username GitHub. Giữ nguyên ký hiệu A/B/C trong mã việc, điểm khối lượng và review chéo; việc điền thông tin không đánh dấu hoàn thành nghiệp vụ.
 
@@ -120,7 +122,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 ### Nâng cao (3 điểm, T5 tùy chọn)
 
-- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký nhiều ảnh thiết bị theo giới hạn trong đặc tả — **Chưa bắt đầu**.
+- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký1–10ảnh, tương thích `image` — **Merged / Closed — [#62](https://github.com/Nanromii/team_16_no_1/issues/62)/[PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)**. Implementation, test runtime pin và docs/checklist đã hoàn thiện ngày30/12; HTTP337/writer2774/outcome17/browser66 PASS,10×2MiB+CGI413 không skip. [Nguồn/matrix/giới hạn](<docs/checkpoints/t5-b01-device-multi-image-create.md>). PR73 đã merge main `db79eeb`/#62 Closed; chưa xác minh smoke exact-main trong lượt này, ô tổng chưa tick và không tự mở gate #63/#69.
 - [ ] **B-NC-02 — No10 (1 điểm)**: thêm/xóa riêng từng ảnh khi sửa, bảo đảm còn ảnh và thứ tự ảnh — **Chưa bắt đầu**.
 - [ ] **B-NC-03 — No11 (1 điểm)**: export CSV toàn bộ kết quả đúng bộ lọc, UTF-8/BOM và chống CSV injection theo đặc tả — **Chưa bắt đầu**.
 

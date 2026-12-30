@@ -1,6 +1,8 @@
 # Hợp đồng API dùng chung — No1
 
-> **Hiện trạng T5 — 28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) **Completed**: PR70 merged main `1297af4`, #60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS. [T5-C02 #65](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **In Progress** trên `feat/t5-c02-borrow-popup-multi-image`: popup mượn/1–5 ảnh đã triển khai và kiểm thử, chưa merge/Closed/Completed. No15/profile, popup trả C03, CSV, nhiều ảnh thiết bị và các NC khác chưa triển khai. Mọi kết quả/ngày/SHA T2/T4 bên dưới là lịch sử, không phải test mới T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+
+> **T5-B01 — 30/12/2026:** mục13 là hợp đồng No9 hiện hành trên PR73: `images[]`1–10ảnh hoặc `image`1ảnh; phần No10 vẫn BB. [Kết quả337HTTP/66browser và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã chạy runtime pin. PR73 đã merge main `db79eeb` / #62 Closed; các snapshot T4/T5-C01 bên dưới không phủ nhận phần B01 này.
 
 ## 1. Phạm vi và quy ước nền
 
@@ -152,12 +154,12 @@ Email activation dùng URL frontend `http://127.0.0.1:5173/#/activate?token=...`
 | `classrooms.php?id=…` DELETE | Admin + CSRF | Không | B02: 200 `data=null`; 409 nếu có lịch sử; 202 `data={"cleanup":"pending"}` nếu đã xóa nhưng lỗi dọn ảnh, không retry DELETE |
 | `devices.php` GET | Admin | id hoặc q,device_type_id,available_flags[],loan_statuses[],page,per_page | thiết bị hoặc items/pagination; No8 GET/DELETE Completed qua PR50/main7c0e67f, #36 Closed, CI/smoke main đạt; [checkpoint](<checkpoints/t4-b02-device-list.md>) |
 | `devices.php?suggest_code=1&device_type_id=…` GET | Admin | chỉ hai query trên; ID nguyên dương UINT | 200 `{code}`: prefix hiện tại + max suffix số + 1, không giữ chỗ; B03/PR55 merged, #37 Closed; đã có final ALL01 và smoke sau PR56 merge |
-| `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag tùy chọn,image bắt buộc cả hai step | 200 `{valid:true}` hoặc 201 + thiết bị; B03/PR55 merged, #37 Closed; đã có final ALL01 và smoke sau PR56 merge |
-| `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update,code,name,description; type/flag/image bỏ trống giữ DB | 200 `{valid:true}` hoặc thiết bị; chỉ đang rảnh, giữ ảnh cũ nếu không gửi File; B03/PR55 merged, #37 Closed; đã có final ALL01 và smoke sau PR56 merge |
+| `devices.php` POST multipart | Admin + CSRF | step=validate/create,code,device_type_id,name,description,available_flag tùy chọn; `image` (1 ảnh, tương thích cũ) **hoặc** `images[]` (1–10 ảnh, T5-B01 `#62`/PR `#73` — merged main `db79eeb`, #62 Closed), cấm gửi cả hai | 200 `{valid:true}` hoặc 201 + thiết bị (kèm `images[]`); BB B03/PR55 merged, #37 Closed; phần nhiều ảnh NC xem [mục 13](#13-t5-b01-—-nc-no9-đăng-ký-thiết-bị-với-nhiều-ảnh-bàn-giao-cho-t5-b02-63--c02) |
+| `devices.php?id=…` POST multipart | Admin + CSRF | step=validate/update,code,name,description; type/flag/image bỏ trống giữ DB (chỉ nhận `image` 0/1 ảnh; `images[]` trả 422 chờ T5-B02 #63) | 200 `{valid:true}` hoặc thiết bị (kèm `images[]`); chỉ đang rảnh, giữ ảnh cũ/ảnh phụ nếu không gửi File; B03/PR55 merged, #37 Closed |
 | `devices.php?id=…` DELETE | Admin + CSRF | Không | 200 null; chỉ đang rảnh và không có lịch sử; 202 `{cleanup:"pending"}` nếu DB đã xóa nhưng dọn ảnh lỗi; không retry DELETE. [No8](<checkpoints/t4-b02-device-list.md>) |
 | `history.php` GET | Admin | id hoặc device_q,borrower_q,overdue,page,per_page | lượt hoặc items/pagination; No11 read-only Completed qua PR50/main7c0e67f, #36 Closed, CI/smoke main đạt; [checkpoint](<checkpoints/t4-b02-history.md>) |
 
-Phòng public: `{id,name,building,description,avatar}`. Thiết bị admin: `{id,code,device_type_id,device_type:{id,code,name,max_hours},name,description,available_flag,loan_status,image}`; image object `{id,file_name,sort_order}` hoặc null, không có path máy. `loan_status` là `free`/`borrowed` suy từ lượt chưa trả, không phải cột trạng thái lưu thêm.
+Phòng public: `{id,name,building,description,avatar}`. Thiết bị admin: `{id,code,device_type_id,device_type:{id,code,name,max_hours},name,description,available_flag,loan_status,image}` trên list (không JOIN nhân số); detail/create/update trả thêm **`images: [{id,file_name,sort_order}, …]`** theo `sort_order ASC, id ASC` (T5-B01 `#62`/PR `#73`, merged main `db79eeb`, #62 Closed — xem [mục 13](#13-t5-b01-—-nc-no9-đăng-ký-thiết-bị-với-nhiều-ảnh-bàn-giao-cho-t5-b02-63--c02)); `image` là `{id,file_name,sort_order}` hoặc null, không có path máy. `loan_status` là `free`/`borrowed` suy từ lượt chưa trả, không phải cột trạng thái lưu thêm.
 
 History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name,building},start_transaction_plan,end_transaction_plan,borrow_note,returned_date,return_note,borrow_image,return_image,is_overdue}`. Ảnh lúc trả null nếu chưa trả. Overdue thiếu/rỗng/0 = không lọc; 1 = chưa trả và end<NOW(); bộ lọc T4 này được tái sử dụng nguyên API trong T5-C01. Link `#/history?overdue=1` dùng parser exact cho guard/mount, xóa các từ khóa lưu cũ để count khớp thẻ; F5/back/forward áp lại URL. `#/history?overdue=0` là không lọc; bỏ chọn rồi tìm từ deep link cập nhật URL bằng replaceState, không thêm history entry. Route `#/history` không query giữ preferences cũ theo phiên. Không mở thêm báo cáo.
 
@@ -172,7 +174,7 @@ History item: `{id,device:{id,code,name},user:{id,email,name},classroom:{id,name
 | `device_type_options.php` GET | Admin | Không | `{items:[{id,code,name,max_hours}]}` không phân trang, chỉ data dropdown; T2/T4 |
 | `user_devices.php` GET | User hoạt động | id hoặc q,loan_statuses[],mine,page,per_page | thiết bị public user hoặc items/pagination; T4 |
 | `borrow_options.php` GET | User hoạt động | device_id | device + max_hours + `{items:classrooms[]}` cho form, user public từ session; T4 |
-| `borrow.php` POST multipart | User + CSRF | device_id,classroom_id,start_transaction_plan,end_transaction_plan,borrow_note; image đơn BB **hoặc** images[]1–5 T5-C02 | 201 + lượt public chính mình, thêm borrow_images/giữ borrow_image; mục13 |
+| `borrow.php` POST multipart | User + CSRF | device_id,classroom_id,start_transaction_plan,end_transaction_plan,borrow_note; image đơn BB **hoặc** images[]1–5 T5-C02 | 201 + lượt public chính mình, thêm borrow_images/giữ borrow_image; mục14 |
 | `return.php` GET | User hoạt động | transaction_id | chi tiết chính lượt chưa trả của mình; T4 |
 | `return.php` POST multipart | User + CSRF | transaction_id,return_note,image | lượt của mình với returned_date server; T4 |
 | `dashboard.php` GET | Admin hoạt động | Không; query thừa422 | 200 generated_at/timezone/summary/overdue_items tối đa5; T5-C01 #60 Completed, PR70 merged main1297af4/#60 Closed, review A COMMENTED, CI HEAD/main và postmerge smoke PASS. Guest/User403; method khác405/Allow:GET; OPTIONS204 theo starter; no-store |
@@ -355,7 +357,39 @@ Các sửa integration đã lên main qua PR56/02ba1db, #41 Closed; không còn 
 
 Không có migration/seed/trigger ứng dụng/cron/framework/dependency mới vì đợt ALL01. DB transaction + filesystem + SMTP không nguyên tử qua process crash/disconnect; log không secret và đối soát vận hành vẫn cần khi outcome chưa xác định. T5/NC không được đánh dấu done từ các thay đổi này.
 
-## 13. T5-C02 #65 — popup mượn và nhiều ảnh
+<a id="13-t5-b01-—-nc-no9-đăng-ký-thiết-bị-với-nhiều-ảnh-bàn-giao-cho-t5-b02-63--c02"></a>
+
+## 13. T5-B01 — NC No9: Đăng ký thiết bị với nhiều ảnh (bàn giao cho T5-B02 #63 / C02)
+
+NC là tùy chọn theo đề, không thay thế hoặc chặn nghiệm thu BB. Không thay đổi schema (`device_images` đã có `UNIQUE KEY (device_id, sort_order)` và `CHECK (sort_order >= 1)`).
+
+### Request (`POST /app/controller/devices.php`, không query)
+
+- **Giữ tương thích ngược 1 ảnh:** field file `image` (single file, không phải array) vẫn hoạt động cho tạo 1 ảnh (`sort_order = 1`) và cho toàn bộ luồng sửa `?id=…` (T5-B02 ngoài phạm vi).
+- **Nhiều ảnh khi tạo:** field file `images[]` nhận danh sách **1–10** file (`array_is_list`, khóa liên tiếp `0..n-1`, không nested array).
+- Không cho phép gửi đồng thời `image` và `images[]` (trả `422 errors.images`). Không cho phép gửi `image`/`images` dưới dạng field text `$_POST` (`422`).
+- Sửa thiết bị (`POST devices.php?id=…`) vẫn chỉ nhận field `image` (0 hoặc 1 file); gửi `images[]` khi sửa trả `422 errors.images` cho tới khi T5-B02 triển khai.
+- PHP kiểm chặt số lượng (`1..10`), từng `UPLOAD_ERR_*`, kích thước (`1..2,097,152` byte/ảnh), phần mở rộng (`jpg/jpeg/png/gif`), MIME thật qua `finfo`, cấu trúc ảnh qua `getimagesize()` bằng helper dùng chung; không tin `multiple`, filename, hay MIME từ client. Một ảnh lỗi bất kỳ làm cả request thất bại `422` (`errors.images`, ghi rõ vị trí 1-based `"Ảnh thứ X: ..."`).
+- `step=validate` hoàn toàn chỉ đọc (không `move_uploaded_file`, không `unlink`, không ghi DB). `step=create` validate lại toàn bộ dưới khóa cha tăng dần → mã loại/prefix/unique như T4.
+- Mọi ảnh trong `device_images` được chèn theo thứ tự chọn (`sort_order = 1..N`) trong **cùng transaction** với `INSERT devices`. Lỗi giữa chừng:
+  - Khi rollback đã xác nhận an toàn (`$rollbackKnown === true`): xóa **mọi** basename mới đã move trong request (có refcheck).
+  - Khi outcome chưa xác định (lỗi ack `COMMIT`, rollback fail/throw/no-active): **không** unlink bất kỳ file mới nào, log danh sách basename để đối soát và trả `500` an toàn.
+
+### Response & read-side handoff cho T5-B02 / C02
+
+| Endpoint | Projection ảnh | Đếm / JOIN |
+|---|---|---|
+| `GET devices.php` (Admin list) | Giữ nguyên `image: {id, file_name, sort_order} \| null` (nhỏ nhất theo `sort_order ASC, id ASC`), không trả `images[]` để list gọn nhẹ. | Không JOIN `device_images`, không nhân số bản ghi/`total`. |
+| `GET devices.php?id=…` (Admin detail), `POST` create (`201`), `POST` update (`200`) | Giữ `image` (thumbnail) **và bổ sung** `images: [{id, file_name, sort_order}, …]` sắp xếp **`sort_order ASC, id ASC`** (bỏ qua basename không an toàn; `[]` nếu chưa có ảnh). Lưu ý bàn giao B02: nếu dòng #1 có basename bẩn, `image` giữ `null` (không tự đẩy dòng #2 lên thay thế) để không che lỗi dữ liệu, trong khi `images[]` bỏ qua dòng bẩn đó. | Đọc tách câu lệnh trong cùng transaction trước `COMMIT` khi ghi. |
+| `GET user_devices.php` (User list/detail) | Giữ nguyên allowlist và `image` (nhỏ nhất theo `sort_order ASC, id ASC`). | Dùng subquery/LEFT JOIN `LIMIT 1`, không nhân số thiết bị. |
+
+`GET borrow_options.php` giữ `device.image` và bổ sung `device.images` theo mục14/C02; không nhân số thiết bị.
+
+### Ngân sách multipart & giới hạn local
+
+`10 × 2 MiB` worst-case ≈ `20.04 MiB`; xem bảng đánh giá `upload_max_filesize`, `max_file_uploads >= 11` (mặc định `20`), `post_max_size=24M`, `LimitRequestBody=32M` và lưu ý `php -S` built-in tại [upload-integration.md](<upload-integration.md>). Không sửa XAMPP toàn máy hay nâng trần vô hạn để né test `413`.
+
+## 14. T5-C02 #65 — popup mượn và nhiều ảnh
 
 Trạng thái: triển khai/test trên `feat/t5-c02-borrow-popup-multi-image`, chưa merge/Completed. [Quyết định đề nghị A/B review](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8144279024), [checkpoint](<checkpoints/t5-c02-borrow-popup-multi-image.md>). Không endpoint/schema/helper mới.
 
