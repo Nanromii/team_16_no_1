@@ -120,7 +120,7 @@ onUnmounted(() => { active = false; state.dispose() })
       </table>
       <AppPagination v-if="result" :page="applied.page" :total-pages="result.pagination.total_pages" :disabled="loading" @change="changePage" />
     </section>
-    <AppDialog v-if="loanAction" class="borrow-dialog" :title="loanAction.action === 'borrow' ? 'Mượn thiết bị' : 'Trả thiết bị'" :busy="popupLocked" @close="closeLoan">
+    <AppDialog v-if="loanAction" class="loan-dialog" :title="loanAction.action === 'borrow' ? 'Mượn thiết bị' : 'Trả thiết bị'" :busy="popupLocked" @close="closeLoan">
       <LoanActionView :key="`${loanAction.action}:${loanAction.id}`" :action="loanAction.action" :id="loanAction.id" modal @locked="popupLocked = $event"
         @cancel="closeLoan" @complete="finishLoan" @reconcile="reconcileLoan" />
     </AppDialog>
@@ -128,7 +128,7 @@ onUnmounted(() => { active = false; state.dispose() })
 </template>
 
 <style scoped>
-.borrow-dialog { width: min(800px, calc(100% - 32px)); }
+.loan-dialog { width: min(800px, calc(100% - 32px)); }
 .hint, small { color: #52667b; }
 .search-form { display: flex; flex-wrap: wrap; align-items: end; gap: 18px; margin: 24px 0; }
 .keyword { display: grid; gap: 8px; flex: 1 1 260px; font-weight: 600; }
