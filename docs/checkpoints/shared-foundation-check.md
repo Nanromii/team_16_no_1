@@ -2,6 +2,8 @@
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
+> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+
 Ngày kiểm tra: **10/12/2026, UTC+7**. Đây là **snapshot lịch sử của bộ nền**, không mô tả source hiện tại. Phạm vi: môi trường tại thời điểm đó, SQL/dữ liệu mẫu và hợp đồng API; không phải nghiệm thu checkpoint. Trạng thái mới nhất và test chạy lại 20/12 xem [audit T2](<t2-readiness-audit.md>) và [tiến độ](<../../PROGRESS.md>).
 
 ## 1. Môi trường thực tế

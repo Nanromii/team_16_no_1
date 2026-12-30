@@ -2,6 +2,8 @@
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
+> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 A — Hoàng Lê Tuấn (`tuan-hoang-le`), reviewer được phân công B (`Snowyn-856`). [Issue #4](https://github.com/Nanromii/team_16_no_1/issues/4) đã đóng; [PR #16](https://github.com/Nanromii/team_16_no_1/pull/16) đã merge vào `main` ngày **17/12/2026 (UTC+7)** tại `7ca0edc`.

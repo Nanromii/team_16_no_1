@@ -4,6 +4,7 @@
 
 > **T5-B01 — 30/12/2026:** giữ route Admin `#/devices/create`, mở rộng form hiện có1–10ảnh, không route/menu mới. Key identity/unmount/CSRF/no-replay không đổi; File/order/preview chỉ memory và bị dọn khi rời phiên. [Browser66/desktop/mobile/keyboard và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS; No10 vẫn thay primary BB, B02/SH01 ngoài phạm vi.
 
+> **Hiện hành 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed/main1297af4, #60 Closed. [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu**: [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) merged main`0005cb6`; A review COMMENTED, CI HEAD/main SUCCESS2/2, smoke exact-main **65 reminder +15 CLI/HTTP PASS**. **Live inbox chưa nghiệm thu; #67 OPEN, chưa Completed; không bật lịch/gửi thật.** [Runbook](<overdue-reminder.md>). Các snapshot T2/T4/T5/B01, số test và checkbox lịch sử bên dưới giữ đúng thời điểm; không phải rerun hoặc trạng thái C04 hiện tại.
 Tài liệu này mô tả cấu trúc khung giao diện dùng chung do thành viên **A (`tuan-hoang-le`)** bàn giao trong **T2-A03 (#6)** để thành viên **B (`Snowyn-856`)** và **C (`Nanromii`)** ghép các màn hình T2, T4 và Tổng quan quản trị T5 mà không phải viết lại Header, quản lý phiên hay cơ chế chặn route.
 
 ## 1. Các thành phần dùng chung

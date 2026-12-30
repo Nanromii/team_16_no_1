@@ -4,6 +4,8 @@
 
 > **T5-B01 — 30/12/2026:** No9 nhiều ảnh dùng nguyên `device_images`/UNIQUE(device_id,sort_order), không migration/seed mới. [PR73/checkpoint](<../docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi HTTP337/writer2774/outcome17/browser66 PASS trên DB riêng; `sort_order=1..N`, detail `images[]`, list/options chỉ thumbnail không nhân count. Dọn known rollback có refcheck, unknown không unlink. PR73 đã merge main `db79eeb` / #62 Closed; smoke sau merge chưa được xác minh trong lượt này; snapshot cũ nói NC chưa làm không áp dụng B01 trên PR.
 
+> **Hiện hành 30/12/2026 UTC+7:** [T5-C01 #60](<../docs/checkpoints/t5-c01-admin-overview.md>) Completed/main1297af4, #60 Closed. [T5-C04 #67](<../docs/checkpoints/t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu**: [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) merged main`0005cb6`; A review COMMENTED, CI HEAD/main SUCCESS2/2, smoke exact-main **65 reminder +15 CLI/HTTP PASS**. **Live inbox chưa nghiệm thu; #67 OPEN, chưa Completed; không bật lịch/gửi thật.** [Runbook](<../docs/overdue-reminder.md>). Các snapshot T2/T4/T5/B01, số test và checkbox lịch sử bên dưới giữ đúng thời điểm; không phải rerun hoặc trạng thái C04 hiện tại.
+
 ## 1. Phạm vi và nguyên tắc
 
 Bộ SQL chuẩn bị dữ liệu cho A/B/C phát triển độc lập, bám [đặc tả DB](<../docs/requirements/No1_muon_tra_thiet_bi.md#L43-L171>) và [phân công BB/NC](<../docs/requirements/assigne_list.md#L48-L92>). Có 8 bảng nghiệp vụ và bảng `announcements` để chạy **API mẫu gốc**. Không có bảng `teachers`, không framework/ORM, không trigger triển khai nghiệp vụ, không batch/email/upload mới.
