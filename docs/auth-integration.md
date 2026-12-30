@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp Auth, Session, CSRF và Phân quyền (T2-A01)
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) đã triển khai/test trên branch từ main5251340, **In Progress/chờ review, CI final HEAD và merge/main smoke/Closed**; chưa Completed. No15/profile, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** No9 nhiều ảnh giữ nguyên Admin/CSRF/session helpers và guard route; không tin UI để cấp quyền. HTTP337 và browser66 đã kiểm guest/User/sai-CSRF/phiên bị thu hồi/no-replay/lifecycle. [Kết quả và source](<checkpoints/t5-b01-device-multi-image-create.md>); không auth feature mới hoặc thay hợp đồng session.
 
@@ -92,3 +92,7 @@ Popup giữ File trong memory;403/identity/logout/unmount dọn state/preview v�
 ## T5-C04 — CLI không phải endpoint bỏ qua auth
 
 [Batch](<overdue-reminder.md>) guard PHP_SAPI trước DB/log, không session/CSRF vì không browser. Chạy bằng account OS/DB giới hạn và allowlist recipient owner cho phép; mỗi user vẫn current-check status1 dưới shared lock. User bị khóa trước khóa batch không được nhắc; batch thắng khóa thì status-change chờ. Không đổi auth helper/HTTP quyền. [Checkpoint](<checkpoints/t5-c04-overdue-reminder.md>).
+
+## T5-C03 — chính chủ và vòng đời popup trả
+
+Không thay auth/session/CSRF helper. GET return chỉ own-open từ server; POST vẫn require User status1+CSRF rồi conditional UPDATE id+server owner+returned_date NULL dưới device/shared User lock, không nhận user_id/returned_date client. Khóa/thu hồi phiên fail-closed; thông tin/ảnh type1 chỉ đọc, ảnh phase2 mới cùng transaction. Modal không là nguồn quyền. Identity/logout/unmount dọn File/URL/detail, response cũ không hồi sinh form; unknown khóa resend/đóng và chỉ GET đối soát. [HTTP/privacy/browser/lifecycle C03](<checkpoints/t5-c03-return-popup-multi-image.md>) đã kiểm riêng, không suy quyền từ các test C02/T4 cũ.

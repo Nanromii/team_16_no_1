@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp helper upload ảnh dùng chung
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) đã triển khai/test trên branch từ main5251340, **In Progress/chờ review, CI final HEAD và merge/main smoke/Closed**; chưa Completed. No15/profile, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** orchestration No9 nhiều ảnh ở Controller/Model, helper dưới đây vẫn chỉ1file/lần. [HTTP337/outcome17/browser66](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS trên runtime pin;10×2MiB và JSON413CGI đều bật. Field create `images[]` hoặc `image` cũ; No10 chỉ `image`. DB/files chưa atomic qua crash, unknown giữ file đối soát.
 
@@ -8,13 +8,13 @@
 ## 1. Phạm vi
 
 `final-api/app/common/upload.php` chỉ cung cấp helper kiểm tra/lưu/dọn một ảnh.
-Helper không tự gom nhiều ảnh và không tạo endpoint upload công khai, token temp-upload, resize hoặc cloud storage. **T5-B01** gom1–10ảnh thiết bị khi tạo; **T5-C02** gom1–5ảnh ở controller/model mượn, gọi nguyên helper cho từng file; helper gốc không thay đổi.
+Helper không tự gom nhiều ảnh và không tạo endpoint upload công khai, token temp-upload, resize hoặc cloud storage. **T5-B01** gom1–10ảnh thiết bị khi tạo; **T5-C02/C03** gom1–5ảnh ở controller/model mượn/trả, gọi nguyên helper cho từng file; helper gốc không thay đổi.
 
 Helper dùng chung cho:
 
 - Avatar phòng: preset `avatar`, field `avatar`, thư mục `final-api/web/avatar`.
 - Thiết bị: preset `device`, field `image` hoặc `images[]`1–10 khi tạo (B01), thư mục `final-api/web/device`.
-- Mượn/trả BB: preset `borrow`, field `image`, thư mục `final-api/web/borrow`. NC mượn T5-C02 dùng lựa chọn `images[]`1–5file trên **cùng** `borrow.php`; không gửi cả `image` và `images[]`. Trả BB vẫn1ảnh.
+- Mượn/trả BB: preset `borrow`, field `image`, thư mục `final-api/web/borrow`. NC mượn/trả T5-C02/C03 dùng lựa chọn `images[]`1–5file trên **cùng** `borrow.php`/`return.php`; không gửi cả `image` và `images[]`. Hai route BB vẫn1ảnh.
 
 DB chỉ lưu tên file do helper trả về, không lưu đường dẫn tuyệt đối hoặc URL.
 
@@ -165,3 +165,7 @@ Xem [ma trận](<../PROGRESS.md>) và [contract outcome](<api-contract.md#12-all
 [LoanInput](<../final-api/app/controller/loan_common.php>) kiểm cấu trúc danh sách liên tiếp,1–5file và validate **mọi file trước transaction/move**; field lỗi `images` hoặc `images.<index>` (zero-based), field `image` cũ giữ lỗi riêng. [LoanModel](<../final-api/app/model/loan.php>) dùng nguyên giao thức khóa T4; mỗi file sinh basename riêng, lưu phase1/sort_order1..N; danh sách tên được sở hữu ngay sau move trước INSERT ảnh. Fail ảnh thứk rollback known dọn toàn bộ tên đã lưu; cleanup từng file best-effort để lỗi một file không bỏ qua phần còn lại, log vận hành nếu pending. COMMIT/rollback unknown giữ **tất cả** ảnh để đối soát, không xóa ảnh có thể committed, không retry writer. Đây không phải atomic filesystem+DB qua crash/disconnect.
 
 Trần mới và giới hạn CGI/proxy tại [setup](<development-setup.md>); [suite HTTP/DB](<../tests/loan_check.php>) kiểm5×5MiB, ảnh cuối lỗi/DB ảnh3/race/cleanup; [suite CGI](<../tests/borrow_upload_limit_check.php>) kiểm413 JSON thực, không chỉ helper. [Hồ sơ C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>) ghi kết quả theo source. Avatar/device/Admin nhiều ảnh và popup trả không được mở rộng vì task này.
+
+## T5-C03 — ảnh trả phase2
+
+C03 tái sử dụng LoanInput.images (borrowImages giữ compatibility wrapper), helper từng file không đổi. `return.php` nhận images[]1–5 như C02,5MiB/file jpg/jpeg/png, lỗi indexed; legacy image giữ lỗi riêng. Writer chỉ mở rộng batch type2/sort_order1..N, cùng conditional UPDATE own-open; không unlink/type1 hoặc sửa max_hours lịch sử. Known rollback/unknown/cleanup best-effort giữ giao thức C02. Cấu hình combined32M/20files/proxy40MiB áp cho cả hai endpoint; actual CGI413/per-file overflow của return có trong [10CGI+556HTTP+70outcome](<checkpoints/t5-c03-return-popup-multi-image.md>). Không nâng trần runtime/helper/schema hoặc biến PDO injection thành bằng chứng OS crash.
