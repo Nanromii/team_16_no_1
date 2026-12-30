@@ -31,7 +31,7 @@ function request(array $session, string $path, ?array $body=null, int $status=20
     curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_COOKIEFILE=>$session['jar']??'',CURLOPT_COOKIEJAR=>$session['jar']??'',CURLOPT_TIMEOUT=>60,CURLOPT_NOPROXY=>'*',CURLOPT_HTTPHEADER=>$headers]);
     if ($body!==null) { curl_setopt($ch,CURLOPT_POST,true); curl_setopt($ch,CURLOPT_POSTFIELDS,$body); }
     $raw=curl_exec($ch); $actual=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
-    check($actual===$status,"$path expected $status got $actual: $raw");
+    check($actual===$status,"$path expected $status got $actual: $raw (transport: ".curl_error($ch).')');
     $data=json_decode((string)$raw,false,flags:JSON_THROW_ON_ERROR);
     check($data->code===$status && $data->success===($status<300) && is_object($data->errors),'envelope');
     if ($status>=400) check($data->data===null && !preg_match('/SQLSTATE|PDOException|Stack trace|uq_transactions|[A-Z]:[\\\\\/]/',$raw),'safe error');
@@ -68,7 +68,7 @@ function borrowFields(int $device=23): array { return ['device_id'=>(string)$dev
 function files(): array { global $root; $files=glob("$root/web/borrow/*"); sort($files); return $files; }
 function snapshot(): array { global $db; return [$db->query('SELECT * FROM transactions ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),$db->query('SELECT * FROM transaction_images ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),files()]; }
 function publicLoan(object $loan): void {
-    $keys=array_keys(get_object_vars($loan)); sort($keys); $expected=['id','device','classroom','start_transaction_plan','end_transaction_plan','borrow_note','returned_date','return_note','borrow_image','borrow_images','return_image','is_overdue'];sort($expected);
+    $keys=array_keys(get_object_vars($loan)); sort($keys); $expected=['id','device','classroom','start_transaction_plan','end_transaction_plan','borrow_note','returned_date','return_note','borrow_image','borrow_images','return_image','return_images','is_overdue'];sort($expected);
     check($keys===$expected && is_int($loan->id) && is_bool($loan->is_overdue),'exact public loan keys/types');
     check(array_keys(get_object_vars($loan->device))===['id','code','name'] && is_int($loan->device->id),'device projection');
 }
@@ -194,12 +194,44 @@ try {
     check($historyList->pagination->total === 1 && count($historyList->items) === 1, 'five images never multiply History count or rows');
     $overview = request($admin, 'dashboard.php');
     check($overview->summary->open_loans === (int)$db->query('SELECT COUNT(*) FROM transactions WHERE returned_date IS NULL')->fetchColumn(), 'C01 count unaffected by five borrow images');
-    request($u3, 'return.php', ['transaction_id'=>(string)$many->id, 'image'=>image()]);
+    // C03: ordered phase-two batch is atomic and never changes the borrow phase.
+    $returns = ['transaction_id' => (string)$many->id, 'return_note' => 'NC return'];
+    foreach (range(0,4) as $i) $returns['images['.$i.']'] = image('exact');
+    $beforeReturn = snapshot();
+    request($u1, 'return.php', $returns, 404);
+    request($u3, 'return.php', ['images[5]'=>image()] + $returns, 422, 'images');
+    request($u3, 'return.php', ['image'=>image()] + $returns, 422, 'images');
+    request($u3, 'return.php', ['transaction_id'=>(string)$many->id, 'images[bad]'=>image()], 422, 'images');
+    foreach (['big','gif','fake'] as $kind) {
+        $badReturn = $returns; $badReturn['images[4]'] = image($kind);
+        request($u3, 'return.php', $badReturn, 422, 'images.4');
+    }
+    check(snapshot() === $beforeReturn, 'all rejected NC returns preserve open loan, borrow photos and files');
+    $db->exec("CREATE TRIGGER c03_test_fault BEFORE INSERT ON transaction_images FOR EACH ROW BEGIN IF NEW.type=2 AND NEW.sort_order=3 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='C03 third return image fault'; END IF; END");
+    try { request($u3, 'return.php', $returns, 500); }
+    finally { $db->exec('DROP TRIGGER c03_test_fault'); }
+    check(snapshot() === $beforeReturn, 'third return image DB fault rolls back returned_date and all phase2 files');
+    $returnedMany = request($u3, 'return.php', $returns); publicLoan($returnedMany);
+    check(count($returnedMany->return_images) === 5 && array_column($returnedMany->return_images, 'sort_order') === [1,2,3,4,5], 'five exact5MiB return images retain selection order');
+    check($returnedMany->return_image == $returnedMany->return_images[0] && $returnedMany->borrow_images == $many->borrow_images, 'phase2 alias correct and original phase1 untouched');
+    foreach ($returnedMany->return_images as $photo) check(filesize("$root/web/borrow/".$photo->file_name) === 5*1024*1024, 'return exact per-file5MiB stored');
+    $phase2Rows = $db->query('SELECT file_name,sort_order FROM transaction_images WHERE type=2 AND transaction_id='.$many->id.' ORDER BY sort_order,id')->fetchAll(PDO::FETCH_ASSOC);
+    check(array_column($phase2Rows,'file_name') === array_column($returnedMany->return_images,'file_name'), 'phase2 DB order matches response');
+    $historyAfter = request($admin, 'history.php?id='.$many->id);
+    check($historyAfter->return_image == $returnedMany->return_images[0] && $historyAfter->borrow_image == $many->borrow_images[0] && !$historyAfter->is_overdue, 'History first photo from correct phase and returned loan not overdue');
+    $listAfter = request($admin, 'history.php?device_q='.urlencode($originalDevice23['code']));
+    check($listAfter->pagination->total === 1 && count($listAfter->items) === 1, 'ten phase photos still yield exactly one history row');
+    $dashboardAfter = request($admin, 'dashboard.php');
+    check($dashboardAfter->summary->open_loans === $overview->summary->open_loans - 1 && $dashboardAfter->summary->overdue_loans === $overview->summary->overdue_loans - 1, 'return removes open and overdue dashboard counts once');
+    request($u3, 'return.php', $returns, 404);
+    check(request($u3,'user_devices.php?id=23')->loan_status === 'free', 'returned device is borrowable again');
     cleanupLoan($many->id);
     foreach ($many->borrow_images as $photo) unlink("$root/web/borrow/" . $photo->file_name);
     $one = $multi; foreach (range(1,4) as $i) unset($one['images['.$i.']']);
     $singleMulti = request($u3, 'borrow.php', $one, 201); $created[] = $singleMulti->id;
     check(count($singleMulti->borrow_images) === 1, 'one images[] file accepted');
+    $returnedOne = request($u3, 'return.php', ['transaction_id'=>(string)$singleMulti->id, 'images[0]'=>image()]);
+    check(count($returnedOne->return_images) === 1 && $returnedOne->return_images[0] == $returnedOne->return_image, 'one-file return images[] retains NC shape and alias');
     cleanupLoan($singleMulti->id); unlink("$root/web/borrow/" . $singleMulti->borrow_image->file_name);
     $mixed = array_diff_key(borrowFields(), ['image'=>1]);
     foreach (['jpg','jpeg','png'] as $index=>$kind) $mixed['images['.$index.']']=image($kind);
@@ -245,8 +277,12 @@ try {
     $winner=$results[0][0]===201?0:1;$activeLoan=$results[$winner][1];$created[]=$activeLoan->id;
     check((int)$db->query('SELECT COUNT(*) FROM transactions WHERE device_id=23 AND returned_date IS NULL')->fetchColumn()===1,'exactly one open loan');
     $owner=$winner===0?$u1:$u2;$owner2=login($winner===0?'user01@example.invalid':'user02@example.invalid');
-    $results=race([[$owner,'return.php',['transaction_id'=>(string)$activeLoan->id,'image'=>image()],8000],[$owner2,'return.php',['transaction_id'=>(string)$activeLoan->id,'image'=>image()],18000]],'SELECT id FROM devices WHERE id=23 FOR UPDATE',fn()=>null);
-    $statuses=array_column($results,0);sort($statuses);check($statuses===[200,404],'two real return requests only one succeeds');cleanupLoan($activeLoan->id);
+    $raceReturn = ['transaction_id'=>(string)$activeLoan->id];
+    foreach (range(0,4) as $i) $raceReturn['images['.$i.']'] = image();
+    $results=race([[$owner,'return.php',$raceReturn,8000],[$owner2,'return.php',$raceReturn,18000]],'SELECT id FROM devices WHERE id=23 FOR UPDATE',fn()=>null);
+    $statuses=array_column($results,0);sort($statuses);check($statuses===[200,404],'two real five-image return requests only one succeeds');
+    check((int)$db->query('SELECT COUNT(*) FROM transaction_images WHERE type=2 AND transaction_id='.$activeLoan->id)->fetchColumn() === 5, 'concurrent return inserts phase2 batch exactly once');
+    cleanupLoan($activeLoan->id);
     // C01 endpoint coordination: borrowed HTTP requests wait, current max_hours wins after lock release.
     $db->exec("UPDATE device_types SET max_hours=8 WHERE id=$typeId");
     $results=race([[$u1,'borrow.php',['end_transaction_plan'=>'2026-01-01 10:00:00']+borrowFields(),8000],[$u2,'borrow.php',['end_transaction_plan'=>'2026-01-01 10:00:00']+borrowFields(),18000]],"SELECT id FROM device_types WHERE id=$typeId FOR UPDATE",function()use($db,$typeId){$db->exec("UPDATE device_types SET max_hours=1 WHERE id=$typeId");});

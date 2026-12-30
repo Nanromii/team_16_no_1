@@ -34,9 +34,17 @@ $group = [];
 foreach ($fixtureFile as $key => $value) $group[$key] = [$value];
 if (LoanInput::borrowImages(['images' => $group]) !== [$fixtureFile]) throw new RuntimeException('NC one-file list lost its list shape');
 ++$checks;
+if (LoanInput::images(['image' => $fixtureFile]) !== $fixtureFile || LoanInput::images(['images' => $group]) !== [$fixtureFile]) throw new RuntimeException('Shared return parser lost legacy/list shape');
+++$checks;
+foreach ([[], ['image'=>$fixtureFile,'images'=>$group], ['images'=>['name'=>[],'type'=>[],'tmp_name'=>[],'error'=>[],'size'=>[]]],
+    ['images'=>array_replace($group,['name'=>[1=>'photo.png']])], ['images'=>array_replace($group,['error'=>[['nested']]])],
+    ['images'=>array_replace($group,['size'=>[1,2]])], ['images'=>$fixtureFile]] as $invalid) {
+    try { LoanInput::images($invalid); throw new LogicException('Expected invalid image group'); }
+    catch (ApiException $error) { if ($error->status !== 422) throw $error; ++$checks; }
+}
 $write = new ReflectionMethod(LoanModel::class, 'write');
 // Save-time validation preserves the caller's field, including a one-item NC list.
-foreach ([[1, true, 'image'], [1, false, 'images.0'], [2, true, 'image']] as [$phase, $single, $field]) {
+foreach ([[1, true, 'image'], [1, false, 'images.0'], [2, true, 'image'], [2, false, 'images.0']] as [$phase, $single, $field]) {
     $pdo = new LoanOutcomePdo('ok');
     $file = ['error' => UPLOAD_ERR_PARTIAL];
     try {
@@ -96,4 +104,17 @@ foreach ([['throw', true, false, 1205, false], ['false', true, false, 1205, fals
         foreach ($paths as $path) if (is_file($path) && file_get_contents($path) === 'owned-outcome-fixture') unlink($path);
     }
 }
+// A cleanup failure must not prevent cleanup of later owned names.
+$filename = bin2hex(random_bytes(16)).'.png'; $path = $directory.DIRECTORY_SEPARATOR.$filename;
+file_put_contents($path, 'owned-outcome-fixture');
+$pdo = new LoanOutcomePdo('ok'); $pdo->active = true;
+try {
+    try {
+        $abort->invoke(new LoanModel($pdo, 1), new RuntimeException('Injected phase2 save failure'), ['unsafe-name.png', $filename], false);
+        throw new LogicException('Expected original write failure');
+    } catch (RuntimeException $error) {
+        if ($error->getMessage() !== 'Injected phase2 save failure' || is_file($path)) throw new LogicException('Cleanup failure masked original error or skipped later image');
+        ++$checks;
+    }
+} finally { if (is_file($path)) unlink($path); }
 echo "Loan transaction outcome: $checks checks PASS (PDO fault injection and owned-file retention, not real disconnect).\n";

@@ -110,8 +110,8 @@ try {
   }
   check(true, 'actual saved photo bytes prove selection order, not only row numbering')
   await row().getByRole('button', { name: 'Trả', exact: true }).click(); await page.locator('.original-loan').waitFor()
-  check(page.url().endsWith(`/loans/${loan.id}/return`) && await page.locator('.original-loan img').count() === 5, 'BB return route remains and shows all five own borrow images')
-  await page.locator('#loan-image').setInputFiles(files[0]); await page.getByRole('button', { name: 'Trả', exact: true }).click(); await list()
+  check(page.url() === url && await page.locator('.original-loan img').count() === 5, 'return popup opens in place and shows all five own borrow images')
+  await page.locator('#loan-image').setInputFiles(files[0]); await page.getByRole('dialog', { name: 'Trả thiết bị' }).getByRole('button', { name: 'Trả', exact: true }).click(); await list()
   // Unknown transport injection: no actual request reaches PHP; preserve draft, never replay.
   await open(); await fill(); const unknownBefore = writes
   await page.route('**/app/controller/borrow.php', route => route.abort('failed'))
