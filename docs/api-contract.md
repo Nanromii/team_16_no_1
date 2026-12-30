@@ -1,6 +1,6 @@
 # Hợp đồng API dùng chung — No1
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) đã triển khai/test trên branch từ main5251340, **In Progress/chờ review, CI final HEAD và merge/main smoke/Closed**; chưa Completed. No15/profile, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) đã triển khai/test trên branch từ main5251340; A đã review COMMENTED và đồng ý merge, góp ý hợp lệ đã xử lý. **In Progress/chờ CI HEAD sửa mới và merge/main smoke/Closed**; chưa Completed. No15/profile #59 đang In Progress trên nhánh riêng, chưa có trên main; CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** mục13 là hợp đồng No9 hiện hành trên PR73: `images[]`1–10ảnh hoặc `image`1ảnh; phần No10 vẫn BB. [Kết quả337HTTP/66browser và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã chạy runtime pin. PR73 đã merge main `db79eeb` / #62 Closed; các snapshot T4/T5-C01 bên dưới không phủ nhận phần B01 này.
 
@@ -417,7 +417,7 @@ Vue dùng chung state/service/auth với route BB; mở Mượn từ No16 giữ 
 
 ## 16. T5-C03 #66 — popup trả và nhiều ảnh phase2
 
-**In Progress trên branch**, chưa review/merge/Closed; [quyết định đề nghị A review](https://github.com/Nanromii/team_16_no_1/issues/66#issuecomment-8222669446), [matrix/source/lệnh/giới hạn](<checkpoints/t5-c03-return-popup-multi-image.md>). Không endpoint/schema/helper mới.
+**In Progress trên branch**; A đã [review COMMENTED đồng ý merge](https://github.com/Nanromii/team_16_no_1/pull/76#pullrequestreview-6561719199), đổi class dialog dùng chung thành `loan-dialog`; chờ CI HEAD mới/merge/main smoke/Closed; [quyết định đề nghị A review](https://github.com/Nanromii/team_16_no_1/issues/66#issuecomment-8222669446), [matrix/source/lệnh/giới hạn](<checkpoints/t5-c03-return-popup-multi-image.md>). Không endpoint/schema/helper mới.
 
 | Giao diện | Bổ sung tương thích |
 |---|---|

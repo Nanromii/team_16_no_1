@@ -2,7 +2,7 @@
 
 ## 1. Trạng thái, nguồn và phạm vi
 
-**30/12/2026 UTC+7 — In Progress: đã triển khai/kiểm thử trên branch, chờ review A, CI final HEAD, merge/main smoke/Issue Closed; chưa Completed.**
+**30/12/2026 UTC+7 — In Progress: đã triển khai/kiểm thử; A review COMMENTED đồng ý merge và góp ý hợp lệ đã xử lý. Chờ CI HEAD sửa mới, merge/main smoke/Issue Closed; chưa Completed.**
 
 - Issue [#66](https://github.com/Nanromii/team_16_no_1/issues/66), owner **C — Nanromii**, reviewer **A — tuan-hoang-le**, giữ A→C; không thêm reviewer vào assignee, không tự nhận review/approval. B nhận bàn giao History/CSV, không biến phối hợp thành B đã review.
 - Đã `git fetch origin` → `git switch main` → `git pull --ff-only origin main` → tạo **`feat/t5-c03-return-popup-multi-image` từ local main `5251340`** với Git sạch. Không prefix codex, không lấy code từ nhánh chưa merge. #41/#60/#65 đều Closed; checklist/test/PR56/70/71 merged/main và C02 postmerge smoke đã đối chiếu trước tạo branch; PR75 docs là baseline mới nhất.
@@ -127,10 +127,19 @@ php -c $phpIni tests/user_device_search_check.php
 ### Nghiệm thu
 
 - [x] Ma trận expected/actual, source SHA/lệnh/giới hạn và ảnh UI/keyboard có bằng chứng.
-- [ ] A review đúng người và xử lý phản hồi; không tự nhận approval.
-- [x] [PR76](https://github.com/Nanromii/team_16_no_1/pull/76) liên kết `Closes #66`, reviewer A request. HEAD **`12986138e1fb8d7e526fc633476115b0daba36b1`** có [CI52766672411](https://github.com/Nanromii/team_16_no_1/actions/runs/52766672411) **PHP lint + Frontend build SUCCESS2/2**, match headSha trực tiếp; PR MERGEABLE/CLEAN, chưa review. Commit docs follow-up sau đó phải kiểm CI riêng; final-HEAD/run bàn giao ghi trực tiếp trên PR/issue, không dùng run1298613 thay HEAD mới.
-- [ ] PR merged/main smoke/#66 Closed rồi mới C-NC-02 Completed. Không auto-merge/close trong tác vụ tạo PR này.
+- [x] A đã [review COMMENTED trên1bdb13f](https://github.com/Nanromii/team_16_no_1/pull/76#pullrequestreview-6561719199) đồng ý merge; đổi class dùng chung `borrow-dialog` → `loan-dialog` cả template/CSS. Bàn giao History/CSV giữ một transaction/row, first-image đúng phase; không giả B review hoặc A APPROVED.
+- [x] [PR76](https://github.com/Nanromii/team_16_no_1/pull/76) liên kết `Closes #66`, reviewer A request. HEAD **`12986138e1fb8d7e526fc633476115b0daba36b1`** có [CI52766672411](https://github.com/Nanromii/team_16_no_1/actions/runs/52766672411) **PHP lint + Frontend build SUCCESS2/2**, match headSha trực tiếp; PR MERGEABLE/CLEAN tại snapshot CI này, lúc đó chưa review; A đã review sau đó trên1bdb13f (mục8). Commit docs follow-up sau đó phải kiểm CI riêng; final-HEAD/run bàn giao ghi trực tiếp trên PR/issue, không dùng run1298613 thay HEAD mới.
+- [ ] PR merged/main smoke/#66 Closed rồi mới C-NC-02 Completed. Snapshot tạo PR ban đầu không merge; yêu cầu mới của chủ repo cho phép merge sau CI xanh, không bật auto-merge/bypass protection.
 
 ## 7. Rà soát docs toàn dự án
 
 Đã rà danh mục43Markdown tracked trước task, requirements HTML và các tham chiếu T5-C03/#66/No18/popup trả trên toàn repo (không quét worktree/runtime/node_modules thành docs dự án). Cập nhật tài liệu hiện hành và các đầu nối C02/T4/History/No16/overview/reminder; giữ nguyên số test/date/SHA/checkbox lịch sử. Requirements MD/HTML/phân công/đề gốc archive, fixture guide và checkpoint không đổi contract không cần sửa để tạo diff. CSV/SH01/No15/C04 live/#69 acceptance không tick nhầm. Cập nhật18Markdown (17guide/checkpoint cũ + checkpoint C03 mới) và4ảnh; validator toàn44Markdown: **1252local targets,78line anchors,26selected heading links,0failure**, `git diff --check` PASS. Link ngoài và mọi heading lịch sử không được coi đã kiểm chỉ vì local-target validator PASS.
+
+
+## 8. Tiếp thu review PR76 —30/12/2026 UTC+7
+
+- Đã fetch origin, checkout đúng `feat/t5-c03-return-popup-multi-image`, pull `--ff-only origin feat/t5-c03-return-popup-multi-image`; local/remote cùng1bdb13f và sạch trước sửa. Không checkout nhánh profile của A hoặc lấy code chưa merge.
+- Tuấn [review trên1bdb13f](https://github.com/Nanromii/team_16_no_1/pull/76#pullrequestreview-6561719199) lúc21:33:51UTC+7: không blocker, đồng ý merge. Trạng thái API **COMMENTED**, không APPROVED và không có inline thread cần resolve. Góp ý tên class hợp lệ: đổi template và selector `.borrow-dialog` thành `.loan-dialog`, giữ nguyên width800px/responsive/lifecycle/logic. Handoff cho B giữ1transaction/row, first-image theo phase, không JOIN ảnh nhân dòng; không triển khai/test CSV #64 hoặc giả B review.
+- Lượt mới sau sửa trên PHP8.6.0/Node26.14.0: **177/177 frontend unit,70 parser/PDO-outcome,73 PHP lint,production build82modules PASS**. Browser thực Vue→PHP→MariaDB43376 chạy tuần tự **36 return-popup +30 borrow-popup PASS** sau rename; fixture tagged và file không còn tham chiếu được dọn trong `finally`. Lượt đầu mở preview sai cwd nên báo thiếu dist, sửa cwd về frontend rồi chạy đạt; không tính lượt lỗi setup là PASS. Bằng chứng CI/merge cập nhật theo kết quả riêng, không coi full HTTP556/CGI10 trước đó là rerun trong lượt review. Không đổi backend/schema/seed/helper/lockfile/runtime/CI/protection.
+- Rà toàn bộ44Markdown tracked cùng requirements MD/HTML và đầu nối No16/Loan/History/overview/C02/handoff. Sửa banner/acceptance còn nói chưa review; README bổ sung popup Trả và shell phân biệt event điều hướng T4 lịch sử với AppDialog hiện tại. Giữ yêu cầu gốc và số test/date/SHA lịch sử. CI final HEAD mới phải kiểm sau push trực tiếp trên PR, không dùng run1bdb13f thay cho commit mới.
+- Audit issue chỉ tick khi có bằng chứng: #59 In Progress trên nhánh riêng, chưa đủ gate cho #61/#68/#69. #63 có dependency62 được tick sẵn nhưng #62 còn ô acceptance merge+smoke+Closed chưa đủ (không tìm thấy smoke exact-main sau PR73); không gỡ blocked chỉ vì #62 Closed. #67 thực tế đã Closed thủ công lúc17:21:45UTC+7 nhưng không có bằng chứng live mới; không tick live/Completed, không reopen hoặc gửi mail trong task này. #69 còn ô dependency60 sót dù C01 đã Completed; chỉ đồng bộ ô đó, không thực hiện ALL01. #64 chưa triển khai, không tick các mục CSV.

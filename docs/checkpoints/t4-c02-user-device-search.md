@@ -245,4 +245,4 @@ PHP HTTP/DB/privacy **1248 assertions PASS**, browser **39 checks PASS** trên A
 
 ## T5-C03 — No16 mở Trả tại chỗ30/12/2026
 
-[Checkpoint C03](<t5-c03-return-popup-multi-image.md>) thay hành vi nút Trả từ route sang popup, dùng **own current_transaction_id**, không dùng device ID làm loan ID. Endpoint/projection/privacy No16 không đổi; success GET applied filter/page, focus nút Mượn hoặc summary nếu dòng biến mất. BB deep link còn.1248HTTP và36return-popup/30borrow-popup/28BB PASS mới trên DB riêng; không lấy1248/39 lịch sử thành rerun. C03 chưa review/merge/Closed.
+[Checkpoint C03](<t5-c03-return-popup-multi-image.md>) thay hành vi nút Trả từ route sang popup, dùng **own current_transaction_id**, không dùng device ID làm loan ID. Endpoint/projection/privacy No16 không đổi; success GET applied filter/page, focus nút Mượn hoặc summary nếu dòng biến mất. BB deep link còn.1248HTTP và36return-popup/30borrow-popup/28BB PASS mới trên DB riêng; không lấy1248/39 lịch sử thành rerun. C03 đã có A review COMMENTED đồng ý merge và xử lý góp ý, chờ CI HEAD mới/merge/main smoke/Closed.
