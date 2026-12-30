@@ -2,6 +2,8 @@
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
+> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<checkpoints/t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+
 Kiểm tra ngày **07/12/2026 (UTC+7)**. **Snapshot lịch sử**, không dùng số file/hash/trạng thái chưa có nghiệp vụ ở đây để suy ra trạng thái hiện tại; xem [audit T2 mới nhất](<checkpoints/t2-readiness-audit.md>). Đây là kết quả kiểm tra **scaffolding**, không phải nghiệm thu bất kỳ chức năng của A/B/C hoặc checkpoint T2/T4/T5. Không thay đổi checkbox nghiệp vụ trong [PROGRESS](<../PROGRESS.md>).
 
 ## Phiên bản và môi trường kiểm tra

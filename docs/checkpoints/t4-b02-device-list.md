@@ -2,6 +2,8 @@
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
+> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
 **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 này, T5 chưa triển khai**; tổng quan mới ở PR #70 được ghi riêng đầu tài liệu, No15/NC khác chưa làm; trạng thái T5 sau snapshot xem PROGRESS ở đầu tài liệu (C02 đã Completed qua PR71/main `8680a90`/#65 Closed). No8/No11 và No9/No10 có đầy đủ luồng thật; hồ sơ cũ phía dưới giữ nhãn lịch sử.

@@ -4,6 +4,8 @@
 
 > **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 đã merge PR73/main `db79eeb` / #62 Closed.
 
+> **Hiện hành 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed/main1297af4, #60 Closed. [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu**: [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) merged main`0005cb6`; A review COMMENTED, CI HEAD/main SUCCESS2/2, smoke exact-main **65 reminder +15 CLI/HTTP PASS**. **Live inbox chưa nghiệm thu; #67 OPEN, chưa Completed; không bật lịch/gửi thật.** [Runbook](<overdue-reminder.md>). Các snapshot T2/T4/T5/B01, số test và checkbox lịch sử bên dưới giữ đúng thời điểm; không phải rerun hoặc trạng thái C04 hiện tại.
+
 ## 1. Phạm vi và phiên bản
 
 Backend dùng **PHP thuần + PDO**, theo Model–Controller; frontend dùng Vue/Vite. Không cài framework PHP, ORM, router backend hoặc công cụ container để chạy bộ nền này.

@@ -4,6 +4,8 @@
 
 > **Lưu ý B01 ngày30/12/2026:** đây vẫn là hồ sơ lịch sử T4. NC No9 đã triển khai/test riêng trên [PR73/T5-B01](<t5-b01-device-multi-image-create.md>), PR73 đã merge main `db79eeb` / #62 Closed; không đổi checkbox/số test T4 hay suy hoàn tất toàn T5 từ B01.
 
+> **Hiện hành 30/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) Completed/main1297af4, #60 Closed. [T5-C04 #67](<t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu**: [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) merged main`0005cb6`; A review COMMENTED, CI HEAD/main SUCCESS2/2, smoke exact-main **65 reminder +15 CLI/HTTP PASS**. **Live inbox chưa nghiệm thu; #67 OPEN, chưa Completed; không bật lịch/gửi thật.** [Runbook](<../overdue-reminder.md>). Các snapshot T2/T4/T5/B01, số test và checkbox lịch sử bên dưới giữ đúng thời điểm; không phải rerun hoặc trạng thái C04 hiện tại.
+
 ## 1. Phạm vi được chủ repo xác nhận
 
 [Issue #57](https://github.com/Nanromii/team_16_no_1/issues/57) và [PR #58](https://github.com/Nanromii/team_16_no_1/pull/58) là **bổ sung rà soát/hoàn thiện T4 và đồng bộ mọi docs/checklist liên quan**, không phải T5-ALL hoặc hoàn thiện sớm toàn đồ án. Giữ tên nhánh đã public `feat/project-completion-audit` để không viết lại lịch sử; commit sửa tiếp, không force-push.

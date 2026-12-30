@@ -6,9 +6,11 @@
 >
 > **Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 sau đó Completed qua PR71/main `8680a90`/#65 Closed; No15/profile, đổi mật khẩu và NC khác chưa làm. Đợt bổ sung docs/checklist T4 tiếp tục tại [#57](https://github.com/Nanromii/team_16_no_1/issues/57) / [PR58](https://github.com/Nanromii/team_16_no_1/pull/58), không phải T5-ALL.
 
+> **Hiện hành 30/12/2026 UTC+7:** [T5-C01 #60](<docs/checkpoints/t5-c01-admin-overview.md>) Completed/main1297af4, #60 Closed. [T5-C04 #67](<docs/checkpoints/t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu**: [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) merged main`0005cb6`; A review COMMENTED, CI HEAD/main SUCCESS2/2, smoke exact-main **65 reminder +15 CLI/HTTP PASS**. **Live inbox chưa nghiệm thu; #67 OPEN, chưa Completed; không bật lịch/gửi thật.** [Runbook](<docs/overdue-reminder.md>). Các snapshot T2/T4/T5/B01, số test và checkbox lịch sử bên dưới giữ đúng thời điểm; không phải rerun hoặc trạng thái C04 hiện tại.
+
 ## 1. Tổng quan và nguồn yêu cầu
 
-- **Nhóm 16**, gồm **A — Hoàng Lê Tuấn (`tuan-hoang-le`)**, **B — Vũ Thu Hằng (`Snowyn-856`)**, **C — Vũ Quang Nam (`Nanromii`)**. Danh tính và liên hệ đã có trong [README](<README.md#L5-L11>).
+- **Nhóm 16**, gồm **A — Hoàng Lê Tuấn (`tuan-hoang-le`)**, **B — Vũ Thu Hằng (`Snowyn-856`)**, **C — Vũ Quang Nam (`Nanromii`)**. Danh tính và liên hệ đã có trong [README](<README.md#1-thành-viên-nhóm-16>).
 - Repository: [**Nanromii/team_16_no_1**](https://github.com/Nanromii/team_16_no_1), chủ sở hữu **Nanromii**, nhánh chính **`main`**, hiện public. A/B đã chấp nhận lời mời quyền write; CI/bảo vệ main/thông báo review đã cấu hình.
 - Nhận đề: **tối 06/12/2026**. Thực hiện trong **5 tuần**, từ **07/12/2026 đến hết Chủ nhật 10/01/2027**. Nhóm chọn cuối tuần ngay trước ngày thi làm mốc nộp cuối T5.
 - Thi vấn đáp: **14/01/2027** theo thông tin nhóm cung cấp; giờ và phòng thi cụ thể theo thông báo giảng viên.
@@ -68,7 +70,7 @@ C chuẩn bị bộ nền chung theo ủy quyền ngày 10/12/2026. Mỗi thành
 | [SQL và dữ liệu mẫu](<database/README.md>) | **C** chuẩn bị nền, A/B kiểm tra phần mình | Schema/seed/verify đã vào `main`; xem [kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) |
 | Loại thiết bị mẫu và giới hạn giờ mượn | **C** | Đã có 21 loại/max_hours trong SQL; No5/No6 đã hoàn thành và kiểm thử qua màn hình, options đã bàn giao |
 | [Auth, Session, CSRF](<docs/auth-integration.md>) | **A** | A01 đã merge: `GET session.php`, kiểm tra quyền và CSRF phía server. Login/logout thuộc A02 |
-| Gửi email thật (`mail.php`) | **A** (theo tài liệu) | T4 mail/user/register đã merge; ALL01 test socket mới và receipt thật lịch sử tách riêng. Batch NC C04 đã triển khai/test trên branch, chưa live inbox/merge |
+| Gửi email thật (`mail.php`) | **A** (theo tài liệu) | T4 mail/user/register đã merge; ALL01 test socket mới và receipt thật lịch sử tách riêng. Batch NC C04 đã main PR72/0005cb6, A review COMMENTED/CI/smoke đạt; live inbox chưa nghiệm thu/#67 OPEN |
 | Header Vue: avatar, menu con, logout / hồ sơ | **A** | T2: khung theo quyền (A03); T5: ghép hồ sơ; C gắn tổng quan vào trang chủ admin |
 | [Upload một ảnh](<docs/upload-integration.md>) | **B** | B01 đã merge: kiểm tra, lưu và dọn ảnh theo preset `avatar`, `device`, `borrow`. Không có endpoint upload riêng |
 | [API client Vue](<docs/api-client.md>) | **C** | C01 đã merge: `fetch`, cookie phiên, CSRF, JSON/FormData và lỗi theo [hợp đồng](<docs/api-contract.md>) |
@@ -96,7 +98,7 @@ C chuẩn bị bộ nền chung theo ủy quyền ngày 10/12/2026. Mỗi thành
 - [x] **A-CH-02 — T4**: mail chung đã main PR45/56; helper71 và inbox activation/reset21–23/12 có nguồn; không gọi loopback là mail live mới.
 - [x] **A-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
 - [x] **A-RV-T4**: review cá nhân theo COMMENTED/issue comment đã xử lý, PR T4 merged/#32–41 Closed; không giả approval hoặc review mới PR56.
-- [ ] **A-RV-T5**: A đã review C/T5-C01 tại PR70 và C02 tại PR71 (COMMENTED, góp ý đã xử lý); nghiệm thu/review chéo cuối toàn T5 chưa hoàn tất.
+- [ ] **A-RV-T5**: A đã review C/T5-C01 tại PR70, C02 tại PR71 và C04 tại PR72 (COMMENTED, các góp ý hợp lệ đã xử lý); nghiệm thu/review chéo cuối toàn T5 chưa hoàn tất.
 
 Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm điểm ngoài bảng phân công.
 
@@ -146,7 +148,11 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 - [x] **C-NC-01 — No17 (1 điểm)**: **Completed** — [#65 Closed](https://github.com/Nanromii/team_16_no_1/issues/65), [PR71 merged](https://github.com/Nanromii/team_16_no_1/pull/71) main `8680a90` ngày30/12. Popup No16/1–5ảnh, route BB, busy/unknown/applied filters/privacy đã kiểm; A review COMMENTED đã xử lý. [CI HEAD db26511](https://github.com/Nanromii/team_16_no_1/actions/runs/52728234245) / [CI main8680a90](https://github.com/Nanromii/team_16_no_1/actions/runs/52728437679) SUCCESS2/2; smoke exact-main **25unit+59outcome PASS**, tree khớp HEAD đã full regression. [Checklist/test/giới hạn](<docs/checkpoints/t5-c02-borrow-popup-multi-image.md#10-chốt-sau-merge--30122026>). Chưa có phản hồi B mới; không giả approval/nghiệm thu toàn T5.
 - [ ] **C-NC-02 — No18 (1 điểm)**: popup trả/nhiều ảnh khi trả — **Ready, chưa bắt đầu**. Gate #41/#60/#65 đã đủ checklist/test/merge/Closed; [bàn giao C03](<docs/team-handoff.md#gate-c03-66-sau-c02>) không phải đã tạo branch/code hay nghiệm thu #66.
-- [ ] **C-NC-03 — Batch (2điểm)**: [T5-C04 #67](<docs/checkpoints/t5-c04-overdue-reminder.md>) **In Progress**, branch `feat/t5-c04-overdue-reminder`; A đã review COMMENTED, đã sửa release-lock masking và resolve docs conflict giữ B01. Lượt30/12:65PDO/process/TCP+15CLI/HTTP+71mail+165unit/build82/PHP70lint PASS. Đã merge kỹ thuật PR72/main `0005cb6`; live inbox/triển khai/nghiệm thu đầy đủ còn mở, không bật lịch/gửi thật hoặc tự đóng #67/Completed.
+- [ ] **C-NC-03 — Batch (2điểm)**: [T5-C04 #67](<docs/checkpoints/t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu** — PR72/main`0005cb6`,30/12/2026 16:59:51UTC+7. A review COMMENTED, fix RELEASE_LOCK/regression969227d và conflict docs đã xử lý; CI HEAD/main SUCCESS2/2, smoke exact-main65reminder+15CLI/HTTP PASS. Lượt trước merge30/12 còn có71mail+165unit/build82/PHP70lint PASS. Live inbox/triển khai/nghiệm thu đầy đủ còn mở; #67 OPEN, không bật lịch/gửi thật/Completed.
+  - [x] Code/test/runbook trên main, review hợp lệ đã xử lý; CI HEAD969227d và main0005cb6 xanh riêng.
+  - [x] Smoke exact-main65+15 có nguồn, fixture0/trigger0 và DB thử riêng shutdown sạch.
+  - [ ] SMTP/recipient được phép, inbox thật subject/bảng/UTF-8/rerun0mail và bằng chứng che dữ liệu nhạy cảm.
+  - [ ] Nghiệm thu đầy đủ → #67 Closed → mới Completed; không chặn BB/T5-ALL01 bằng NC này.
 
 ## 7. Ranh giới bắt buộc / nâng cao
 
@@ -376,6 +382,8 @@ Các kiểm tra riêng của helper/client ở mục 9 chưa thay thế kiểm t
 - [x] **KT-04 — T4**: own-open/trả hộ/trả lặp/ảnh/outcome được kiểm427HTTP/28browser và Loan outcome23 injection. Không physical disconnect/crash.
 - [x] **KT-05-T4**: B03→borrow→History→return→History kiểm endpoint/DB/ảnh/F5 thật, final2789/browser49/History135/browser28 PASS.
 - [ ] **KT-05-T5**: tổng quan và chuỗi thiết bị→mượn→trả→History/overview đã kiểm kỹ thuật, merge/smoke/Closed tại [T5-C01](<docs/checkpoints/t5-c01-admin-overview.md>); nghiệm thu toàn T5 còn mở, không tích cùng T4. C02 đã Completed/PR71/main8680a90/#65 Closed với495HTTP/6CGI/30popup/28BB và smoke exact-main25unit+59outcome riêng; chưa thay lượt hồi quy/demo cuối #69. C04 có kiểm invariant marker riêng, không thay demo toàn T5.
+- [x] **KT-C04-AUTO —30/12/2026**: reminder65+CLI/HTTP15 PASS trên HEAD969227d và chạy lại riêng exact-main0005cb6; DATA/QUIT/unknown/journal/DB session disconnect/marker invariant có nhãn, [nguồn C04](<docs/checkpoints/t5-c04-overdue-reminder.md>). Không cộng hai lượt hoặc dùng thay demo toàn T5.
+- [ ] **KT-C04-LIVE**: subject/bảng/UTF-8 trong hộp thư recipient được phép + rerun0mail chưa nghiệm thu; #67 OPEN, không bật lịch/gửi thật từ tác vụ docs.
 - [x] **KT-06 — A/B, T4**: register/activate/reset/mail đã main; backend101/90/mail71 và Accounts13 PASS, receipt inbox lịch sử có nguồn; không mail live mới.
 - [x] **KT-07-T2 — A/B/C**: validate form thật, giữ dữ liệu/Sửa lại, ảnh sai định dạng/quá 2 MiB, create/xóa và thông báo lỗi đã demo pass; hồi quy upload/rollback/JSON 413 đạt, không đưa secret vào Git — **Hoàn thành**.
 - [x] **KT-07-T4 — A/B/C**: ảnh/validate/lifecycle/unknown outcome các form T4 đã kiểm trong153unit và các HTTP/browser ma trận; CGI JSON413 có bằng chứng thật. Không tích T5.
@@ -468,8 +476,18 @@ Rà toàn bộ40Markdown của repo cùng HTML mẫu, requirements/phân công v
 
 **Bàn giao PR C02:** [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) OPEN, branch đã push và reviewer A/tuan-hoang-le được request.4commit backend9a3d3f3/Vue9261b5b/test20a2413/docsb284728 tách riêng; [CI52266132151](https://github.com/Nanromii/team_16_no_1/actions/runs/52266132151) trênb284728 **PHP lint/Frontend build SUCCESS2/2**. Docs bàn giao theo sau không đổi code, final-HEAD CI đối chiếu PR/issue. Issue65 giữ OPEN/In Progress; chưa review A/B/merge/main smoke/Closed nên C-NC-01 chưa Completed, #66 không tự mở gate.
 
-## T5-C04 — bàn giao kỹ thuật28/12/2026
+## T5-C04 — bàn giao hậu merge30/12/2026
 
-[PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) đã mở về main, reviewer A được request; feature `1fb1700`, tests `70ae2f1`, docs `b9b5fb3` đã push. CI theo HEAD mới nhất; live receipt/review/merge/Closed còn mở.
+[PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) **MERGED** vào main`0005cb62df5ec4c8c8ef8f479ef46e2892e78f28` ngày30/12 lúc16:59:51UTC+7. A [review COMMENTED trên2391ed3](https://github.com/Nanromii/team_16_no_1/pull/72#pullrequestreview-6558181367); fix969227d giữ reconciliation exception khi RELEASE_LOCK lỗi, regression real DB-session disconnect red→green. Giữ source/test B01 và không lấy code công việc song song.
 
-Gate #41/#60 đã đối chiếu đủ4điều kiện trên GitHub; gỡ blocked trước tạo branch từmain1297af4. [Checkpoint](<docs/checkpoints/t5-c04-overdue-reminder.md>) và [runbook](<docs/overdue-reminder.md>) ghi60PDO/process/TCP +15CLI/HTTP, mail71/A02101/A0392/FE161/build82 PASS mới, giới hạn và checklist còn mở. Không gửi SMTP live hoặc bật cron/Task Scheduler. Delivery outcome additive trong mail A cần A review, không sửa caller A02/A03; schema/seed/lockfile/runtime/CI/protection giữ nguyên. Không lấy C04 thay BB No15 hoặc nghiệm thu toàn T5.
+| Bằng chứng | Kết quả / source |
+|---|---|
+| CI HEAD PR cuối969227d | PHP lint + Frontend build **SUCCESS2/2**, [run52726165712](https://github.com/Nanromii/team_16_no_1/actions/runs/52726165712) |
+| CI exact-main0005cb6 | **SUCCESS2/2**, [run52726307815](https://github.com/Nanromii/team_16_no_1/actions/runs/52726307815) |
+| Local30/12 trước merge | PHP8.6.0/Node26.14.0/MariaDB10.4.32, instance43384:65reminder/15CLI/71mail/165unit/build82/PHP70lint PASS |
+| Smoke sau merge | Exact-main0005cb6: **65reminder+15CLI/HTTP PASS**, API-copy hash khớp, fixture0/trigger0, private DB shutdown sạch; [biên bản](https://github.com/Nanromii/team_16_no_1/issues/67#issuecomment-8217249644) |
+| Lịch sử28/12 (không rerun30/12) | Source1fb1700/tests70ae2f1/docsb9b5fb3:60reminder+15CLI/mail71/A02101/A0392/FE161/build82; giữ đúng ngày/source tại checkpoint |
+
+Gate #41/#60 đã đủ trước tạo branch từmain1297af4. [Checkpoint](<docs/checkpoints/t5-c04-overdue-reminder.md>) / [runbook](<docs/overdue-reminder.md>) là nguồn matrix/lệnh/giới hạn. Delivery outcome additive đã được A review, A02/A03 HTTP contract không đổi; schema/seed/lockfile/runtime/CI/protection giữ nguyên.
+
+**Còn mở:** live inbox reminder subject/bảng/UTF-8/rerun0mail tới recipient được phép; nghiệm thu đầy đủ rồi mới đóng #67/Completed. Code đã main nhưng **#67 OPEN/In Progress**, không phải chưa merge hoặc Completed. Không SMTP Internet/bật cron/Task Scheduler/DSH. Không lấy C04 thay BB No15, không tick T5-ALL01/#69 hoặc chặn gate BB bởi NC còn thiếu. Lượt docs hậu merge này chỉ đối chiếu bằng chứng, không chạy lại nghiệp vụ/live.
