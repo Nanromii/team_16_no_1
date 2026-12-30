@@ -1,6 +1,6 @@
 # Checkpoint T4-A02 — Quên mật khẩu và quản lý user (#33)
 
-> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
 - **Issue:** [T4-A02 — #33](https://github.com/Nanromii/team_16_no_1/issues/33)
 - **Branch:** `feat/t4-a02-user-management-reset`

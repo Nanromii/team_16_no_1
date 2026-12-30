@@ -1,6 +1,6 @@
 # Kiểm tra bàn giao bộ khung No1
 
-> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
 Kiểm tra ngày **07/12/2026 (UTC+7)**. **Snapshot lịch sử**, không dùng số file/hash/trạng thái chưa có nghiệp vụ ở đây để suy ra trạng thái hiện tại; xem [audit T2 mới nhất](<checkpoints/t2-readiness-audit.md>). Đây là kết quả kiểm tra **scaffolding**, không phải nghiệm thu bất kỳ chức năng của A/B/C hoặc checkpoint T2/T4/T5. Không thay đổi checkbox nghiệp vụ trong [PROGRESS](<../PROGRESS.md>).
 

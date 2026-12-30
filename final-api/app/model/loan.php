@@ -16,6 +16,14 @@ class LoanModel
         if ($device === null) throw new ApiException(404, 'Không tìm thấy thiết bị khả dụng.');
         if ($device['loan_status'] !== 'free') throw self::unavailable();
         unset($device['loan_status'], $device['is_mine'], $device['current_transaction_id']);
+        $images = $this->db->prepare('SELECT id, file_name, sort_order FROM device_images WHERE device_id=? ORDER BY sort_order,id');
+        $images->execute([$deviceId]);
+        $device['images'] = [];
+        foreach ($images->fetchAll(PDO::FETCH_ASSOC) as $image) {
+            if (preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g|gif)\z/i', $image['file_name'])) {
+                $device['images'][] = ['id' => (int) $image['id'], 'file_name' => $image['file_name'], 'sort_order' => (int) $image['sort_order']];
+            }
+        }
         $rooms = $this->db->query('SELECT id, name, building FROM classrooms ORDER BY building, name, id')->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rooms as &$room) $room['id'] = (int) $room['id'];
         return ['device' => $device, 'user' => ['id' => $this->userId, 'name' => $userName],
@@ -43,11 +51,11 @@ class LoanModel
         $images = $this->db->prepare('SELECT id, type, file_name, sort_order FROM transaction_images
             WHERE transaction_id=? ORDER BY type, sort_order, id');
         $images->execute([$id]);
-        $phases = [1 => null, 2 => null];
+        $phases = [1 => [], 2 => []];
         foreach ($images->fetchAll(PDO::FETCH_ASSOC) as $image) {
             $phase = (int) $image['type'];
-            if ($phases[$phase] === null && preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g)\z/i', $image['file_name'])) {
-                $phases[$phase] = ['id' => (int) $image['id'], 'file_name' => $image['file_name'], 'sort_order' => (int) $image['sort_order']];
+            if (isset($phases[$phase]) && preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g)\z/i', $image['file_name'])) {
+                $phases[$phase][] = ['id' => (int) $image['id'], 'file_name' => $image['file_name'], 'sort_order' => (int) $image['sort_order']];
             }
         }
         return ['id' => (int) $row['id'],
@@ -55,7 +63,8 @@ class LoanModel
             'classroom' => ['id' => (int) $row['classroom_id'], 'name' => $row['classroom_name'], 'building' => $row['building']],
             'start_transaction_plan' => $row['start_transaction_plan'], 'end_transaction_plan' => $row['end_transaction_plan'],
             'borrow_note' => $row['borrow_note'], 'returned_date' => $row['returned_date'], 'return_note' => $row['return_note'],
-            'borrow_image' => $phases[1], 'return_image' => $phases[2], 'is_overdue' => (bool) $row['is_overdue']];
+            'borrow_image' => $phases[1][0] ?? null, 'return_image' => $phases[2][0] ?? null,
+            'borrow_images' => $phases[1], 'is_overdue' => (bool) $row['is_overdue']];
     }
 
     public function borrow(array $data, array $file): array
@@ -128,14 +137,23 @@ class LoanModel
     /** File and image row join the SAME transaction. Never retry a write automatically. */
     private function write(callable $operation): array
     {
-        $filename = null;
+        $filenames = [];
         $committing = false;
         $this->db->beginTransaction();
         try {
             [$id, $phase, $file] = $operation();
-            $filename = upload_save_image($file, 'image', 'borrow');
-            $image = $this->db->prepare('INSERT INTO transaction_images (transaction_id,type,file_name,sort_order) VALUES (?,?,?,1)');
-            $image->execute([$id, $phase, $filename]);
+            // Legacy callers/return supply one PHP file array; NC borrow supplies a list.
+            $singleImage = array_key_exists('error', $file);
+            $files = $singleImage ? [$file] : $file;
+            if (!array_is_list($files) || count($files) < 1 || count($files) > ($phase === 1 ? 5 : 1)) {
+                throw upload_field_error('images', 'Danh sách ảnh không hợp lệ.');
+            }
+            $image = $this->db->prepare('INSERT INTO transaction_images (transaction_id,type,file_name,sort_order) VALUES (?,?,?,?)');
+            foreach ($files as $index => $upload) {
+                $filename = upload_save_image($upload, $singleImage ? 'image' : 'images.' . $index, 'borrow');
+                $filenames[] = $filename; // Own it BEFORE the image INSERT can fail.
+                $image->execute([$id, $phase, $filename, $index + 1]);
+            }
             $result = $this->findOwn($id);
             if ($result === null) throw new RuntimeException('Loan disappeared inside transaction.');
             $committing = true;
@@ -144,12 +162,12 @@ class LoanModel
         } catch (Throwable $error) {
             // A lost COMMIT acknowledgement is NOT evidence of rollback. Preserve
             // its image rather than deleting a file a committed row may reference.
-            $this->abortWrite($error, $filename, $committing);
+            $this->abortWrite($error, $filenames, $committing);
         }
     }
 
     /** A COMMIT attempt is an irreversible uncertainty boundary for file cleanup. */
-    private function abortWrite(Throwable $error, ?string $filename, bool $committing): never
+    private function abortWrite(Throwable $error, array|string|null $filenames, bool $committing): never
     {
         $number = $error instanceof PDOException ? (int) ($error->errorInfo[1] ?? 0) : 0;
         $rollbackKnown = false;
@@ -164,8 +182,13 @@ class LoanModel
         } catch (Throwable $rollbackError) {
             error_log('Loan rollback outcome unknown; reconcile stored images before cleanup.');
         }
-        if ($filename !== null && $rollbackKnown) upload_remove_image($filename, 'borrow');
-        elseif ($filename !== null) error_log('Loan commit/rollback outcome unknown; preserve image for reconciliation.');
+        $filenames = is_array($filenames) ? $filenames : ($filenames === null ? [] : [$filenames]);
+        foreach ($filenames as $filename) {
+            if ($rollbackKnown) {
+                try { upload_remove_image($filename, 'borrow'); }
+                catch (Throwable $cleanupError) { error_log('Loan rolled back but image cleanup failed; reconcile owned file.'); }
+            } else error_log('Loan commit/rollback outcome unknown; preserve image for reconciliation.');
+        }
         if (!$rollbackKnown) {
             throw new ApiException(500, 'Chưa xác định được kết quả lưu. Hãy tải lại trạng thái trước khi thao tác.');
         }

@@ -7,7 +7,14 @@ if (!$root || $root === realpath(__DIR__ . '/../final-api')) throw new RuntimeEx
 require_once "$root/app/common/db.php";
 require_once "$root/app/controller/loan_common.php";
 $db = db();
-if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'final_course_t4_c03') throw new RuntimeException('Wrong DB.');
+if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'final_course_t4_c03' || (int)$db->query('SELECT @@port')->fetchColumn() === 3306) throw new RuntimeException('Only disposable loan DB on a non-3306 instance.');
+$source = realpath(__DIR__.'/../final-api');
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source.'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (!$file->isFile() || $file->getExtension() !== 'php') continue;
+    $relative=substr($file->getPathname(), strlen($source)+1);
+    if (str_replace('\\','/',$relative)==='app/common/db.php') continue;
+    if (!is_file("$root/$relative") || hash_file('sha256',"$root/$relative")!==hash_file('sha256',$file->getPathname())) throw new RuntimeException('Sync API copy before regression: '.$relative);
+}
 $db->exec("SET time_zone='+07:00'");
 $dsn = getenv('NO1_TEST_DSN');
 if (!$dsn) throw new RuntimeException('Set NO1_TEST_DSN to the disposable API database before running this suite.');
@@ -20,8 +27,8 @@ $checks=0; $jars=[]; $created=[]; $temps=[];
 function check(bool $ok, string $label): void { global $checks; if (!$ok) throw new RuntimeException($label); ++$checks; }
 function request(array $session, string $path, ?array $body=null, int $status=200, ?string $field=null, int $port=8000): mixed {
     $ch=curl_init("http://127.0.0.1:$port/app/controller/$path");
-    $headers=[]; if (isset($session['token'])) $headers[]='X-CSRF-Token: '.$session['token'];
-    curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_COOKIEFILE=>$session['jar']??'',CURLOPT_COOKIEJAR=>$session['jar']??'',CURLOPT_TIMEOUT=>15,CURLOPT_NOPROXY=>'*',CURLOPT_HTTPHEADER=>$headers]);
+    $headers=['Expect:']; if (isset($session['token'])) $headers[]='X-CSRF-Token: '.$session['token'];
+    curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_COOKIEFILE=>$session['jar']??'',CURLOPT_COOKIEJAR=>$session['jar']??'',CURLOPT_TIMEOUT=>60,CURLOPT_NOPROXY=>'*',CURLOPT_HTTPHEADER=>$headers]);
     if ($body!==null) { curl_setopt($ch,CURLOPT_POST,true); curl_setopt($ch,CURLOPT_POSTFIELDS,$body); }
     $raw=curl_exec($ch); $actual=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
     check($actual===$status,"$path expected $status got $actual: $raw");
@@ -52,14 +59,16 @@ function image(string $kind='png'): CURLFile {
     if ($png===false) throw new RuntimeException('fixture');
     $content=match($kind) { 'big'=>$png.str_repeat('x',5*1024*1024+1-strlen($png)), 'exact'=>$png.str_repeat('x',5*1024*1024-strlen($png)),
         'fake'=>'<?php echo "not image";', 'gif'=>base64_decode('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='), default=>$png };
+    if (in_array($kind, ['jpg','jpeg'], true)) $content=base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAP/EABQRBAAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAT8Q/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//9oACAECAAEFAP/EABQQAQAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//2Q==');
     file_put_contents($path,$content);
-    return new CURLFile($path,$kind==='fake'?'image/png':($kind==='gif'?'image/gif':'text/plain'),$kind==='gif'?'photo.gif':'photo.png');
+    $extension=in_array($kind,['gif','jpg','jpeg'],true)?$kind:'png';
+    return new CURLFile($path,$kind==='fake'?'image/png':($kind==='gif'?'image/gif':'text/plain'),'photo.'.$extension);
 }
 function borrowFields(int $device=23): array { return ['device_id'=>(string)$device,'classroom_id'=>'1','start_transaction_plan'=>'2026-01-01 08:00:00','end_transaction_plan'=>'2026-01-01 09:00:00','borrow_note'=>'','image'=>image()]; }
 function files(): array { global $root; $files=glob("$root/web/borrow/*"); sort($files); return $files; }
 function snapshot(): array { global $db; return [$db->query('SELECT * FROM transactions ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),$db->query('SELECT * FROM transaction_images ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),files()]; }
 function publicLoan(object $loan): void {
-    $keys=array_keys(get_object_vars($loan)); sort($keys); $expected=['id','device','classroom','start_transaction_plan','end_transaction_plan','borrow_note','returned_date','return_note','borrow_image','return_image','is_overdue'];sort($expected);
+    $keys=array_keys(get_object_vars($loan)); sort($keys); $expected=['id','device','classroom','start_transaction_plan','end_transaction_plan','borrow_note','returned_date','return_note','borrow_image','borrow_images','return_image','is_overdue'];sort($expected);
     check($keys===$expected && is_int($loan->id) && is_bool($loan->is_overdue),'exact public loan keys/types');
     check(array_keys(get_object_vars($loan->device))===['id','code','name'] && is_int($loan->device->id),'device projection');
 }
@@ -72,9 +81,9 @@ function race(array $requests, string $lockSql, callable $whileBlocked): array {
         [$s,$path,$body,$port]=$spec;
         $method=$spec[4]??'POST';
         $ch=curl_init("http://127.0.0.1:$port/app/controller/$path");
-        $headers=['X-CSRF-Token: '.$s['token']];if($method==='PUT')$headers[]='Content-Type: application/json';
+        $headers=['Expect:', 'X-CSRF-Token: '.$s['token']];if($method==='PUT')$headers[]='Content-Type: application/json';
         curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_POSTFIELDS=>$body,CURLOPT_COOKIEFILE=>$s['jar'],
-            CURLOPT_HTTPHEADER=>$headers,CURLOPT_TIMEOUT=>15,CURLOPT_NOPROXY=>'*']);
+            CURLOPT_HTTPHEADER=>$headers,CURLOPT_TIMEOUT=>60,CURLOPT_NOPROXY=>'*']);
         curl_multi_add_handle($multi,$ch); $handles[]=$ch;
     }
     try {
@@ -150,6 +159,53 @@ try {
     $db->exec("UPDATE device_types SET max_hours=1 WHERE id=$typeId");
     request($u3,'borrow.php',['end_transaction_plan'=>'2026-01-01 09:00:01']+borrowFields(),422,'end_transaction_plan');
     check(snapshot()===$original,'ALL rejected requests have no loan/image/file orphan');
+    // T5-C02 additive multi-image contract; same BB endpoint and lock protocol.
+    $multi = borrowFields(); unset($multi['image']);
+    foreach (range(0, 4) as $i) $multi['images[' . $i . ']'] = image('exact');
+    $six = $multi; $six['images[5]'] = image();
+    request($u3, 'borrow.php', $six, 422, 'images');
+    request($u3, 'borrow.php', ['image' => image()] + $multi, 422, 'images');
+    request($u3, 'borrow.php', ['images[bad]' => image()] + array_diff_key(borrowFields(), ['image'=>1]), 422, 'images');
+    foreach (['big', 'gif', 'fake'] as $kind) {
+        $bad = $multi; $bad['images[4]'] = image($kind);
+        request($u3, 'borrow.php', $bad, 422, 'images.4');
+    }
+    check(snapshot() === $original, 'invalid last image validates whole batch before writes');
+    // A DB fault at the third image means three saved files must ALL be removed.
+    $db->exec("CREATE TRIGGER c03_test_fault BEFORE INSERT ON transaction_images FOR EACH ROW BEGIN IF NEW.type=1 AND NEW.sort_order=3 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='C02 third image fault'; END IF; END");
+    try { request($u3, 'borrow.php', $multi, 500); }
+    finally { $db->exec('DROP TRIGGER c03_test_fault'); }
+    check(snapshot() === $original, 'third image DB failure rolls back transaction and cleans all three saved files');
+    $many = request($u3, 'borrow.php', $multi, 201); $created[] = $many->id; publicLoan($many);
+    check(count($many->borrow_images) === 5 && array_column($many->borrow_images, 'sort_order') === [1,2,3,4,5], 'five exact 5MiB files (25MiB body) saved in selection order');
+    check($many->borrow_image == $many->borrow_images[0], 'legacy first-image alias preserved');
+    $rows = $db->query('SELECT type,file_name,sort_order FROM transaction_images WHERE transaction_id=' . $many->id . ' ORDER BY sort_order,id')->fetchAll(PDO::FETCH_ASSOC);
+    check(count($rows) === 5 && array_map('intval', array_column($rows, 'type')) === [1,1,1,1,1], 'every image belongs to phase one');
+    check(array_column($rows, 'file_name') === array_column($many->borrow_images, 'file_name'), 'response order matches persisted files');
+    foreach ($many->borrow_images as $photo) check(filesize("$root/web/borrow/" . $photo->file_name) === 5*1024*1024, 'stored exact per-file limit');
+    $own = request($u3, 'return.php?transaction_id=' . $many->id);
+    check($own->borrow_images == $many->borrow_images, 'own return read exposes all ordered borrow images');
+    request($u1, 'return.php?transaction_id=' . $many->id, status:404);
+    $private = request($u1, 'user_devices.php?id=23');
+    check(!isset($private->borrow_images) && !isset($private->borrow_note) && $private->current_transaction_id === null, 'other user No16 cannot read transaction images/note/ID');
+    $adminHistory = request($admin, 'history.php?id=' . $many->id);
+    check($adminHistory->borrow_image == $many->borrow_images[0], 'B History retains first phase-one image');
+    $historyList = request($admin, 'history.php?device_q=' . urlencode($originalDevice23['code']));
+    check($historyList->pagination->total === 1 && count($historyList->items) === 1, 'five images never multiply History count or rows');
+    $overview = request($admin, 'dashboard.php');
+    check($overview->summary->open_loans === (int)$db->query('SELECT COUNT(*) FROM transactions WHERE returned_date IS NULL')->fetchColumn(), 'C01 count unaffected by five borrow images');
+    request($u3, 'return.php', ['transaction_id'=>(string)$many->id, 'image'=>image()]);
+    cleanupLoan($many->id);
+    foreach ($many->borrow_images as $photo) unlink("$root/web/borrow/" . $photo->file_name);
+    $one = $multi; foreach (range(1,4) as $i) unset($one['images['.$i.']']);
+    $singleMulti = request($u3, 'borrow.php', $one, 201); $created[] = $singleMulti->id;
+    check(count($singleMulti->borrow_images) === 1, 'one images[] file accepted');
+    cleanupLoan($singleMulti->id); unlink("$root/web/borrow/" . $singleMulti->borrow_image->file_name);
+    $mixed = array_diff_key(borrowFields(), ['image'=>1]);
+    foreach (['jpg','jpeg','png'] as $index=>$kind) $mixed['images['.$index.']']=image($kind);
+    $mixedLoan=request($u3,'borrow.php',$mixed,201);$created[]=$mixedLoan->id;
+    check(array_map(fn($photo)=>pathinfo($photo->file_name,PATHINFO_EXTENSION),$mixedLoan->borrow_images)===['jpg','jpeg','png'],'mixed jpg/jpeg/png extensions validated by actual content in selected order');
+    cleanupLoan($mixedLoan->id);foreach($mixedLoan->borrow_images as $photo)unlink("$root/web/borrow/".$photo->file_name);
     $loan=request($u3,'borrow.php',['borrow_note'=>str_repeat('🛠',1000),'image'=>image('exact')]+borrowFields(),201);$created[]=$loan->id;publicLoan($loan);
     check($loan->borrow_note===str_repeat('🛠',1000) && $loan->returned_date===null && $loan->return_note===null && $loan->return_image===null,'1000 Unicode/exact 5MiB and historical start allowed');
     check($loan->end_transaction_plan==='2026-01-01 09:00:00' && $loan->borrow_image->sort_order===1,'exact duration limit and phase1');
@@ -183,7 +239,8 @@ try {
     check($db->query('SELECT device_id,user_id,classroom_id,start_transaction_plan,end_transaction_plan,borrow_note,created FROM transactions WHERE id='.$loan->id)->fetch(PDO::FETCH_ASSOC)===$originalLoan,'all original borrow columns unchanged');
     request($u3,'return.php?transaction_id='.$loan->id,status:404);request($u3,'return.php',['transaction_id'=>(string)$loan->id,'image'=>image()],404);
     cleanupLoan($loan->id);
-    $results=race([[$u1,'borrow.php',borrowFields(),8000],[$u2,'borrow.php',borrowFields(),18000]],"SELECT id FROM device_types WHERE id=$typeId FOR UPDATE",fn()=>null);
+    $raceImages = $multi; foreach (range(0,4) as $i) $raceImages['images['.$i.']'] = image();
+    $results=race([[$u1,'borrow.php',$raceImages,8000],[$u2,'borrow.php',$raceImages,18000]],"SELECT id FROM device_types WHERE id=$typeId FOR UPDATE",fn()=>null);
     $statuses=array_column($results,0);sort($statuses);check($statuses===[201,409],'two Users borrow same device: 201 + business409');
     $winner=$results[0][0]===201?0:1;$activeLoan=$results[$winner][1];$created[]=$activeLoan->id;
     check((int)$db->query('SELECT COUNT(*) FROM transactions WHERE device_id=23 AND returned_date IS NULL')->fetchColumn()===1,'exactly one open loan');

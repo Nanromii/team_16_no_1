@@ -1,10 +1,10 @@
 # T4-C03 — No17/No18: Mượn và trả thiết bị
 
-> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
-**Chốt hiện hành:** T4 đã main qua PR56/02ba1db, #41 Closed; CI HEAD/main và smoke sau merge2641HTTP/49browser PASS. Chức năng cá nhân đã có đủ bằng chứng theo nguồn cuối tài liệu. PR56 không có review mới; tại snapshot26/12, T5 chưa triển khai. Tổng quan mới ở PR #70 được ghi riêng đầu tài liệu; No15/NC vẫn chưa làm. [Ma trận T4](<../../PROGRESS.md>).
+**Chốt hiện hành:** T4 đã main qua PR56/02ba1db, #41 Closed; CI HEAD/main và smoke sau merge2641HTTP/49browser PASS. Chức năng cá nhân đã có đủ bằng chứng theo nguồn cuối tài liệu. PR56 không có review mới; tại snapshot26/12, T5 chưa triển khai. Tổng quan mới ở PR #70 được ghi riêng đầu tài liệu; No15/NC khác chưa làm; T5-C02 đang triển khai riêng, xem banner hiện trạng. [Ma trận T4](<../../PROGRESS.md>).
 
 > **Lưu trữ lịch sử C03/No17–18:** toàn bộ các mục đánh số bên dưới là snapshot triển khai/test/gate tại ngày và SHA được ghi (20–26/12 trước ALL01). Các câu chưa merge/Open/In Progress/Ready/disabled/B endpoint chưa có chỉ đúng khi ghi, không hiện hành; giữ nguyên số test và loại fixture/mock/real, không biến thành rerun mới. Phần “ALL01 bổ sung” cuối tài liệu tách riêng kết quả mới.
 
@@ -195,11 +195,15 @@ A — `tuan-hoang-le` đã review **COMMENTED** trên `72cb2b7` ngày22/12, khô
 - **B03first2792 PASS** HTTP/PDO/CGI413 + real borrow/DELETE hai thứ tự; API copy lúc đó chưa gồm toàn fixes A/Classroom đang song song nên **chưa final toàn patch**. **B03 browser49 PASS mới**, gồm Unicode100emoji/101reject/NFC; fault/delay injection không là outage DB thật.
 - Chốt ALL01: No16HTTP1248/browser39, B03final2789CGI413/browser49, Historybrowser28 PASS; PR56 đã main02ba1db/#41 Closed. Không cộng số intermediate.
 - Receipt Gmail21–23/12 chỉ là artifact lịch sử. Chưa có credentials/recipient được ủy quyền cho live mới; không gọi loopback SMTP là inbox. Oracle MySQL/máy A-B mới/real disconnect chưa chứng minh.
-- **Chốt sau ALL01:** #37 có smoke exact-main và final2789/browser49; PR56 đã merged main02ba1db, #41 Closed và postmerge2641HTTP/49browser PASS. Không còn blocker/chờ PR cũ. Tại snapshot26/12 chưa có T5; tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC vẫn chưa làm.
+- **Chốt sau ALL01:** #37 có smoke exact-main và final2789/browser49; PR56 đã merged main02ba1db, #41 Closed và postmerge2641HTTP/49browser PASS. Không còn blocker/chờ PR cũ. Tại snapshot26/12 chưa có T5; tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC khác chưa làm; T5-C02 đang triển khai riêng, xem banner hiện trạng.
 
 **C03 ALL01 chạy mới đã xác nhận:** `php … tests/loan_check.php <apiCopy>` **427 assertions PASS** và `node final-frontend/tests/loan.browser.mjs` **28 PASS**, runtime/copy/DB thử mới43361. Không lấy cùng số427/28 lịch sử làm bằng chứng mới; không real disconnect/crash. Register follow-up/rerun toàn patch vẫn riêng/chưa chốt.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C02 — bàn giao mới, không thay kết quả T4
+
+[Popup mượn/1–5ảnh](<t5-c02-borrow-popup-multi-image.md>) dùng cùng writer/khóa C03; image đơn/route BB giữ, thêm images[] và response borrow_images có quyền. Return BB vẫn trang1ảnh nhưng đọc/hiển thị đủ ảnh mượn; History first-image alias giữ nguyên. Batch/CSV/popup trả/xem ảnh lớn chưa làm. Kết quả427/28 ở hồ sơ T4 trên là lịch sử; C02 có lượt495HTTP/51outcome/6CGI/30popup/28BB mới và matrix/source riêng, không cộng dồn.
 
 ## T5-C04 — phối hợp khóa return và marker
 

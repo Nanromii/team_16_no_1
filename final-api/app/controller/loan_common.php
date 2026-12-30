@@ -55,6 +55,40 @@ final class LoanInput
             'end_transaction_plan' => $end->format('Y-m-d H:i:s'), 'duration_seconds' => $seconds,
             'borrow_note' => self::note($input['borrow_note'] ?? '', 'borrow_note')];
     }
+    /** NC borrow accepts images[]; legacy image remains a single-file alternative. */
+    public static function borrowImages(array $files): array
+    {
+        self::keys($files, ['image', 'images']);
+        if (array_key_exists('image', $files) && array_key_exists('images', $files)) {
+            throw upload_field_error('images', 'Chỉ gửi image hoặc images[], không gửi cả hai.');
+        }
+        if (!array_key_exists('images', $files)) return self::image($files);
+        // PHP silently truncates at max_file_uploads. Keep a sixth slot so an
+        // over-limit selection cannot turn into a successful five-file request.
+        if ((int) ini_get('max_file_uploads') < 6) throw new ApiException(500, 'Cấu hình tải nhiều ảnh chưa sẵn sàng.');
+        $group = $files['images'];
+        $columns = ['name', 'type', 'tmp_name', 'error', 'size'];
+        if (!is_array($group)) throw upload_field_error('images', 'Hãy chọn từ 1 đến 5 ảnh.');
+        foreach ($columns as $column) {
+            if (!isset($group[$column]) || !is_array($group[$column]) || !array_is_list($group[$column])) {
+                throw upload_field_error('images', 'Danh sách ảnh không hợp lệ.');
+            }
+        }
+        $count = count($group['name']);
+        if ($count < 1 || $count > 5) throw upload_field_error('images', 'Hãy chọn từ 1 đến 5 ảnh.');
+        foreach ($columns as $column) {
+            if (count($group[$column]) !== $count) throw upload_field_error('images', 'Danh sách ảnh không hợp lệ.');
+        }
+        $result = [];
+        for ($i = 0; $i < $count; $i++) {
+            $file = [];
+            foreach ($columns as $column) $file[$column] = $group[$column][$i];
+            // Validate ALL files before opening a transaction or moving any file.
+            upload_validate_image_file($file, 'images.' . $i, 'borrow');
+            $result[] = $file;
+        }
+        return $result;
+    }
     public static function image(array $files): array
     {
         self::keys($files, ['image']);

@@ -1,10 +1,8 @@
 # Hướng dẫn tích hợp Auth, Session, CSRF và Phân quyền (T2-A01)
 
-> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<checkpoints/t5-c04-overdue-reminder.md>).
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** No9 nhiều ảnh giữ nguyên Admin/CSRF/session helpers và guard route; không tin UI để cấp quyền. HTTP337 và browser66 đã kiểm guest/User/sai-CSRF/phiên bị thu hồi/no-replay/lifecycle. [Kết quả và source](<checkpoints/t5-b01-device-multi-image-create.md>); không auth feature mới hoặc thay hợp đồng session.
-
-> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 ## 1. Thành phần bàn giao
 
@@ -54,7 +52,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
 
 ### Tổng quan Admin (T5-C01 / PR #70)
 
-[Dashboard controller](<../final-api/app/controller/dashboard.php>) dùng `api_init()` → `require_method(['GET'])` → `auth_prepare_db(db())` → `require_admin($pdo)`, rồi chặn query thừa. Admin phải còn `actived_flag=1`; guest/User403 và `no-store`, không mở quyền dựa vào việc ẩn menu. GET không đòi CSRF, không trả token; method ghi405, OPTIONS204 do starter xử lý trước auth. Home key theo phiên,403 xóa protected projection và chỉ phục hồi qua `retry-session` của shell. Response200 sai shape là lỗi dữ liệu, không tự coi là mất quyền hoặc phát lại request. [Hồ sơ T5-C01](<checkpoints/t5-c01-admin-overview.md>); chưa merge/Closed, không thay helper auth/session.
+[Dashboard controller](<../final-api/app/controller/dashboard.php>) dùng `api_init()` → `require_method(['GET'])` → `auth_prepare_db(db())` → `require_admin($pdo)`, rồi chặn query thừa. Admin phải còn `actived_flag=1`; guest/User403 và `no-store`, không mở quyền dựa vào việc ẩn menu. GET không đòi CSRF, không trả token; method ghi405, OPTIONS204 do starter xử lý trước auth. Home key theo phiên,403 xóa protected projection và chỉ phục hồi qua `retry-session` của shell. Response200 sai shape là lỗi dữ liệu, không tự coi là mất quyền hoặc phát lại request. [Hồ sơ T5-C01](<checkpoints/t5-c01-admin-overview.md>); đã merge PR70/main1297af4/#60 Closed, không thay helper auth/session.
 
 ## 4. Cách kiểm thử cục bộ
 
@@ -81,6 +79,12 @@ T2 đã nghiệm thu; tài khoản T4 **#32–34 Closed, PR45/49/53 merged** tr�
 **Mới ALL01:** Auth46/login54 PASS, mail71/A02backend101/A03backend90 (CGI413+exact-expiry SUT) PASS do điều phối xác nhận; Node accounts+nav30 và all frontend152 PASS tại snapshot này, final frontend sau Register FE guards **153/153 + build79modules PASS**;152 là intermediate, không cộng số. Không dùng46/54/67/99/87 lịch sử thành lần mới. Email inbox artifacts là lịch sử, không có credentials/recipient được ủy quyền cho SMTP live mới, không tuyên bố gửi live mới. [Ma trận/kết quả](<../PROGRESS.md>) là nguồn tổng.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C02 — quyền và vòng đời popup mượn
+
+POST borrow nhiều ảnh vẫn `require_csrf_for_write_methods` + `require_user` và User current shared lock trong transaction, không endpoint/phiên giả mới. Options chỉ ảnh thiết bị public; `return.php` GET/response writer lọc transaction theo principal session trước đọc toàn bộ `borrow_images`; No16 không trả note/ảnh/ID transaction của người khác. `borrow_image` cũ giữ để không phá BB/History. [Contract C02](<api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>).
+
+Popup giữ File trong memory;403/identity/logout/unmount dọn state/preview và vô hiệu response cũ. `busy` không phải quyền, modal không thay auth server. Unknown POST không tự retry/refresh để gửi lại; khóa đóng thông thường và yêu cầu đối soát danh sách. [Hồ sơ kiểm thử](<checkpoints/t5-c02-borrow-popup-multi-image.md>).
 
 ## T5-C04 — CLI không phải endpoint bỏ qua auth
 

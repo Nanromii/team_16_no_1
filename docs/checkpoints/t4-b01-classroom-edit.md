@@ -1,6 +1,6 @@
 # T4-B01 — No4: Sửa phòng học
 
-> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
 ## 1. Định danh, nguồn và trạng thái hiện hành
 
@@ -117,7 +117,7 @@ npm --prefix final-frontend run build
 
 Probe unlink thất bại dùng OS Windows `FileShare.Read` (không Delete); PHP `fopen` hiện cho delete-sharing nên không dùng nó làm bằng chứng unlink thất bại. Ca này chỉ chạy Windows; nền Unix cần tái hiện bằng quyền thư mục trong DB/API test riêng. Không có test mode/bypass/route fixture trong production. Các lỗi File/DB/race có chủ đích không được coi là lỗi dịch vụ thật.
 
-**Lịch sử sau B01:** khi đó các dependency khác chưa đủ nên #41 blocked. T4 đã main PR56/#41 Closed; tại snapshot này chưa có T5. Tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC vẫn chưa làm.
+**Lịch sử sau B01:** khi đó các dependency khác chưa đủ nên #41 blocked. T4 đã main PR56/#41 Closed; tại snapshot này chưa có T5. Tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC khác chưa làm; T5-C02 đang triển khai riêng, xem banner hiện trạng.
 
 ## Bổ sung audit T4 — 26/12/2026 (chưa thay thế kết quả runtime lịch sử)
 

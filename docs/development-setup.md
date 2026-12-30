@@ -1,10 +1,8 @@
 # Thiết lập môi trường phát triển
 
-> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<checkpoints/t5-c04-overdue-reminder.md>).
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
-> **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 trên PR73 chưa merge/Closed.
-
-> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+> **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 đã merge PR73/main `db79eeb` / #62 Closed.
 
 ## 1. Phạm vi và phiên bản
 
@@ -64,19 +62,27 @@ extension=intl
 ; extension=curl ; Bật thêm khi chạy harness HTTP.
 date.timezone=Asia/Ho_Chi_Minh
 upload_max_filesize=8M
-post_max_size=12M
+post_max_size=32M
+max_file_uploads=20
+max_input_time=120
+max_execution_time=120
+memory_limit=256M
 display_errors=Off
 log_errors=On
 ```
 
-Đây là **profile BB một ảnh** (`post_max_size=12M`), không thay thế giới hạn `2 MiB`/`5 MiB` và MIME trong đặc tả.
+Profile mặc định ở trên là **NC kết hợp B01+C02**: `post_max_size=32M`, `max_file_uploads=20` (≥11 cho B01, ≥6 cho C02), proxy/Apache40MiB. Đủ cả10×2MiB thiết bị và5×5MiB mượn, không đổi giới hạn nghiệp vụ từng ảnh.
 
-Với **profile NC T5-B01 ([#62](https://github.com/Nanromii/team_16_no_1/issues/62) / [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73), In Progress — tạo thiết bị 1–10 ảnh × 2 MiB ≈ `20.04 MiB` worst-case)**, tạo file ini/conf **local riêng ngoài Git** (không sửa XAMPP toàn máy):
+Nếu chỉ chạy **profile BB một ảnh**, có thể dùng `post_max_size=12M`; profile này không thay thế giới hạn `2 MiB`/`5 MiB` và MIME trong đặc tả.
+
+Với **profile NC T5-B01 ([#62](https://github.com/Nanromii/team_16_no_1/issues/62) / [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73), merged main `db79eeb` / #62 Closed — tạo thiết bị 1–10 ảnh × 2 MiB ≈ `20.04 MiB` worst-case)**, tạo file ini/conf **local riêng ngoài Git** (không sửa XAMPP toàn máy):
 
 - `upload_max_filesize=8M` (giữ `≥ 2M`; ứng dụng vẫn kiểm chặt `2 MiB`/ảnh để trả JSON `422`).
 - `max_file_uploads=20` (bắt buộc `≥ 11` để 11–20 ảnh vào được PHP và bị từ chối `422` thay vì PHP âm thầm cắt bớt).
 - `post_max_size=24M` (`25,165,824` byte — đủ biên cho `10 × 2 MiB` mà vẫn giữ trần thực để kiểm `413`).
 - Apache `LimitRequestBody=32M` (hoặc Nginx `client_max_body_size≥32M`) lớn hơn `post_max_size` để PHP/controller trả JSON `413`; lưu ý `php -S` built-in có thể trả HTML `413` trước PHP. Chi tiết ngân sách: [upload-integration.md](<upload-integration.md#đánh-giá-multipart-và-cấu-hình-local-cho-t5-b01-nc-no9-110-ảnh--2-mib>).
+
+Trần hiện hành cho T5-C02 nhận tối đa **5×5 MiB =25 MiB** dữ liệu ảnh cộng multipart overhead/text: `upload_max_filesize=8M`, `post_max_size=32M`, `max_file_uploads=20` (bắt buộc ≥6 để yêu cầu6ảnh không bị PHP cắt im lặng thành5). Giới hạn nghiệp vụ vẫn2MiB avatar/device và5MiB mỗi ảnh borrow; không nhận GIF lúc mượn. Cấu hình reverse proxy/Apache phải lớn hơn32MiB, ví dụ `LimitRequestBody 41943040` (40MiB), để PHP có cơ hội trả413 JSON. Request vượt trần proxy vẫn có thể bị trả HTML trước ứng dụng; không hứa JSON ở lớp chưa cấu hình. Timeout/memory là ví dụ vận hành, không sửa runtime hoặc helper. Built-in Windows có giới hạn SAPI; bằng chứng413 phải qua Apache+PHP8.6 CGI thật, xem [checkpoint C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>).
 
 ```powershell
 $php = 'D:\duong-dan\php-8.6.0\php.exe'
@@ -131,7 +137,7 @@ npm run dev
 
 Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
 
-Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm.
+Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm.
 
 **Runtime/lượt ALL01:** PHP8.6.0, Node26.14.0, Vue3.5.47, MariaDB10.4.32; DB/API riêng43361, không đụngDB3306. Npm ci,153 unit/build79 và các suite final đã PASS; first2792 là intermediate, B03final2789 có CGI413 mới là lượt cuối trước merge. Không claim SMTP live mới.
 

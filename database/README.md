@@ -1,10 +1,8 @@
 # Cơ sở dữ liệu dùng chung No1
 
-> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<../docs/checkpoints/t5-c04-overdue-reminder.md>).
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<../docs/checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<../docs/checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<../docs/checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
-> **T5-B01 — 30/12/2026:** No9 nhiều ảnh dùng nguyên `device_images`/UNIQUE(device_id,sort_order), không migration/seed mới. [PR73/checkpoint](<../docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi HTTP337/writer2774/outcome17/browser66 PASS trên DB riêng; `sort_order=1..N`, detail `images[]`, list/options chỉ thumbnail không nhân count. Dọn known rollback có refcheck, unknown không unlink. Chưa merge/smoke main/Closed; snapshot cũ nói NC chưa làm không áp dụng B01 trên PR.
-
-> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<../docs/checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<../docs/checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../docs/overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
+> **T5-B01 — 30/12/2026:** No9 nhiều ảnh dùng nguyên `device_images`/UNIQUE(device_id,sort_order), không migration/seed mới. [PR73/checkpoint](<../docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi HTTP337/writer2774/outcome17/browser66 PASS trên DB riêng; `sort_order=1..N`, detail `images[]`, list/options chỉ thumbnail không nhân count. Dọn known rollback có refcheck, unknown không unlink. PR73 đã merge main `db79eeb` / #62 Closed; smoke sau merge chưa được xác minh trong lượt này; snapshot cũ nói NC chưa làm không áp dụng B01 trên PR.
 
 ## 1. Phạm vi và nguyên tắc
 
@@ -149,7 +147,7 @@ Không migration/seed/index/trigger nghiệp vụ mới. [LoanModel](<../final-a
 
 ## 10. ALL01 — kiểm chứng mới và ranh giới schema (26/12/2026)
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm. Không migration/seed/trigger ứng dụng/dependency mới.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm. Không migration/seed/trigger ứng dụng/dependency mới.
 
 **database/check.php142 PASS mới** trên schema/seed fresh `final_course` trong MariaDB10.4.32 isolated43361; DB3306 không đụng. Guard từ chối tên DB B03 đúng thiết kế, không sửa guard để chạy. Auth46/login54/upload48 mới PASS. B03 first2792 checks gồm CGI413+real borrow/DELETE hai thứ tự, nhưng copy lúc chạy chưa gồm toàn fixes A/Classroom song song, không final toàn patch. Loan outcome23 injected+owned files PASS, không real disconnect. Các kết quả final khác đã chốt theo [ma trận](<../PROGRESS.md>), không còn đang chạy.
 
@@ -161,6 +159,12 @@ Row locks/FK/check/generated UNIQUE không chứng minh filesystem/SMTP atomicit
 **Frontend ALL01:** Register uncertain lock/no replay/strict response/Unicode guards đã có153/153 unit PASS, build79 modules PASS. Accounts13 browser thật đã kiểm (không final register/reset SMTP).144/152 là intermediate; Tại lượt T4 này, placeholder T5 còn nguyên; tổng quan mới theo hồ sơ T5-C01, không suy từ số test T4.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C02 — ảnh mượn phase1 và fixture thử riêng
+
+Schema/seed/verify không thay đổi: `transaction_images` đã có type/sort_order/FK đủ cho1–5ảnh borrow; mỗi transaction vẫn chỉ1lượt mở cho device. [LoanModel](<../final-api/app/model/loan.php>) lưu phase1 theo sort_order1..N; borrow/return response principal thêm `borrow_images`, giữ `borrow_image` ảnh đầu. History chọn một ảnh bằng subquery và count theo transaction, không JOIN toàn bộ ảnh làm nhân dòng; dashboard không JOIN ảnh. CSV chưa triển khai, không tuyên bố đã test. Không import lại seed để nhận feature.
+
+Bộ [loan HTTP/DB](<../tests/loan_check.php>) và [fixture popup](<../tests/borrow_popup_fixture.php>) chỉ chạy trên **API copy** trỏ DB `final_course_t4_c03` ở instance không3306; source PHP phải khớp trừ private config. C02 thực chạy trên43372/MariaDB10.4.32; runtime/config/session/files/log ở ngoài Git. Snapshot suite và browser writer chạy tuần tự. Fixture popup đặt tag `t5-borrow-<16hex>`, cleanup chỉ device/transaction cùng tag và generated files không còn tham chiếu; không xóa seed/DB người khác. CLI fixture không tạo session/bypass HTTP. [Lệnh/kết quả/giới hạn](<../docs/checkpoints/t5-c02-borrow-popup-multi-image.md>).
 
 ## T5-C04 — reminded_at và protocol khóa
 

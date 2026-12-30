@@ -12,7 +12,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     upload_require_multipart_request();
     upload_require_request_within_post_limit();
     $data = LoanInput::borrow($_POST);
-    $file = LoanInput::image($_FILES);
-    $result = (new LoanModel($pdo, $user['id']))->borrow($data, $file);
+    $files = LoanInput::borrowImages($_FILES);
+    $result = (new LoanModel($pdo, $user['id']))->borrow($data, $files);
     json_response(true, 'Đã mượn thiết bị.', $result, 201);
 }
