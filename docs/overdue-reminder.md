@@ -1,5 +1,7 @@
 # Vận hành batch nhắc trả quá hạn — T5-C04
 
+> **Đối chiếu GitHub30/12 sau PR76:** #67 đã Closed thủ công lúc17:21:45UTC+7; không có bằng chứng live mới. Các câu OPEN ở snapshot dưới là trạng thái trước thao tác đó; live inbox/Completed vẫn chưa đủ, không tự reopen/tick/gửi mail trong audit C03.
+
 ## 1. Phạm vi và an toàn mặc định
 
 Issue [#67](https://github.com/Nanromii/team_16_no_1/issues/67), owner C, reviewer A. NC tùy chọn sau C-BB hoàn tất, không chặn nghiệm thu BB. [CLI](<../final-api/batch/remind_overdue.php>) không có UI/endpoint HTTP; GET/POST qua web trả404 trước DB/log. Mặc định **dry-run**. Không chạy lệnh `--send` hoặc bật scheduler chỉ vì đọc hướng dẫn này; cần owner xác nhận SMTP và từng recipient.
