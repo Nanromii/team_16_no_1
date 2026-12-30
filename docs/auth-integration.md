@@ -24,6 +24,8 @@
 | `auth_establish_admin_session(array $admin): array` | A02 | Dùng sau khi xác thực admin ở `login.php`: xóa slot user, `session_regenerate_id(true)`, lưu `logged_in_at` UTC+7 và đổi CSRF token |
 | `auth_establish_user_session(array $user): array` | A02 | Dùng sau khi xác thực user ở `login.php`: xóa slot admin, `session_regenerate_id(true)`, lưu `logged_in_at` UTC+7 và đổi CSRF token |
 | `auth_logout_session(): void` | A02 | Dùng ở `logout.php`: xóa cả hai slot vai trò, đổi session ID và đổi CSRF token |
+| `auth_update_user_session_profile(array $profile): ?array` | A (T5-A01) | Dùng sau khi cập nhật hồ sơ ở `my_profile.php`: cập nhật `name` và `avatar` trong `$_SESSION['user']` mà giữ nguyên `id`, `email`, `role`, `logged_in_at` |
+| `auth_rotate_session_after_password_change(): void` | A (T5-A01) | Dùng sau khi đổi mật khẩu ở `change_password.php`: gọi `session_regenerate_id(true)` và xoay CSRF token trong `$_SESSION`, giữ User đang đăng nhập và giữ nguyên `logged_in_at` |
 
 ## 3. Mẫu tích hợp cho Controller của B và C
 
@@ -92,3 +94,11 @@ Popup giữ File trong memory;403/identity/logout/unmount dọn state/preview v�
 ## T5-C04 — CLI không phải endpoint bỏ qua auth
 
 [Batch](<overdue-reminder.md>) guard PHP_SAPI trước DB/log, không session/CSRF vì không browser. Chạy bằng account OS/DB giới hạn và allowlist recipient owner cho phép; mỗi user vẫn current-check status1 dưới shared lock. User bị khóa trước khóa batch không được nhắc; batch thắng khóa thì status-change chờ. Không đổi auth helper/HTTP quyền. [Checkpoint](<checkpoints/t5-c04-overdue-reminder.md>).
+
+## T5-A01 — Chính sách phiên/CSRF cho No15 (In Progress trên branch)
+
+Trên nhánh `feat/t5-a01-user-profile` ([checkpoint](<checkpoints/t5-a01-user-profile.md>)), `my_profile.php` và `change_password.php` đều chạy dưới `require_user($pdo)` + `require_csrf_for_write_methods()` (không chấp nhận Admin/guest/tài khoản chưa kích hoạt hoặc bị khóa; mọi trạng thái không hợp lệ bị từ chối `403` và hủy phiên phía server).
+
+- Sau khi cập nhật hồ sơ, `auth_update_user_session_profile()` đồng bộ `name` và `avatar` trong `$_SESSION['user']` và giữ nguyên `logged_in_at`.
+- Sau khi đổi mật khẩu, `auth_rotate_session_after_password_change()` gọi `session_regenerate_id(true)` và xoay CSRF token trong `$_SESSION`, giữ phiên đăng nhập hợp lệ (không buộc đăng xuất) và giữ nguyên `logged_in_at`. Endpoint trả `data: null` (không trả CSRF token); frontend gọi `syncSession()` (`GET /app/controller/session.php`) để đồng bộ token mới cho `api.js` và cập nhật Header tức thì.
+- Lỗi mạng/`5xx` khi ghi đặt trạng thái không xác định và không tự phát lại request ghi; `403` xóa ngay dữ liệu/mật khẩu trong bộ nhớ và chuyển về lifecycle phiên chung.

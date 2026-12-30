@@ -75,13 +75,13 @@ test('login timestamp formats strictly to Y-m-d H:i', () => {
   assert.equal(formatLoginTimestamp(null), 'Không xác định')
 })
 
-// Verify admin dropdown has only Logout while user dropdown has Profile placeholder and Logout.
+// Verify admin dropdown has only Logout while user dropdown has implemented Profile (No15) and Logout.
 test('account dropdown items strictly separate admin and user roles', () => {
   const adminItems = getAccountMenuItems('admin')
   assert.deepEqual(adminItems.map((item) => item.key), ['logout'])
   const userItems = getAccountMenuItems('user')
   assert.deepEqual(userItems.map((item) => item.key), ['profile', 'logout'])
-  assert.equal(userItems[0].implemented, false)
+  assert.equal(userItems[0].implemented, true)
 })
 
 // Verify user menu exposes zero admin routes and admin menu reflects T2 integration points.
@@ -108,10 +108,13 @@ test('home menu groups separate admin and user scopes cleanly', () => {
 test('No16 is an exact User route; profile and unknown prefixes remain guarded', () => {
   assert.equal(getUserMenuGroups()[0].items[0].hash, '#/user/devices')
   assert.equal(getUserMenuGroups()[0].items[0].implemented, true)
-  assert.equal(getUserMenuGroups()[1].items[0].implemented, false)
+  assert.equal(getUserMenuGroups()[1].items[0].hash, '#/user/profile')
+  assert.equal(getUserMenuGroups()[1].items[0].implemented, true)
   for (const role of [null, 'admin', 'user']) {
     const decision = resolveGuardedHash({ authenticated: role !== null, role, currentHash: '#/user/devices' })
     assert.equal(decision.targetHash, role === 'user' ? '#/user/devices' : role === 'admin' ? '#/admin' : '#/login')
+    const profileDecision = resolveGuardedHash({ authenticated: role !== null, role, currentHash: '#/user/profile' })
+    assert.equal(profileDecision.targetHash, role === 'user' ? '#/user/profile' : role === 'admin' ? '#/admin' : '#/login')
   }
   for (const currentHash of ['#/user/devices/borrow', '#/user/devices?user_id=2', '#/user/devices-evil']) {
     assert.equal(resolveGuardedHash({ authenticated: true, role: 'user', currentHash }).targetHash, '#/user')

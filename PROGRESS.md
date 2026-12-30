@@ -491,3 +491,9 @@ Rà toàn bộ40Markdown của repo cùng HTML mẫu, requirements/phân công v
 Gate #41/#60 đã đủ trước tạo branch từmain1297af4. [Checkpoint](<docs/checkpoints/t5-c04-overdue-reminder.md>) / [runbook](<docs/overdue-reminder.md>) là nguồn matrix/lệnh/giới hạn. Delivery outcome additive đã được A review, A02/A03 HTTP contract không đổi; schema/seed/lockfile/runtime/CI/protection giữ nguyên.
 
 **Còn mở:** live inbox reminder subject/bảng/UTF-8/rerun0mail tới recipient được phép; nghiệm thu đầy đủ rồi mới đóng #67/Completed. Code đã main nhưng **#67 OPEN/In Progress**, không phải chưa merge hoặc Completed. Không SMTP Internet/bật cron/Task Scheduler/DSH. Không lấy C04 thay BB No15, không tick T5-ALL01/#69 hoặc chặn gate BB bởi NC còn thiếu. Lượt docs hậu merge này chỉ đối chiếu bằng chứng, không chạy lại nghiệp vụ/live.
+
+## T5-A01 #59 — Đóng góp riêng No15 (In Progress, không tích các mục gộp)
+
+- **In Progress** trên `feat/t5-a01-user-profile` (tạo từ `main` `5251340`), owner A — `tuan-hoang-le`, reviewer B — `Snowyn-856`; hồ sơ kiểm chứng tại [docs/checkpoints/t5-a01-user-profile.md](<docs/checkpoints/t5-a01-user-profile.md>).
+- Phạm vi triển khai trên nhánh: `GET/POST /app/controller/my_profile.php`, `POST /app/controller/change_password.php`, `ProfileModel` (write-outcome & dọn ảnh an toàn theo T4-ALL01, `Argon2id` hỗ trợ mật khẩu 32 ký tự Unicode > 72 byte tương thích `bcrypt` seed), cập nhật `auth.php` (giữ `logged_in_at`, xoay session ID + CSRF sau đổi mật khẩu), `UserProfileView.vue` thay placeholder `#/user/profile`, bật mục `Hồ sơ cá nhân` cho User, kèm bộ kiểm thử `tests/user_profile_check.php` và `final-frontend/tests/user-profile.test.js`.
+- Giữ nguyên các ô gộp `T5-01…07`, `KT-05-T5` và checklist `A-BB` chưa tích cho tới khi chạy kiểm thử cục bộ, demo trình duyệt thật, mở PR `Closes #59`, CI `2/2` xanh, hoàn tất review B, merge `main`, smoke sau merge và đóng Issue `#59`. Không gỡ `blocked` các issue phụ thuộc (`#61`, `#68`, `#69`).

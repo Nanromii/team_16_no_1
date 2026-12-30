@@ -96,3 +96,11 @@ No16 chỉ lưu applied preferences ở key cũ, giữ qua No17/18/Hủy/thành 
 [UserDeviceListView](<../final-frontend/src/views/UserDeviceListView.vue>) chặn riêng action Mượn để mở [AppDialog](<../final-frontend/src/components/AppDialog.vue>) tại chỗ; không đổi hash/reload, không thay App/Header/auth/route guard. [LoanActionView](<../final-frontend/src/views/LoanActionView.vue>) chỉ dùng1–5File khi `modal && action === 'borrow'`; return dù modal vẫn1File, còn route BB `#/user/devices/{id}/borrow` vẫn1ảnh và `#/user/loans/{id}/return` vẫn trang riêng. Return đọc đủ `borrow_images` của chính mình; không popup trả C03.
 
 AppDialog native modal giữ inert nền/trap focus/Escape/backdrop/return focus. Popup truyền busy cả khi POST và unknown; Hủy/×/ngoài/Escape chỉ đóng khi chưa gửi/known error. Unknown chỉ đối soát GET/dọn draft, không retry. Success đóng, notice và gọi state No16 load bằng **applied** filters/page (có sửa trang hợp lệ); focus tới action dòng sau refresh, fallback summary nếu dòng biến mất. Identity/dispose chặn focus/request cũ. [Test và ảnh desktop/mobile](<checkpoints/t5-c02-borrow-popup-multi-image.md>).
+
+## T5-A01 — Kích hoạt Hồ sơ cá nhân No15 (In Progress trên branch)
+
+Trên nhánh `feat/t5-a01-user-profile` ([checkpoint](<checkpoints/t5-a01-user-profile.md>)), màn hình No15 được gắn trực tiếp vào nhánh `isUser` của [App.vue](<../final-frontend/src/App.vue>):
+
+- Route `#/user/profile` mount [UserProfileView.vue](<../final-frontend/src/views/UserProfileView.vue>) với `:key="accountKey"` (thay cho `PlaceholderFeatureView.vue`, vẫn giữ bảo vệ vai trò User trong `resolveGuardedHash()` — guest về `#/login`, Admin về `#/admin`).
+- Mục `Hồ sơ cá nhân` trong `getAccountMenuItems('user')` và `getUserMenuGroups()` tại [navigation.js](<../final-frontend/src/utils/navigation.js>) được bật (`implemented: true`); toàn bộ menu và quyền Admin giữ nguyên.
+- Khi cập nhật hồ sơ hoặc đổi mật khẩu thành công, `UserProfileView` gọi `syncSession()` để đồng bộ `AppHeader` (avatar/tên) và CSRF token mới; vì server giữ nguyên `logged_in_at`, `accountKey` không đổi nên màn hình không bị remount mất thông báo kết quả. Khi `403`, mất quyền hoặc unmount, `createProfileState` xóa ngay mật khẩu/File khỏi bộ nhớ và thu hồi `objectURL` preview.

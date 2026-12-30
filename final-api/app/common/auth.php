@@ -223,6 +223,39 @@ function auth_establish_user_session(array $user, ?string $loggedInAt = null): a
     return $account;
 }
 
+/*
+ * Update the cached public name and avatar inside $_SESSION['user'] after a profile edit
+ * while strictly preserving the original id, email, role, and logged_in_at timestamp.
+ */
+function auth_update_user_session_profile(array $profile): ?array {
+    auth_start_session();
+    $identity = auth_extract_session_identity($_SESSION['user'] ?? null);
+
+    if ($identity === null) {
+        return null;
+    }
+
+    $account = auth_build_public_user([
+        'id' => $identity['id'],
+        'email' => (string) ($profile['email'] ?? ($_SESSION['user']['email'] ?? '')),
+        'name' => (string) ($profile['name'] ?? ($_SESSION['user']['name'] ?? '')),
+        'avatar' => (string) ($profile['avatar'] ?? ($_SESSION['user']['avatar'] ?? '')),
+    ], $identity['logged_in_at']);
+    $_SESSION['user'] = $account;
+
+    return $account;
+}
+
+/*
+ * Regenerate the PHP session identifier and rotate the CSRF token after a user password change
+ * while keeping the authenticated user session and original logged_in_at timestamp intact.
+ */
+function auth_rotate_session_after_password_change(): void {
+    auth_start_session();
+    auth_regenerate_session_id();
+    auth_rotate_csrf_token();
+}
+
 /* 
  * Terminate the authenticated session on logout (called by A02 logout).
  * Clear both roles, regenerate the session ID, and rotate the CSRF token.
