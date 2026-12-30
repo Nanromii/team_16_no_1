@@ -1,6 +1,6 @@
 # API client Vue dùng chung — T2-C01
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) đã triển khai/test trên branch từ main5251340; A đã review COMMENTED và đồng ý merge, góp ý hợp lệ đã xử lý. **In Progress/chờ CI HEAD sửa mới và merge/main smoke/Closed**; chưa Completed. No15/profile #59 đang In Progress trên nhánh riêng, chưa có trên main; CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** không đổi singleton client. No9 tạo `FormData`, `append("images[]", file)` theo thứ tự1–10ảnh (hoặc `image`1ảnh cũ), không tự đặt Content-Type; `errors.images` chứa vị trí1-based. Detail/create có `images[]`, list chỉ `image`. [Contract](<api-contract.md>) / [test337HTTP/66browser](<checkpoints/t5-b01-device-multi-image-create.md>);413/422 giữ draft, final unknown khóa writer/không replay. No10 chưa là B02.
 
@@ -137,7 +137,7 @@ Unit144 là baseline trước fixes; accounts+nav30/allfrontend152 là rerun sna
 
 ## T5-C02 — gọi mượn nhiều ảnh, giữ API BB
 
-Đã có trên main qua PR71/`8680a90`, #65 Closed/Completed; review A đã xử lý. `multipleImages` chỉ bật cho modal mượn; route mượn BB và return vẫn gửi `image`, giữ cả lỗi validate/save-time `errors.image`. [CI/smoke/checklist](<checkpoints/t5-c02-borrow-popup-multi-image.md#10-chốt-sau-merge--30122026>).
+Đã có trên main qua PR71/`8680a90`, #65 Closed/Completed; review A đã xử lý. Phạm vi C02 lúc chốt chỉ bật `multipleImages` cho modal mượn. C03 trên branch nay bật cho cả modal trả; **hai route BB** vẫn gửi `image`, giữ cả lỗi validate/save-time `errors.image`; [mở rộng C03](<checkpoints/t5-c03-return-popup-multi-image.md>). [CI/smoke/checklist](<checkpoints/t5-c02-borrow-popup-multi-image.md#10-chốt-sau-merge--30122026>).
 
 ```js
 const form = new FormData()
@@ -151,3 +151,7 @@ await api.post('borrow.php', form) // Singleton/CSRF/credentials/boundary như c
 ```
 
 Không gửi `image` đồng thời, không gửi user_id/audit.1–5file≤5MiB, lỗi `images`/`images.<index>` giữ File/draft trong memory. API client không retry. Response201 principal projection thêm `borrow_images`, vẫn giữ `borrow_image` ảnh đầu cho BB. Popup dùng state chung với route BB; unknown khóa submit/Cancel/×/Escape/backdrop, chỉ có **Đối soát danh sách** bỏ draft và GET lại, không POST cũ. Logout/identity/unmount bỏ dữ liệu+objectURL, stale response không phục hồi form. [Contract](<api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>) và [ma trận C02](<checkpoints/t5-c02-borrow-popup-multi-image.md>).
+
+## T5-C03 — multipart trả và đối soát
+
+Không đổi singleton client, CSRF hoặc fetch retry. Modal Trả gửi `FormData`: `transaction_id`, `return_note`, `append('images[]', file)` theo thứ tự1–5; không `user_id/device_id/returned_date` và không trộn `image`. Route BB vẫn `image`. GET return chỉ own-open; response200 thêm `return_images` ordered bên cạnh alias `return_image`, giữ `borrow_images`. `errors.images`/`images.<index>` giữ Files/note khi known rejection;500/network/malformed sau POST khóa cả resend và đóng, đối soát chỉ GET list, không phát lại. Identity/unmount dọn File/objectURL, stale read/write không phục hồi; [C03 matrix](<checkpoints/t5-c03-return-popup-multi-image.md>).

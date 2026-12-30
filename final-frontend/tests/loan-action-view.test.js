@@ -71,7 +71,7 @@ for (const action of ['borrow', 'return']) for (const modal of [true, false]) {
     try {
       await loginWithCredentials('fixture', 'fixture')
       app.mount(root); await flush()
-      const multiple = modal && action === 'borrow'
+      const multiple = modal
       const input = find(root, n => n.props.id === 'loan-image')
       assert.equal(input.props.multiple, multiple)
       assert.match(find(root, n => n.props.id === 'loan-image-rule').text, multiple ? /^Từ 1 đến 5 ảnh/ : /^Một ảnh/)

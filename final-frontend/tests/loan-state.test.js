@@ -83,19 +83,19 @@ test('return uses transaction_id only, never user_id/device_id/returned_date',as
   await f.state.submit();assert.equal(f.stats().successes,1)
 })
 
-test('NC borrow validates 0/6/type/size, preserves file order, keeps BB single input',async()=>{
-  const f=fixture('borrow',true);await f.state.load();f.fill()
+for (const action of ['borrow', 'return']) test(`NC ${action} validates 0/6/type/size, preserves file order, keeps BB single input`,async()=>{
+  const f=fixture(action,true);await f.state.load();f.fill()
   const photo=(n)=>new File(['png'],`${n}.png`,{type:'image/png'})
   for(const files of [[],Array.from({length:6},(_,i)=>photo(i)),[new File(['gif'],'a.gif',{type:'image/gif'})],[new File([new Uint8Array(5242881)],'a.png',{type:'image/png'})]]) {
     f.state.draft.images=files;await f.state.submit();assert.ok(f.state.errors.value.images)
   }
   assert.equal(f.stats().writes,0)
   f.state.draft.images=Array.from({length:5},(_,i)=>photo(i))
-  f.api.post=async(endpoint,form)=>{assert.equal(form.has('image'),false);assert.deepEqual(form.getAll('images[]').map(f=>f.name),['0.png','1.png','2.png','3.png','4.png']);return{code:201,data:{id:1},message:'OK'}}
+  f.api.post=async(endpoint,form)=>{assert.equal(form.has('image'),false);assert.deepEqual(form.getAll('images[]').map(f=>f.name),['0.png','1.png','2.png','3.png','4.png']);assert.equal(endpoint,`${action}.php`);return{code:action==='borrow'?201:200,data:{id:23,returned_date:'2026-12-30 20:00:00'},message:'OK'}}
   await f.state.submit();assert.equal(f.stats().successes,1);assert.deepEqual([...f.state.draft.images],[])
 })
-test('NC 422 retains every File and draft, unknown blocks even explicit options reload',async()=>{
-  const f=fixture('borrow',true);await f.state.load();f.fill()
+for (const action of ['borrow', 'return']) test(`NC ${action} 422 retains every File and draft, unknown blocks even explicit reload`,async()=>{
+  const f=fixture(action,true);await f.state.load();f.fill()
   f.state.draft.images=[new File(['png'],'one.png',{type:'image/png'}),new File(['png'],'two.png',{type:'image/png'})]
   const files=[...f.state.draft.images];f.api.post=async()=>{throw new ApiError('bad',{status:422,errors:{'images.1':'bad image'}})}
   await f.state.submit();assert.deepEqual([...f.state.draft.images],files);assert.equal(f.state.draft.classroom_id,'1');assert.equal(f.state.uncertain.value,false)
@@ -104,8 +104,8 @@ test('NC 422 retains every File and draft, unknown blocks even explicit options 
   const before=f.stats();await f.state.load();await f.state.submit();assert.deepEqual(f.stats(),before);assert.deepEqual([...f.state.draft.images],files)
   f.state.dispose();assert.deepEqual([...f.state.draft.images],[]);assert.equal(f.state.detail.value,null)
 })
-for(const phase of ['read','write'])test(`NC late ${phase} cannot restore images or success after user switch`,async()=>{
-  const f=fixture('borrow',true);const gate=deferred()
+for(const action of ['borrow','return']) for(const phase of ['read','write'])test(`NC ${action} late ${phase} cannot restore images or success after user switch`,async()=>{
+  const f=fixture(action,true);const gate=deferred()
   if(phase==='write'){await f.state.load();f.fill();f.state.draft.images=[new File(['png'],'one.png',{type:'image/png'})];f.api.post=()=>gate.promise}
   else f.api.get=()=>gate.promise
   const pending=phase==='read'?f.state.load():f.state.submit();await new Promise(setImmediate)

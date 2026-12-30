@@ -210,3 +210,7 @@ A — `tuan-hoang-le` đã review **COMMENTED** trên `72cb2b7` ngày22/12, khô
 ## T5-C04 — phối hợp khóa return và marker
 
 [Batch](<t5-c04-overdue-reminder.md>) shared-lock user rồi transaction rows; không lấy device lock sau user. Return BB device→shared user→transaction không đổi. Return thắng trước thì recheck loại lượt đã trả, batch thắng trước thì return chờ SMTP/marker; test hai-process current recheck có bằng chứng. Chỉ marker thay đổi, không business updated/returned hoặc ảnh, không rewrite test427/28 lịch sử.
+
+## T5-C03 — mở rộng No18 trên branch30/12/2026
+
+[Issue66/checkpoint](<t5-c03-return-popup-multi-image.md>) đã triển khai/test riêng, A đã review COMMENTED đồng ý merge, góp ý hợp lệ đã xử lý; In Progress/chờ CI HEAD mới/merge/main smoke/Closed. No16 mở Trả popup, nhận1–5ảnh type2/order với cùng writer T4; giữ conditional UPDATE/owner/server time/no max_hours lịch sử/type1. Hai BB routes/image đơn giữ tương thích.556HTTP/10CGI/70outcome/36popup trả/30C02/28BB là lượt mới có source riêng;427/28 T4 và495/59 C02 lịch sử không đổi. CSV/SH01 ngoài phạm vi.

@@ -76,3 +76,7 @@ ALL01 browser mới26/12: No8/No11 **28 PASS**, gồm real filter/ảnh hai phas
 ## Liên thông C04
 
 [Batch reminder](<t5-c04-overdue-reminder.md>) chỉ tăng reminded_at cho IDs đã email, giữ returned_date/business updated, không thêm ảnh/row nên không đổi History projection/total. Suite C04 snapshot toàn transaction ngoại trừ marker xác minh invariant; không gọi đó là rerun135/28History hoặc UI mới.
+
+## Liên thông C03 — nhiều ảnh trả30/12/2026
+
+[C03](<t5-c03-return-popup-multi-image.md>) ghi1–5ảnh phase2 trên branch, không sửa History model/API. Phase1/phase2 đều chọn ảnh đầu sort_order,id;10ảnh vẫn1transaction/row/count. HTTP556 và real popup roundtrip36 kiểm returned_date/alias/counters trước/sau trả; History135 rerun riêng PASS. **CSV #64 chưa triển khai/test**, B cần tránh JOIN nhiều ảnh nhân dòng khi làm; không nhận B đã review C03. A đã review COMMENTED đồng ý merge; góp ý đã xử lý, In Progress/chờ CI HEAD mới/merge/main smoke/#66Closed.
