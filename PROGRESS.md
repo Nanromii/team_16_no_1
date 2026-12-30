@@ -1,5 +1,9 @@
 # PROGRESS — Nhóm 16 — No1: Quản lý mượn và trả thiết bị
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<docs/checkpoints/t5-c04-overdue-reminder.md>).
+
+> **T5-B01 #62 — 30/12/2026: In Progress trên [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)**. Kỹ thuật/test/docs đã bổ sung theo review: HTTP337 (10×2MiB+CGI413), writer2774, outcome17, edge378, History135, User1248, helper48, unit165, browser66 và build82modules PASS trên runtime pin. [Matrix/source SHA/bằng chứng](docs/checkpoints/t5-b01-device-multi-image-create.md). Chưa merge/smoke main/Closed, không Completed. Các mục trạng thái T4/T5-C01 ghi ngày28/12 bên dưới là snapshot trước B01; không dùng câu NC chưa làm của chúng phủ nhận B01 trên PR.
+
 > **Hiện hành28/12/2026:** T5-C01 #60 **Completed** — PR70 merged main1297af4/#60Closed, CI HEAD/main xanh, postmerge202HTTP/PDO+34browser có nguồn [checkpoint](<docs/checkpoints/t5-c01-admin-overview.md>). T5-C04 #67 **In Progress** — [batch nhắc trả](<docs/checkpoints/t5-c04-overdue-reminder.md>) đã code/test, chưa live inbox/review/merge; [runbook](<docs/overdue-reminder.md>). Không chốt toàn T5/No15/NC khác.
 >
 > **Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm. Đợt bổ sung docs/checklist T4 tiếp tục tại [#57](https://github.com/Nanromii/team_16_no_1/issues/57) / [PR58](https://github.com/Nanromii/team_16_no_1/pull/58), không phải T5-ALL.
@@ -120,7 +124,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 ### Nâng cao (3 điểm, T5 tùy chọn)
 
-- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký nhiều ảnh thiết bị theo giới hạn trong đặc tả — **Chưa bắt đầu**.
+- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký1–10ảnh, tương thích `image` — **In Progress — [#62](https://github.com/Nanromii/team_16_no_1/issues/62)/[PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)**. Implementation, test runtime pin và docs/checklist đã hoàn thiện ngày30/12; HTTP337/writer2774/outcome17/browser66 PASS,10×2MiB+CGI413 không skip. [Nguồn/matrix/giới hạn](<docs/checkpoints/t5-b01-device-multi-image-create.md>). Chờ CI HEAD cuối, merge, smoke exact-main và Closed; ô tổng chưa tick, không tự mở gate #63/#69.
 - [ ] **B-NC-02 — No10 (1 điểm)**: thêm/xóa riêng từng ảnh khi sửa, bảo đảm còn ảnh và thứ tự ảnh — **Chưa bắt đầu**.
 - [ ] **B-NC-03 — No11 (1 điểm)**: export CSV toàn bộ kết quả đúng bộ lọc, UTF-8/BOM và chống CSV injection theo đặc tả — **Chưa bắt đầu**.
 
@@ -138,13 +142,13 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 - [x] **C-CH-01 — T2**: C01 đã merge sau review của A; [26/26 test client và smoke GET announcement](<docs/checkpoints/t2-c01-api-client.md>); B đã nhận hướng dẫn theo xác nhận của chủ repo — **Hoàn thành**.
 - [x] **C-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
 - [x] **C-RV-T4**: review cá nhân theo COMMENTED/issue comment đã xử lý, PR T4 merged/#32–41 Closed; không giả approval hoặc review mới PR56.
-- [ ] **C-RV-T5**: T5-C01 #60 đã có A [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>), follow-up/CI/merge/Closed hoàn tất; C04 cần A review riêng và nghiệm thu toàn T5 còn mở. Không biến lời “Approve” trong body thành GitHub APPROVED.
+- [ ] **C-RV-T5**: T5-C01 #60 đã có A [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>), follow-up/CI/merge/Closed hoàn tất; C04 đã có A review COMMENTED ngày30/12, đã tiếp thu; live inbox và nghiệm thu toàn T5 còn mở. Không biến lời “Approve” trong body thành GitHub APPROVED.
 
 ### Nâng cao (4 điểm, T5 tùy chọn)
 
 - [ ] **C-NC-01 — No17 (1 điểm)**: popup mượn và nhiều ảnh, cập nhật lại danh sách sau thành công — **Chưa bắt đầu**.
 - [ ] **C-NC-02 — No18 (1 điểm)**: popup trả — **Chưa bắt đầu**.
-- [ ] **C-NC-03 — Batch (2điểm)**: [T5-C04 #67](<docs/checkpoints/t5-c04-overdue-reminder.md>) **In Progress**, branch `feat/t5-c04-overdue-reminder`; CLI/group/cooldown/locks/journal/email/log/docs đã code và tự kiểm60PDO/process/TCP+15CLI/HTTP PASS. Live inbox reminder/A review/CI HEAD/merge/smoke/Closed còn mở; chưa Completed.
+- [ ] **C-NC-03 — Batch (2điểm)**: [T5-C04 #67](<docs/checkpoints/t5-c04-overdue-reminder.md>) **In Progress**, branch `feat/t5-c04-overdue-reminder`; A đã review COMMENTED, đã sửa release-lock masking và resolve docs conflict giữ B01. Lượt30/12:65PDO/process/TCP+15CLI/HTTP+71mail+165unit/build82/PHP70lint PASS. Merge kỹ thuật sau CI HEAD; live inbox/triển khai/nghiệm thu đầy đủ còn mở, không bật lịch/gửi thật hoặc tự đóng #67/Completed.
 
 ## 7. Ranh giới bắt buộc / nâng cao
 

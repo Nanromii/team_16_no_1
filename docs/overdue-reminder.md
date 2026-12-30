@@ -45,7 +45,7 @@ Log `Y-m-d H:i:s  sent N emails` hoặc `ERROR ...`, UTC+7; có `ATTEMPT`, `SMTP
 
 ## 4. Chống overlap, cạnh tranh và giới hạn atomicity
 
-[Model batch](<../final-api/app/model/overdue_reminder.php>) lấy MySQL `GET_LOCK` tên theo DB, timeout0, giữ trên cùng PDO tới `finally`/connection close. Không dùng file-lock local để giả ngăn overlap nhiều host. MariaDB10.4 đã kiểm; Oracle MySQL chưa kiểm.
+[Model batch](<../final-api/app/model/overdue_reminder.php>) lấy MySQL `GET_LOCK` tên theo DB, timeout0, giữ trên cùng PDO tới `finally`/connection close. `RELEASE_LOCK` trong `finally` là best-effort: lỗi disconnect không được che ngoại lệ gốc cần đối soát; server tự giải phóng session lock khi connection đóng. Không dùng file-lock local để giả ngăn overlap nhiều host. MariaDB10.4 đã kiểm; Oracle MySQL chưa kiểm.
 
 Mỗi user: transaction READ COMMITTED → shared lock user → kiểm status → khóa các transaction IDs → câu đọc mới recheck returned/due/cooldown sau mọi chờ khóa → dựng email → allowlist → tạo journal bằng exclusive-create + fflush/fsync → SMTP một lần → chỉ UPDATE IDs có trong email → COMMIT → mới gỡ journal. Metadata thiết bị/phòng dùng nonlocking read, không lấy device lock sau user để tránh đảo thứ tự khóa của BB return. Return/status thắng khóa trước thì bị loại; nếu batch thắng khóa thì thao tác return/lock-account chờ tới SMTP/marker kết thúc, không tuyên bố dữ liệu bất biến ngoài transaction. SMTP timeout áp từng socket operation, không deadline toàn phiên: batch lớn/máy SMTP chậm có thể giữ khóa lâu và làm BB chờ. Vận hành chọn timeout hợp lý, quan sát log, dừng điều tra nếu kéo dài; không tự nới DB timeout hay kill dịch vụ dùng chung.
 
@@ -99,7 +99,7 @@ Tạo task thủ công dưới account giới hạn, hai daily trigger **08:00**
 
 ## 6. Kiểm thử và live inbox acceptance
 
-[PDO/process/TCP suite](<../tests/overdue_reminder_check.php>) cần DB **mới/rỗng** `final_course_t5_c04`, chỉ schema (không seed), loopback port khác3306. Set `NO1_TEST_DSN`, optional `NO1_TEST_USER/PASS`. Test user cần DML/DDL trigger trên đúng DB và `PROCESS` để quan sát `INNODB_LOCK_WAITS` trong instance **thử riêng**. Không cấp PROCESS toàn production để chạy test. API/DB/ini/session/state ngoài repo, không writer khác trên cùng fixture. [CLI/HTTP suite](<../tests/overdue_reminder_cli_check.php>) nhận API-copy root, hash3file source trước chạy, config DB copy trỏ đúng DB đó; HTTP18074 phải trống. Cả hai suite cleanup đúng IDs/file của fixture, không reset AUTO_INCREMENT. Loopback SMTP chỉ `.test`, không Internet/inbox.
+[PDO/process/TCP suite](<../tests/overdue_reminder_check.php>) cần DB **mới/rỗng** `final_course_t5_c04`, chỉ schema (không seed), loopback port khác3306. Set `NO1_TEST_DSN`, optional `NO1_TEST_USER/PASS`. Test user cần DML/DDL trigger trên đúng DB và `PROCESS` để quan sát `INNODB_LOCK_WAITS` trong instance **thử riêng**. Không cấp PROCESS toàn production để chạy test. Suite còn ngắt đúng session test bằng `KILL CONNECTION` sau SMTP double accepted để kiểm exception/journal/no-resend; chỉ chạy trên instance riêng và account có quyền ngắt connection của chính mình, không kill dịch vụ hoặc session ứng dụng. API/DB/ini/session/state ngoài repo, không writer khác trên cùng fixture. [CLI/HTTP suite](<../tests/overdue_reminder_cli_check.php>) nhận API-copy root, hash3file source trước chạy, config DB copy trỏ đúng DB đó; HTTP18074 phải trống. Cả hai suite cleanup đúng IDs/file của fixture, không reset AUTO_INCREMENT. Loopback SMTP chỉ `.test`, không Internet/inbox.
 
 ```powershell
 $env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=<private-port>;dbname=final_course_t5_c04;charset=utf8mb4'
@@ -109,5 +109,7 @@ $env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=<private-port>;dbname=final_cours
 node --test final-frontend/tests/*.test.js
 npm --prefix final-frontend run build
 ```
+
+**Phạm vi merge kỹ thuật 30/12/2026:** code/test tự động/runbook được tích hợp riêng với nghiệm thu gửi nhận thật; không bật lịch hoặc gửi SMTP Internet. Issue #67 vẫn OPEN/In Progress cho live acceptance, không Completed chỉ vì merge/CI xanh. A đã review COMMENTED, nguồn và giới hạn ở [checkpoint](<checkpoints/t5-c04-overdue-reminder.md>).
 
 Live receipt **chưa chạy**: owner cung cấp recipient được phép + SMTP private; dùng DB disposable với1user hoạt động và2lượt quá hạn2giờ, allowlist đúng người, `--send`1lần rồi mở inbox xác minh subject/bảng/UTF-8. Chạy lại ngay phải0mail; đổi1lượt returned/khóa user không gửi; không ép resend bằng reset marker trên dữ liệu thật. Lưu kết quả đã che địa chỉ/secret và source SHA, không ghi receipt trước khi thật sự mở inbox. Kết quả/checkbox hiện hành tại [checkpoint](<checkpoints/t5-c04-overdue-reminder.md>).

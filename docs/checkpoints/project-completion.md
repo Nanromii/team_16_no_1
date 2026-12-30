@@ -1,5 +1,9 @@
 # Bổ sung chốt T4 — toàn bộ BB đến T4 và mọi docs liên quan
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<t5-c04-overdue-reminder.md>).
+
+> **Lưu ý B01 ngày30/12/2026:** đây vẫn là hồ sơ lịch sử T4. NC No9 đã triển khai/test riêng trên [PR73/T5-B01](<t5-b01-device-multi-image-create.md>), chưa merge/Closed; không đổi checkbox/số test T4 hay suy hoàn tất toàn T5 từ B01.
+
 > **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 ## 1. Phạm vi được chủ repo xác nhận

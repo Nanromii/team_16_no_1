@@ -2,9 +2,10 @@
 declare(strict_types=1);
 
 /**
- * Admin devices: list/detail/delete and transactional create/edit with one primary image.
+ * Admin devices: list/detail/delete and transactional create (1–10 images) / edit (primary image).
  * loan_status is derived from the open (unreturned) transaction, never a stored column.
- * Image is fetched via LIMIT-1 subqueries so a device row is never multiplied.
+ * Thumbnail image is fetched via LIMIT-1 subqueries so a device row is never multiplied.
+ * Detail/create/update also return the ordered images[] collection (sort_order ASC, id ASC).
  */
 class DeviceModel
 {
@@ -60,10 +61,26 @@ class DeviceModel
         if ($this->duplicateCode($data['code'], $id) !== []) throw self::duplicateError();
     }
 
+    public const MAX_CREATE_IMAGES = 10;
+
     /** Model owns upload lifetime so controllers must never unlink after this call. */
     public function create(array $data, array $file): array
     {
         return $this->write($data, null, $file);
+    }
+
+    /** Create a device with 1–10 uploaded images stored in selected order (sort_order 1..N). */
+    public function createMany(array $data, array $files, string $fileField = 'images'): array
+    {
+        $count = count($files);
+        if ($count < 1 || $count > self::MAX_CREATE_IMAGES) {
+            throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                $fileField => $count < 1
+                    ? 'Hãy chọn ít nhất 1 ảnh thiết bị.'
+                    : 'Chỉ được chọn tối đa ' . self::MAX_CREATE_IMAGES . ' ảnh thiết bị.',
+            ]);
+        }
+        return $this->write($data, null, null, array_values($files), $fileField);
     }
 
     public function update(int $id, array $data, ?array $file): array
@@ -71,8 +88,11 @@ class DeviceModel
         return $this->write($data, $id, $file);
     }
 
-    private function write(array $data, ?int $id, ?array $file): array
+    private function write(array $data, ?int $id, ?array $file, array $createFiles = [], string $fileField = 'images'): array
     {
+        if ($id !== null && $createFiles !== []) {
+            throw new InvalidArgumentException('Multi-image edit is out of scope for createMany().');
+        }
         $sourceId = null;
         if ($id !== null) {
             // Hint outside the transaction; do not take a device lock before parents.
@@ -85,7 +105,7 @@ class DeviceModel
         $targetId = $data['device_type_id'] ?? $sourceId;
         $parentIds = array_values(array_unique(array_filter([$sourceId, $targetId], fn ($v) => $v !== null)));
         sort($parentIds, SORT_NUMERIC);
-        $filename = null;
+        $newImages = [];
         $oldImages = [];
         $committing = false;
         $this->db->beginTransaction();
@@ -130,12 +150,37 @@ class DeviceModel
                 }
                 $this->db->prepare('UPDATE devices SET ' . implode(', ', $fields) . ' WHERE id = :id')->execute($params);
             }
-            if ($file !== null) {
+            if ($createFiles !== []) {
+                $sortOrder = 1;
+                $insertImage = $this->db->prepare(
+                    'INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:id, :filename, :sort_order)'
+                );
+                foreach ($createFiles as $index => $upload) {
+                    try {
+                        $saved = upload_save_image($upload, $fileField, 'device');
+                    } catch (ApiException $uploadError) {
+                        if ($fileField === 'images' && $uploadError->status === 422 && isset($uploadError->errors['images'])) {
+                            throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                                'images' => 'Ảnh thứ ' . ($index + 1) . ': ' . $uploadError->errors['images'],
+                            ]);
+                        }
+                        throw $uploadError;
+                    }
+                    $newImages[] = $saved;
+                    $insertImage->execute([
+                        'id' => $id,
+                        'filename' => $saved,
+                        'sort_order' => $sortOrder,
+                    ]);
+                    ++$sortOrder;
+                }
+            } elseif ($file !== null) {
                 $images = $this->db->prepare('SELECT id, file_name FROM device_images WHERE device_id = :id
                     ORDER BY sort_order, id LIMIT 1 FOR UPDATE');
                 $images->execute(['id' => $id]);
                 $primaryImage = $images->fetch(PDO::FETCH_ASSOC);
                 $filename = upload_save_image($file, 'image', 'device');
+                $newImages[] = $filename;
                 if ($primaryImage === false) {
                     $this->db->prepare('INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:id, :filename, 1)')
                         ->execute(['id' => $id, 'filename' => $filename]);
@@ -168,16 +213,22 @@ class DeviceModel
             } catch (Throwable $rollbackError) {
                 error_log('Device transaction rollback failed; reconcile images: ' . $rollbackError->getMessage());
             }
-            if ($filename !== null) {
+            if ($newImages !== []) {
                 if ($rollbackKnown) {
-                    try {
-                        $this->removeUnreferencedImage($filename);
-                    } catch (Throwable $cleanupError) {
-                        error_log('Device new image cleanup pending: ' . $filename . ': ' . $cleanupError->getMessage());
+                    $cleanupFailed = false;
+                    foreach (array_unique($newImages) as $newImage) {
+                        try {
+                            $this->removeUnreferencedImage((string) $newImage);
+                        } catch (Throwable $cleanupError) {
+                            error_log('Device new image cleanup pending: ' . $newImage . ': ' . $cleanupError->getMessage());
+                            $cleanupFailed = true;
+                        }
+                    }
+                    if ($cleanupFailed) {
                         throw new ApiException(500, 'Không thể dọn ảnh sau khi lưu thất bại. Hãy tải lại trạng thái.');
                     }
                 } else {
-                    error_log('Device commit/rollback outcome unknown; keep image for reconciliation: ' . $filename);
+                    error_log('Device commit/rollback outcome unknown; keep images for reconciliation: ' . implode(', ', array_unique($newImages)));
                 }
             }
             if (!$rollbackKnown) {
@@ -276,7 +327,35 @@ class DeviceModel
         $statement->bindValue(':id', $id, PDO::PARAM_INT);
         $statement->execute();
         $row = $statement->fetch(PDO::FETCH_ASSOC);
-        return $row === false ? null : $this->normalize($row);
+        if ($row === false) {
+            return null;
+        }
+        $item = $this->normalize($row);
+        $item['images'] = $this->findImages($id);
+        return $item;
+    }
+
+    private function findImages(int $deviceId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, file_name, sort_order FROM device_images
+             WHERE device_id = :device_id
+             ORDER BY sort_order ASC, id ASC'
+        );
+        $statement->bindValue(':device_id', $deviceId, PDO::PARAM_INT);
+        $statement->execute();
+        $images = [];
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $imageRow) {
+            if (!preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g|gif)\z/i', $imageRow['file_name'] ?? '')) {
+                continue;
+            }
+            $images[] = [
+                'id' => (int) $imageRow['id'],
+                'file_name' => (string) $imageRow['file_name'],
+                'sort_order' => (int) $imageRow['sort_order'],
+            ];
+        }
+        return $images;
     }
 
     /** Returns 'not_found'|'in_use'|'conflict'|['status'=>'deleted','cleanup'=>'removed'|'pending']. */

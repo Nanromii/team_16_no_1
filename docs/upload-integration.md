@@ -1,5 +1,9 @@
 # Hướng dẫn tích hợp helper upload ảnh dùng chung
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<checkpoints/t5-c04-overdue-reminder.md>).
+
+> **T5-B01 — 30/12/2026:** orchestration No9 nhiều ảnh ở Controller/Model, helper dưới đây vẫn chỉ1file/lần. [HTTP337/outcome17/browser66](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS trên runtime pin;10×2MiB và JSON413CGI đều bật. Field create `images[]` hoặc `image` cũ; No10 chỉ `image`. DB/files chưa atomic qua crash, unknown giữ file đối soát.
+
 > **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 ## 1. Phạm vi
@@ -99,6 +103,26 @@ metadata có `tmp_name` là đường dẫn máy. Chỉ truyền basename do
 ### Tổng quan Admin T5-C01 không tải hoặc ghi ảnh
 
 `dashboard.php` chỉ đọc projection số liệu/tối đa5 lượt; không JOIN bảng ảnh, không gọi upload helper và không đổi preset/cleanup nghiệp vụ. Trường hợp nhiều ảnh không nhân count/list đã được [suite T5-C01](<checkpoints/t5-c01-admin-overview.md>) kiểm trên DB/API copy riêng. Ảnh/tệp tạo trong browser create→borrow→return là fixture của luồng T4; cleanup theo tag chỉ dọn file hết tham chiếu, không seed/upload người dùng. Không suy từ overview rằng NC nhiều ảnh đã làm.
+
+### Đánh giá multipart và cấu hình local cho T5-B01 (NC No9: 1–10 ảnh × 2 MiB)
+
+Luồng tạo thiết bị nhiều ảnh (`POST devices.php`, field `images[]`) giữ nguyên giới hạn mỗi ảnh `2 MiB` (`2,097,152` byte), `jpg/jpeg/png/gif`, và **không sửa helper `upload.php` hay XAMPP toàn máy**. Ngân sách request multipart trường hợp xấu nhất:
+
+- 10 ảnh × `2,097,152` byte = `20,971,520` byte (`20.00 MiB`).
+- Text fields UTF-8 tối đa (`step`, `code`, `device_type_id`, `name` 100 ký tự, `description` 1000 ký tự, `available_flag`) ≈ `4.4 KiB`.
+- Multipart boundaries & headers (16 parts, tên file Unicode dài, boundary tối đa 70 ký tự) ≈ `16–32 KiB`.
+- **Tổng worst-case ≈ `21,008,520` byte (`~20.04 MiB`)**.
+
+| Tham số | Mức T4 BB | Profile local cho T5-B01 (ngoài Git) | Lý do / lưu ý |
+|---|---|---|---|
+| `upload_max_filesize` | `8M` | `8M` (tối thiểu `≥ 2M`) | PHP vẫn để ứng dụng kiểm chặt `2 MiB` nhằm trả JSON `422` cho ảnh `2 MiB + 1 byte`. |
+| `max_file_uploads` | mặc định PHP `20` | `20` (bắt buộc `≥ 11`) | Nếu `< 11`, PHP âm thầm cắt bớt file trước khi vào controller thay vì để PHP trả `422` khi gửi 11–20 ảnh. |
+| `post_max_size` | `12M` | `24M` (`25,165,824` byte) | Đủ biên cho `10 × 2 MiB` (~20.04 MiB) + ~4 MiB dự phòng mà vẫn giữ trần thực để kiểm `413` (`24M + 1 byte`). Không đặt `0`/`-1` để né test. |
+| Apache `LimitRequestBody` | `16M` / `32M` | `32M` (`> post_max_size`) | Cho phép body `24M + 1 byte` đi tới PHP/controller để trả JSON `413` thay vì HTML 413 của Apache. |
+| Nginx `client_max_body_size` | N/A local | `≥ 32M` (`> post_max_size`) | Tương tự Apache khi chạy sau proxy. |
+| `memory_limit` / `max_input_time` | `128M` / `60s` | Giữ `≥ 128M` / `60s` | `finfo`/`getimagesize` kiểm trên temp file đĩa, không decode đồng thời cả 10 bitmap vào RAM. |
+
+Không tự sửa `php.ini`/`httpd.conf` của XAMPP. Cấu hình `post_max_size=24M` chỉ dùng trong file ini riêng ngoài Git khi chạy profile test `10 × 2 MiB` (`NO1_CHECK_10X2M=1`); với `php -S` built-in, request vượt `post_max_size` vẫn có thể trả HTML 413 trước PHP — cần Apache + PHP CGI riêng để kiểm envelope JSON `413`.
 
 ## 5. Kiểm thử CLI
 

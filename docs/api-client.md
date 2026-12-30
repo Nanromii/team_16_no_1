@@ -1,5 +1,9 @@
 # API client Vue dùng chung — T2-C01
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<checkpoints/t5-c04-overdue-reminder.md>).
+
+> **T5-B01 — 30/12/2026:** không đổi singleton client. No9 tạo `FormData`, `append("images[]", file)` theo thứ tự1–10ảnh (hoặc `image`1ảnh cũ), không tự đặt Content-Type; `errors.images` chứa vị trí1-based. Detail/create có `images[]`, list chỉ `image`. [Contract](<api-contract.md>) / [test337HTTP/66browser](<checkpoints/t5-b01-device-multi-image-create.md>);413/422 giữ draft, final unknown khóa writer/không replay. No10 chưa là B02.
+
 > **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 Client: [api.js](<../final-frontend/src/services/api.js>), native `fetch`, không thêm dependency. Dùng singleton mặc định để A/B/C chia sẻ CSRF token trong bộ nhớ. Không tạo wrapper riêng, không lưu token/cookie/mật khẩu vào localStorage hoặc log.

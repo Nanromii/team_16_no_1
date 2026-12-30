@@ -190,8 +190,12 @@ final class OverdueReminder
             ($this->log)("ERROR fatal; sent $sent emails; reason=db_or_journal_or_safety_config; reconcile_pending_before_rerun");
             throw $error;
         } finally {
-            $release = $this->db->prepare('SELECT RELEASE_LOCK(?)');
-            $release->execute([$this->scope]);
+            try {
+                $release = $this->db->prepare('SELECT RELEASE_LOCK(?)');
+                $release->execute([$this->scope]);
+            } catch (Throwable) {
+                // A disconnected session releases its lock; preserve the original failure for reconciliation.
+            }
         }
     }
 }

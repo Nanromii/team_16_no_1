@@ -268,6 +268,32 @@ try {
         journal($db,$state)->clear($one); disableLoans();
     }
 
+    // Real DB session loss after SMTP acceptance: RELEASE_LOCK must not mask reconciliation.
+    $disconnectedLoan=loan($one); $logs=[];
+    $lostDb=connection();
+    $lostConnectionId=(int)$lostDb->query('SELECT CONNECTION_ID()')->fetchColumn();
+    $scope=OverdueReminder::scope($lostDb);
+    $runner=new OverdueReminder($lostDb,static function ($line) use (&$logs) { $logs[]=$line; },journal($lostDb,$state));
+    $caught=null; $attempts=0;
+    try {
+        $runner->run(true,['one@example.test'],config(),static function () use ($db,$lostConnectionId,&$attempts) {
+            ++$attempts;
+            $db->exec('KILL CONNECTION '.$lostConnectionId);
+        });
+    } catch (Throwable $error) { $caught=$error; }
+    check($caught instanceof RuntimeException && $caught->getMessage()==='batch_requires_reconciliation'
+        && $caught->getPrevious() instanceof PDOException, 'DB disconnect preserves reconciliation exception and original PDO cause despite RELEASE_LOCK failure');
+    check($attempts===1 && journal($db,$state)->pending($one)
+        && $db->query('SELECT reminded_at FROM transactions WHERE id='.$disconnectedLoan)->fetchColumn()===null,
+        'Killed DB session after accepted SMTP retains journal and rolls back marker');
+    check(str_contains(implode('\n',$logs),'accepted_marker_uncertain'), 'DB disconnect logs accepted-marker uncertainty');
+    $free=$db->prepare('SELECT IS_FREE_LOCK(?)'); $free->execute([$scope]);
+    check((int)$free->fetchColumn()===1, 'MariaDB releases connection-scoped lock when session is killed');
+    unset($runner,$lostDb,$caught);
+    [$r]=executeBatch($db,$state,static function () { throw new RuntimeException('Disconnected accepted mail must not resend'); });
+    check($r['sent']===0 && $r['errors']===1, 'Actual DB disconnect cannot cause blind resend on a new connection');
+    journal($db,$state)->clear($one); disableLoans();
+
     // Pending record survives simulated process death before marker; no optimistic cleanup.
     $crash=loan($one); journal($db,$state)->begin($one,[$crash],'2026-12-28 13:00:00');
     [$r]=executeBatch($db,$state,static function () { throw new RuntimeException('Crash replay'); });

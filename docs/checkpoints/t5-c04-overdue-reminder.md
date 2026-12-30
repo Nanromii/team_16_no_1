@@ -1,5 +1,15 @@
 # T5-C04 — Batch email nhắc trả quá hạn
 
+## Cập nhật review 30/12/2026 — phạm vi merge kỹ thuật
+
+- Chủ repo yêu cầu đọc review của Tuấn, sửa góp ý hợp lệ, resolve conflict và merge sau khi CI đạt. Lượt này dùng worktree riêng, checkout đúng `feat/t5-c04-overdue-reminder`, fetch/pull fast-forward trước khi merge `origin/main@db79eeb` (PR73). Giữ nguyên toàn bộ source/test B01 từ main, hợp nhất docs của hai phía; B01 tại thời điểm đồng bộ đã merged, các câu chờ merge B01 bên dưới/guide là snapshot trước merge, không phải kết quả smoke mới.
+- A đã [review COMMENTED](https://github.com/Nanromii/team_16_no_1/pull/72#pullrequestreview-6558181367) trên `2391ed3`: đánh giá thay đổi shared-mail tương thích, không yêu cầu sửa contract. Tiếp thu `try/catch` quanh `RELEASE_LOCK` trong `finally` để không che `batch_requires_reconciliation` và PDO cause khi DB disconnect. Không ghi A APPROVED hoặc A đã review HEAD sửa mới.
+- **Chốt phạm vi theo phương án “chốt rõ phạm vi nghiệm thu” trong review:** merge code + test tự động + runbook, **không** nghiệm thu triển khai/gửi nhận mail thật. Live inbox/UTF-8/table vẫn chưa chạy; không SMTP Internet, không bật cron/Task Scheduler. Issue #67 giữ OPEN/In Progress, bỏ closing keyword trên PR để merge kỹ thuật không tự đóng issue hoặc báo Completed. Live inbox phải có SMTP/recipient được owner cho phép và bằng chứng riêng trước nghiệm thu đầy đủ.
+- Test mới thực chạy trên PHP8.6.0/Node26.14.0/MariaDB10.4.32, instance/datadir/API/ini riêng ngoài Git, loopback43384 (không3306): **65/65 reminder PDO/process/TCP**, **15/15 CLI/HTTP**, **71/71 mail**, **165/165 frontend unit**, **build82modules**, **70file PHP lint PASS**. Đây là lượt mới sau hợp nhất B01, không lấy số A02/A03 lịch sử thành rerun mới.
+- Regression red→green: thêm ca `KILL CONNECTION` đúng session test ngay sau SMTP test-double accepted. Code cũ fail assertion giữ reconciliation exception; code sửa PASS cả5 assertion mới: giữ exception/cause, journal pending+marker rollback, log uncertainty, session lock tự giải phóng, connection mới không resend. Đây là DB session disconnect thật với SMTP double, không power loss/TLS/live inbox.
+- Validator sau hợp nhất: **42Markdown/1127local targets/74line anchors, 0 lỗi**; whitespace diff/check PASS. Sau test: DB C04 về0 users/devices/transactions/types/classrooms, không test trigger; không sửa config nguồn hoặc bật lịch/dịch vụ dùng chung.
+- Các mục ngày28/12 bên dưới là lịch sử trước review, không dùng chúng phủ nhận review30/12 hoặc suy issue đã hoàn tất. CI HEAD mới phải đối chiếu trực tiếp [PR checks](https://github.com/Nanromii/team_16_no_1/pull/72/checks) sau push; không dùng CI cũ thay thế.
+
 ## 1. Định danh, gate và trạng thái
 
 - Issue [#67](https://github.com/Nanromii/team_16_no_1/issues/67), NC2điểm, owner C — Nanromii, reviewer A — tuan-hoang-le. Branch **`feat/t5-c04-overdue-reminder`**, không prefix codex, tạo từ `origin/main@1297af4ccdf33feebffa1cf641ff5b90ab99c8d4` với working tree sạch. Không lấy code T5-C02 chưa merge ở branch khác.
@@ -64,7 +74,7 @@ Fixture cleanup trong finally: C04 về0loans/devices/users/rooms/types và khô
 ### Acceptance / bàn giao
 
 - [x] Implementation/test/runbook/checklist có nguồn và scope NC đúng; phần live còn thiếu được nêu, không tick giả.
-- [ ] A review proposal + thay đổi helper dùng chung trên PR; không bắt buộc GitHub APPROVED nhưng không giả review đã có.
+- [x] A đã review COMMENTED trên `2391ed3` ngày30/12 (link và phạm vi tiếp thu ở đầu hồ sơ); không phải APPROVED hoặc review HEAD sửa mới.
 - [x] CI HEAD `e0f2c2a` **PHP lint + Frontend build SUCCESS2/2**, [run52274448971](https://github.com/Nanromii/team_16_no_1/actions/runs/52274448971). Commit kế tiếp chỉ đồng bộ bằng chứng/checklist; HEAD mới nhất luôn đối chiếu [PR72 checks](https://github.com/Nanromii/team_16_no_1/pull/72/checks), không lấy CI main thay branch.
 - [ ] PR merged main → smoke exact-main mới → issue Closed → mới Completed; không tự merge hoặc chốt toàn T5.
 
