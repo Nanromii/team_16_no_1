@@ -88,3 +88,7 @@ npm --prefix final-frontend run build
 - [x] Toàn bộ kiểm tra tự động trong [tests/mail_check.php](<../../tests/mail_check.php>) đạt (`67/67`), PHP 8.6.0 lint đạt (`21/21`), hồi quy T2 (`46/46` + `54/54`) và frontend build (`49 modules`) đạt trên commit sửa review.
 - [x] Gửi email thật thành công cho cả 2 mẫu (`activation`, `reset`) tới hộp thư thử được phép qua `smtp.gmail.com:587 (tls)`, đã xác nhận hiển thị tiếng Việt UTF-8 trong hộp thư đến, che toàn bộ thông tin nhạy cảm và không commit bí mật vào Git.
 - [x] PR liên kết `Closes #32` ([PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)) có CI xanh, được B review và xử lý đầy đủ review, merge vào `main` (`54008be`), smoke bản ghép `main` đạt và Issue `#32` chuyển `Closed`.
+
+## Bổ sung tương thích ở T5-C04
+
+Helper A được batch tái dùng, result thêm delivery_outcome phân biệt DATA rejection/unknown ACK; không viết lại helper hoặc DB trong mail. Hồi quy mới71mail/101A02/92A03 PASS, receipt T4 vẫn lịch sử, không inbox reminder mới. [Contract](<../mail-integration.md>) / [C04](<t5-c04-overdue-reminder.md>); A review còn mở.

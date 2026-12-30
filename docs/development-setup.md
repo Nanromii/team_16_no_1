@@ -1,6 +1,6 @@
 # Thiết lập môi trường phát triển
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 đã merge PR73/main `db79eeb` / #62 Closed.
 
@@ -176,3 +176,7 @@ Tài khoản seed chỉ dùng local. Người mới clone đăng nhập bằng f
 Sau khi đã dựng API copy/DB disposable theo guard B02/B03, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> create`, đưa JSON trả về vào `NO1_ACCOUNT_FIXTURE`; cấu hình `NO1_PLAYWRIGHT_MODULE`, `NO1_CHROME_PATH`, rồi `node final-frontend/tests/t4-accounts.browser.mjs`. Trong `finally`, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> cleanup <active.id> <pending.id>`. Không log token fixture lên GitHub. Test không gọi final register/reset SMTP, nên không phải bằng chứng live mail. Các snapshot suite phải chạy tuần tự, không tạo fixture browser trong khi suite đang kiểm snapshot DB/files.
 
 **Runtime No13 (T4):** PHP8.6 phải có `argon2id` trong `password_algos()`. Đăng ký mới dùng Argon2id để giữ đủ32 ký tự Unicode vượt72byte bcrypt; bcrypt tài khoản cũ vẫn verify bình thường, Admin/reset không đổi. Đây là fix đăng ký T4, không triển khai đổi mật khẩu/profile T5.
+
+## T5-C04 — chạy batch và kiểm thử riêng
+
+[Runbook nhắc trả](<overdue-reminder.md>) hướng dẫn CLI/dry-run/state private/allowlist/SMTP/cron08:00+13:00 và Task Scheduler. Không tự bật lịch hoặc gửi live từ bước setup. DB schema đã có reminded_at, không migration. Môi trường test C04 chỉ schema, DB final_course_t5_c04 khác3306; regression A02/A03 cần DB seed mới riêng. [Checkpoint](<checkpoints/t5-c04-overdue-reminder.md>) phân biệt loopback/injection/live chưa chạy; Node dùng --test, repo không có npm test/lint/typecheck scripts.

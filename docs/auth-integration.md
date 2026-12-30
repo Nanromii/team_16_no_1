@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp Auth, Session, CSRF và Phân quyền (T2-A01)
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** No9 nhiều ảnh giữ nguyên Admin/CSRF/session helpers và guard route; không tin UI để cấp quyền. HTTP337 và browser66 đã kiểm guest/User/sai-CSRF/phiên bị thu hồi/no-replay/lifecycle. [Kết quả và source](<checkpoints/t5-b01-device-multi-image-create.md>); không auth feature mới hoặc thay hợp đồng session.
 
@@ -85,3 +85,7 @@ T2 đã nghiệm thu; tài khoản T4 **#32–34 Closed, PR45/49/53 merged** tr�
 POST borrow nhiều ảnh vẫn `require_csrf_for_write_methods` + `require_user` và User current shared lock trong transaction, không endpoint/phiên giả mới. Options chỉ ảnh thiết bị public; `return.php` GET/response writer lọc transaction theo principal session trước đọc toàn bộ `borrow_images`; No16 không trả note/ảnh/ID transaction của người khác. `borrow_image` cũ giữ để không phá BB/History. [Contract C02](<api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>).
 
 Popup giữ File trong memory;403/identity/logout/unmount dọn state/preview và vô hiệu response cũ. `busy` không phải quyền, modal không thay auth server. Unknown POST không tự retry/refresh để gửi lại; khóa đóng thông thường và yêu cầu đối soát danh sách. [Hồ sơ kiểm thử](<checkpoints/t5-c02-borrow-popup-multi-image.md>).
+
+## T5-C04 — CLI không phải endpoint bỏ qua auth
+
+[Batch](<overdue-reminder.md>) guard PHP_SAPI trước DB/log, không session/CSRF vì không browser. Chạy bằng account OS/DB giới hạn và allowlist recipient owner cho phép; mỗi user vẫn current-check status1 dưới shared lock. User bị khóa trước khóa batch không được nhắc; batch thắng khóa thì status-change chờ. Không đổi auth helper/HTTP quyền. [Checkpoint](<checkpoints/t5-c04-overdue-reminder.md>).

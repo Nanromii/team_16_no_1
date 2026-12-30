@@ -204,3 +204,7 @@ A — `tuan-hoang-le` đã review **COMMENTED** trên `72cb2b7` ngày22/12, khô
 ## T5-C02 — bàn giao mới, không thay kết quả T4
 
 [Popup mượn/1–5ảnh](<t5-c02-borrow-popup-multi-image.md>) dùng cùng writer/khóa C03; image đơn/route BB giữ, thêm images[] và response borrow_images có quyền. Return BB vẫn trang1ảnh nhưng đọc/hiển thị đủ ảnh mượn; History first-image alias giữ nguyên. Batch/CSV/popup trả/xem ảnh lớn chưa làm. Kết quả427/28 ở hồ sơ T4 trên là lịch sử; C02 có lượt495HTTP/51outcome/6CGI/30popup/28BB mới và matrix/source riêng, không cộng dồn.
+
+## T5-C04 — phối hợp khóa return và marker
+
+[Batch](<t5-c04-overdue-reminder.md>) shared-lock user rồi transaction rows; không lấy device lock sau user. Return BB device→shared user→transaction không đổi. Return thắng trước thì recheck loại lượt đã trả, batch thắng trước thì return chờ SMTP/marker; test hai-process current recheck có bằng chứng. Chỉ marker thay đổi, không business updated/returned hoặc ảnh, không rewrite test427/28 lịch sử.

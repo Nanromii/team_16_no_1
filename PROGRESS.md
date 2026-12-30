@@ -1,6 +1,6 @@
 # PROGRESS — Nhóm 16 — No1: Quản lý mượn và trả thiết bị
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<docs/checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<docs/checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<docs/checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<docs/checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<docs/checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<docs/checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 #62 — 30/12/2026:** [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73) đã merge main `db79eeb`, #62 Closed. No9 tạo1–10ảnh giữ tương thích1ảnh; [matrix/bằng chứng](<docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi kết quả trước merge trên runtime pin. Chưa ghi nhận smoke main mới trong lượt xử lý PR71, không tự nhận Completed.
 >
@@ -51,9 +51,9 @@ Các nhãn tiếng Việt ở checklist dài hạn bên dưới vẫn được g
 | Thành viên | Họ tên / MSSV / Email / GitHub | Mảng phụ trách trọn luồng | Điểm BB | Điểm NC | Review chéo | Trạng thái nghiệp vụ (không tính helper/client) |
 |---|---|---|---:|---:|---|---|
 | **A** | **Hoàng Lê Tuấn**<br>MSSV: `22001653`<br>Email: `hoangletuan031004@gmail.com`<br>GitHub: `tuan-hoang-le` | Tài khoản, đăng nhập/phân quyền, quản lý user, email, hồ sơ | 10 | 1 | Review C | T2 đã nghiệm thu; BB T4 và mail đã main PR56/#41 Closed; No15 T5 chưa bắt đầu, NC chưa làm |
-| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | T2 đã nghiệm thu; BB T4 No4/No8–11 đã main, final test và smoke main02ba1db đạt; B01 đã merge PR73/#62 Closed, chưa xác minh smoke main mới; NC khác chưa làm |
-| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 đã nghiệm thu; BB T4 No7/16/17/18 đã main PR56/#41 Closed; Tổng quan T5-C01 #60 Completed/PR70 merged/#60 Closed; popup mượn T5-C02 đang triển khai/test trên branch, chưa Completed; NC khác chưa làm |
-| **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | T4 hoàn thành phần bắt buộc; T5-C01 Completed; B01 merged PR73/#62 Closed; T5-C02 đang triển khai/test, chưa Completed; profile/NC khác chưa triển khai |
+| **B** | **Vũ Thu Hằng**<br>MSSV: `24001998`<br>Email: `yukialie2006@gmail.com`<br>GitHub: `Snowyn-856` | Phòng học, thiết bị, lịch sử mượn phía admin | 8 | 3 | Review A | T2 đã nghiệm thu; BB T4 No4/No8–11 đã main, final test và smoke main02ba1db đạt; B01 đã merge PR73/#62 Closed, chưa xác minh smoke main mới; C04 merged kỹ thuật PR72, chưa live inbox/Completed; NC khác chưa làm |
+| **C** | **Vũ Quang Nam**<br>MSSV: `23001908`<br>GitHub: `Nanromii`<br>Email: `vuquangnam2005@gmail.com` | Loại thiết bị, tìm kiếm/mượn/trả phía user, tổng quan admin | 9 | 4 | Review B | T2 đã nghiệm thu; BB T4 No7/16/17/18 đã main PR56/#41 Closed; Tổng quan T5-C01 #60 Completed/PR70 merged/#60 Closed; popup mượn T5-C02 đang triển khai/test trên branch, chưa Completed; C04 merged kỹ thuật PR72, chưa live inbox/Completed; NC khác chưa làm |
+| **Tổng** | **Nhóm 16 — 3 thành viên** | Đề No1 | **27** | **8** | A → C, B → A, C → B | T4 hoàn thành phần bắt buộc; T5-C01 Completed; B01 merged PR73/#62 Closed; T5-C02 đang triển khai/test, chưa Completed; C04 merged kỹ thuật PR72, chưa live inbox; profile/NC khác chưa triển khai |
 
 Thông tin thành viên được điền theo nội dung nhóm cung cấp ngày **07/12/2026**; email không thay thế username GitHub. Giữ nguyên ký hiệu A/B/C trong mã việc, điểm khối lượng và review chéo; việc điền thông tin không đánh dấu hoàn thành nghiệp vụ.
 
@@ -68,7 +68,7 @@ C chuẩn bị bộ nền chung theo ủy quyền ngày 10/12/2026. Mỗi thành
 | [SQL và dữ liệu mẫu](<database/README.md>) | **C** chuẩn bị nền, A/B kiểm tra phần mình | Schema/seed/verify đã vào `main`; xem [kiểm tra bộ nền](<docs/checkpoints/shared-foundation-check.md>) |
 | Loại thiết bị mẫu và giới hạn giờ mượn | **C** | Đã có 21 loại/max_hours trong SQL; No5/No6 đã hoàn thành và kiểm thử qua màn hình, options đã bàn giao |
 | [Auth, Session, CSRF](<docs/auth-integration.md>) | **A** | A01 đã merge: `GET session.php`, kiểm tra quyền và CSRF phía server. Login/logout thuộc A02 |
-| Gửi email thật (`mail.php`) | **A** (theo tài liệu) | T4 mail/user/register đã merge; ALL01 test socket mới và receipt thật lịch sử tách riêng. Batch NC T5 chưa làm |
+| Gửi email thật (`mail.php`) | **A** (theo tài liệu) | T4 mail/user/register đã merge; ALL01 test socket mới và receipt thật lịch sử tách riêng. Batch NC C04 đã triển khai/test trên branch, chưa live inbox/merge |
 | Header Vue: avatar, menu con, logout / hồ sơ | **A** | T2: khung theo quyền (A03); T5: ghép hồ sơ; C gắn tổng quan vào trang chủ admin |
 | [Upload một ảnh](<docs/upload-integration.md>) | **B** | B01 đã merge: kiểm tra, lưu và dọn ảnh theo preset `avatar`, `device`, `borrow`. Không có endpoint upload riêng |
 | [API client Vue](<docs/api-client.md>) | **C** | C01 đã merge: `fetch`, cookie phiên, CSRF, JSON/FormData và lỗi theo [hợp đồng](<docs/api-contract.md>) |
@@ -136,17 +136,17 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 - [x] **C-BB-04 — No16, T4 (2 điểm)**: **Completed** — [#39 Closed](https://github.com/Nanromii/team_16_no_1/issues/39), [PR44 merged main92efc8f](https://github.com/Nanromii/team_16_no_1/pull/44). [Checkpoint mục9](<docs/checkpoints/t4-c02-user-device-search.md#9-đồng-bộ-hiện-hành-39-và-bàn-giao-c03-—-21122026>) đối chiếu20/20 checklist, review A COMMENTED có lời đồng ý, CI HEADbe230ac/main xanh, xác nhận chủ repo + exact-main smoke6 lịch sử21/12. HTTP1248 và browserNo16 39 PASS tại snapshot branch C03 ngày21/12; nút disabled là snapshot C02 cũ, C03 đã bật route thật và merge qua PR47. Không giả approval.
 - [x] **C-BB-05 — No17, T4 (2 điểm)**: User borrow/options/ảnh/currentmax/two-worker race đã main PR47/56;427HTTP+28browser và B03 endpoint integration PASS.
 - [x] **C-BB-06 — No18, T4 (1 điểm)**: own-open return/server returned_date/phase2/trả hộ/lặp/unknown outcome đã main PR47/56;427HTTP+28browser, History135/browser28 và roundtrip PASS.
-- [x] **C-BB-07 — Tổng quan admin, T5 (1 điểm)**: [#60](https://github.com/Nanromii/team_16_no_1/issues/60), PR70 merged main1297af4/#60 Closed, CI HEAD/main SUCCESS; postmerge mới202 HTTP/PDO +34 browser PASS — **Completed**. [Checkpoint](<docs/checkpoints/t5-c01-admin-overview.md>).
+- [x] **C-BB-07 — Tổng quan admin, T5 (1điểm)**: #60 Closed/PR70 merged main1297af4, A review COMMENTED, checklist/test/CI HEAD/main và postmerge202HTTP/PDO+34browser có nguồn — **Completed**, không review APPROVED giả. [Checkpoint](<docs/checkpoints/t5-c01-admin-overview.md>).
 - [x] **C-CH-01 — T2**: C01 đã merge sau review của A; [26/26 test client và smoke GET announcement](<docs/checkpoints/t2-c01-api-client.md>); B đã nhận hướng dẫn theo xác nhận của chủ repo — **Hoàn thành**.
 - [x] **C-RV-T2**: review/bàn giao và nghiệm thu phần T2 hoàn tất theo xác nhận chủ repo cho A/B/C; không tự nhận có GitHub approval mới — **Hoàn thành**.
 - [x] **C-RV-T4**: review cá nhân theo COMMENTED/issue comment đã xử lý, PR T4 merged/#32–41 Closed; không giả approval hoặc review mới PR56.
-- [ ] **C-RV-T5**: T5-C01 #60 đã có A [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>); hai góp ý tùy chọn được tiếp thu, chưa có review mới trên follow-up; PR70 đã merge/#60 Closed, chưa nghiệm thu toàn T5. Không biến lời “Approve” trong body thành GitHub APPROVED.
+- [ ] **C-RV-T5**: T5-C01 #60 đã có A [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>), follow-up/CI/merge/Closed hoàn tất; C04 đã có A review COMMENTED ngày30/12, đã tiếp thu; live inbox và nghiệm thu toàn T5 còn mở. Không biến lời “Approve” trong body thành GitHub APPROVED.
 
 ### Nâng cao (4 điểm, T5 tùy chọn)
 
 - [ ] **C-NC-01 — No17 (1 điểm)**: [T5-C02 #65](https://github.com/Nanromii/team_16_no_1/issues/65), branch `feat/t5-c02-borrow-popup-multi-image`: popup tại No16,1–5 ảnh, khóa busy/unknown, applied filters và privacy đã triển khai/kiểm thử — **In Progress**, chờ PR/CI/review/merge, chưa Completed. [Hồ sơ/checklist](<docs/checkpoints/t5-c02-borrow-popup-multi-image.md>).
 - [ ] **C-NC-02 — No18 (1 điểm)**: popup trả — **Chưa bắt đầu**.
-- [ ] **C-NC-03 — Batch (2 điểm)**: nhắc trả quá hạn bằng email thật, chạy CLI/cron, gộp theo user, chống gửi lặp và nhật ký; dùng hàm mail của A — **Chưa bắt đầu**.
+- [ ] **C-NC-03 — Batch (2điểm)**: [T5-C04 #67](<docs/checkpoints/t5-c04-overdue-reminder.md>) **In Progress**, branch `feat/t5-c04-overdue-reminder`; A đã review COMMENTED, đã sửa release-lock masking và resolve docs conflict giữ B01. Lượt30/12:65PDO/process/TCP+15CLI/HTTP+71mail+165unit/build82/PHP70lint PASS. Đã merge kỹ thuật PR72/main `0005cb6`; live inbox/triển khai/nghiệm thu đầy đủ còn mở, không bật lịch/gửi thật hoặc tự đóng #67/Completed.
 
 ## 7. Ranh giới bắt buộc / nâng cao
 
@@ -173,7 +173,7 @@ Popup xem ảnh lớn được nêu là NC trong quy tắc chung, không có đi
 | Tuần 2 | 14/12–20/12/2026 | Đủ Login/logout/quyền/khung Home T2 | Đủ No2/No3 T2 | Đủ No5/No6 T2 | **T2: 20/12/2026**, khoảng 20% đầu; bản demo Vue → PHP → DB và hồ sơ T2 | Hoàn thành nghiệm thu T2; hồ sơ chốt tại PR #31, giảng viên chấm GitHub trực tiếp |
 | Tuần 3 | 21/12–27/12/2026 | User, đăng ký/kích hoạt, quên/reset, email thật | Sửa phòng, thiết bị và lịch sử | Sửa loại, tìm kiếm user, mượn/trả | Tích hợp tăng dần các mục T4, review chéo, thử ca khó | T4 đã kiểm thử và merge PR56/#41 Closed26/12; hồ sơ bổ sung ởPR58 |
 | Tuần 4 | 28/12/2026–03/01/2027 | Hoàn tất A-BB-02…05, email thật | Hoàn tất No4/No8…11 BB | Hoàn tất No7/No16…18 BB | **T4: 03/01/2027**, thêm khoảng 55%; nghiệp vụ chính/khó đã chạy, SQL và danh sách lỗi cập nhật | Mốc kế hoạch; BB T4 đã chốt sớm26/12 quaPR56, không bao gồm T5 |
-| Tuần 5 | 04/01–10/01/2027 | Hồ sơ No15, sửa lỗi | Ổn định phần B | Tổng quan admin, sửa lỗi | **T5: Chủ nhật 10/01/2027**, mốc nộp cuối nhóm chọn trước ngày thi; khoảng 25% còn lại; toàn bộ BB, kiểm thử/hồ sơ cuối; NC chỉ tùy chọn sau BB | T5-C01 Completed/merge28/12; popup mượn T5-C02 đang triển khai riêng. No15 và nghiệm thu toàn T5 chưa bắt đầu |
+| Tuần 5 | 04/01–10/01/2027 | Hồ sơ No15, sửa lỗi | Ổn định phần B | Tổng quan admin, sửa lỗi | **T5: Chủ nhật 10/01/2027**, mốc nộp cuối nhóm chọn trước ngày thi; khoảng 25% còn lại; toàn bộ BB, kiểm thử/hồ sơ cuối; NC chỉ tùy chọn sau BB | T5-C01 Completed/merge28/12; popup mượn T5-C02 đang triển khai riêng; C04 merged kỹ thuật PR72, chưa live inbox. No15 và nghiệm thu toàn T5 chưa bắt đầu |
 | Vấn đáp | 14/01/2027 (theo thông tin nhóm) | Giải thích phần A | Giải thích phần B | Giải thích phần C | Demo và trả lời vấn đáp; giờ/phòng thi theo thông báo giảng viên | Chưa bắt đầu |
 
 ## 9. Checkpoint và sản phẩm nộp
@@ -375,7 +375,7 @@ Các kiểm tra riêng của helper/client ở mục 9 chưa thay thế kiểm t
 - [x] **KT-03 — T4**: borrow/borrow và type/create/transfer/borrow/edit/delete chạy bằng endpoint/hai workers thật trong427/2789; không gọi fixture DB cũ là HTTP race.
 - [x] **KT-04 — T4**: own-open/trả hộ/trả lặp/ảnh/outcome được kiểm427HTTP/28browser và Loan outcome23 injection. Không physical disconnect/crash.
 - [x] **KT-05-T4**: B03→borrow→History→return→History kiểm endpoint/DB/ảnh/F5 thật, final2789/browser49/History135/browser28 PASS.
-- [ ] **KT-05-T5**: tổng quan và chuỗi thiết bị→mượn→trả→History/overview đã kiểm kỹ thuật tại [T5-C01](<docs/checkpoints/t5-c01-admin-overview.md>); PR70 đã merge/#60 Closed và smoke riêng PASS; vẫn chưa nghiệm thu toàn T5, không tích cùng T4.
+- [ ] **KT-05-T5**: tổng quan và chuỗi thiết bị→mượn→trả→History/overview đã kiểm kỹ thuật, merge/smoke/Closed tại [T5-C01](<docs/checkpoints/t5-c01-admin-overview.md>); nghiệm thu toàn T5 còn mở, không tích cùng T4. C04 có kiểm invariant marker riêng, không thay demo toàn T5.
 - [x] **KT-06 — A/B, T4**: register/activate/reset/mail đã main; backend101/90/mail71 và Accounts13 PASS, receipt inbox lịch sử có nguồn; không mail live mới.
 - [x] **KT-07-T2 — A/B/C**: validate form thật, giữ dữ liệu/Sửa lại, ảnh sai định dạng/quá 2 MiB, create/xóa và thông báo lỗi đã demo pass; hồi quy upload/rollback/JSON 413 đạt, không đưa secret vào Git — **Hoàn thành**.
 - [x] **KT-07-T4 — A/B/C**: ảnh/validate/lifecycle/unknown outcome các form T4 đã kiểm trong153unit và các HTTP/browser ma trận; CGI JSON413 có bằng chứng thật. Không tích T5.
@@ -462,3 +462,9 @@ C02 triển khai popup tại No16/1–5ảnh phase1; image đơn+route BB tươn
 Rà toàn bộ40Markdown của repo cùng HTML mẫu, requirements/phân công và checkpoint T2/T4/T5; cập nhật35docs hiện có và checkpoint C02 mới, không chỉ PROGRESS. Requirements/HTML gốc, mail và fixture guide giữ vì không đổi yêu cầu/SMTP/bộảnh. Banner hiện trạng thay câu T5-C01 chờ merge đã cũ, giữ nguyên sốtest/checkbox/ngàySHA lịch sử. Contract/client/auth/upload/setup/DB/shell/No16/C03/History/handoff có nội dung tích hợp C02 cụ thể. Kiểm link local/line anchors/headings mới thực chạy; không coi đó là xác minh link ngoài hoặc mọi heading lịch sử.
 
 **Bàn giao PR C02:** [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) OPEN, branch đã push và reviewer A/tuan-hoang-le được request.4commit backend9a3d3f3/Vue9261b5b/test20a2413/docsb284728 tách riêng; [CI52266132151](https://github.com/Nanromii/team_16_no_1/actions/runs/52266132151) trênb284728 **PHP lint/Frontend build SUCCESS2/2**. Docs bàn giao theo sau không đổi code, final-HEAD CI đối chiếu PR/issue. Issue65 giữ OPEN/In Progress; chưa review A/B/merge/main smoke/Closed nên C-NC-01 chưa Completed, #66 không tự mở gate.
+
+## T5-C04 — bàn giao kỹ thuật28/12/2026
+
+[PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) đã mở về main, reviewer A được request; feature `1fb1700`, tests `70ae2f1`, docs `b9b5fb3` đã push. CI theo HEAD mới nhất; live receipt/review/merge/Closed còn mở.
+
+Gate #41/#60 đã đối chiếu đủ4điều kiện trên GitHub; gỡ blocked trước tạo branch từmain1297af4. [Checkpoint](<docs/checkpoints/t5-c04-overdue-reminder.md>) và [runbook](<docs/overdue-reminder.md>) ghi60PDO/process/TCP +15CLI/HTTP, mail71/A02101/A0392/FE161/build82 PASS mới, giới hạn và checklist còn mở. Không gửi SMTP live hoặc bật cron/Task Scheduler. Delivery outcome additive trong mail A cần A review, không sửa caller A02/A03; schema/seed/lockfile/runtime/CI/protection giữ nguyên. Không lấy C04 thay BB No15 hoặc nghiệm thu toàn T5.

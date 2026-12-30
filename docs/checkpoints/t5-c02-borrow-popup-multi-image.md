@@ -1,6 +1,34 @@
 # T5-C02 — No17: Popup mượn và nhiều ảnh lúc mượn
 
-## 1. Trạng thái, gate và phạm vi
+## 9. Xử lý review và conflict ngày30/12/2026 (hiện hành)
+
+Chủ repo yêu cầu đọc review Tuấn, sửa góp ý hợp lệ, resolve conflict và merge sau CI đạt. Đã checkout/fetch/pull đúng `feat/t5-c02-borrow-popup-multi-image`, không force-push. [Review A](https://github.com/Nanromii/team_16_no_1/pull/71#pullrequestreview-6558230051) là **COMMENTED**, không APPROVED; chưa có phản hồi B mới trên PR/issue.
+
+- **multipleImages:** dùng một computed `modal && borrowing` cho state, chọn File, preview, hint và thuộc tính `multiple`. Return vẫn dùng `draft.image` ngay cả khi modal; không triển khai popup return C03. [Test component thật](<../../final-frontend/tests/loan-action-view.test.js>) compile/mount SFC bằng Vue custom renderer, mock API/session trong memory, kiểm4 tổ hợp borrow/return × modal/route, preview, submit field, success/revoke; không phải browser/DB.
+- **Góp ý nhỏ legacy field:** `LoanInput::borrowImages` giữ shape file đơn cho `image`, list cho `images[]` kể cả1file. Writer giữ `image` cho BB save-time errors, `images.0` cho NC. [Outcome suite](<../../tests/loan_outcome_check.php>) thêm shape/save-time/rollback tests, không sửa shared upload helper.
+- **Conflict:** merge main `db79eeb`/PR73 vào `bc16037`, giữ nguyên executable B01. Khi PR72 đồng thời merge main `0005cb6`, đồng bộ tiếp và giữ nguyên mail/batch/tests C04; không bật lịch hoặc gửi SMTP live. Docs giữ cả B01/C02/C04, mục13 B01 /14 C02 /15 C04 có alias anchor cũ; banner lịch sử rút gọn về PROGRESS, không viết lại số test T2/T4. Profile kết hợp32M/post/20files/40MiB proxy đáp ứng cả10×2MiB device và5×5MiB borrow.
+
+### Lượt chạy mới30/12, không cộng kết quả28/12
+
+PHP8.6.0, Node26.14.0, MariaDB10.4.32; DB/API/files/session **mới riêng cổng43374**, không dùng3306 hay dữ liệu làm việc. API-copy source hash guard khớp toàn bộ PHP trừ private db config. Logs/config/runtime ngoài Git.
+
+| Kiểm tra | Actual |
+|---|---|
+| Loan HTTP/PDO/two-worker/upload/rollback/History count | **495 PASS**, đã chạy lại sau khi nhập main0005cb6 |
+| Apache+PHP8.6 CGI borrow32MiB+1/per-file | **6 PASS**, đã chạy lại sau main0005cb6 |
+| Loan outcome / device outcome / upload helper | **59 /17 /48 PASS**, injection/owned files, không real disconnect |
+| Vue popup / legacy BB browser | **30 /28 PASS**,0pageerrors; run trên source UI cuối, main72 không đổi UI |
+| Toàn bộ frontend unit / production build | **173 PASS /82modules PASS**, gồm4test component mới |
+| PHP lint sau main72 | **72files PASS** app+tests |
+| B01 multi-image trên bản ghép cuối | **337 PASS**,10×2MiB +JSON413 đều bật trên CGI (profile32M kết hợp), snapshot cleanup PASS |
+| History / User No16 / mail helper sau main72 | **135 /1248 /71 PASS**, không SMTP live |
+| Local Markdown targets & B01/C02 heading/alias links | Validator tất cả tracked Markdown,0failures; Git index có nhiều stage khi merge nên số file/target tạm không phải số file duy nhất |
+
+Test harness ban đầu thiếu DOM-host methods cho Vue v-model:4test đỏ, sửa **test host**, không giảm assert; sau đó4/4 và toàn173PASS. B01 lần đầu bị runner cắt sau10s nên không dùng làm PASS, xác minh process đã dừng, dọn đúng tag/trigger/owned files trên DB43374 rồi chạy full background:331partial(skip413), tiếp theo337fullCGI PASS. Preview ban đầu chạy sai cwd, dừng lỗi dist-not-found; khởi động lại từ frontend directory. Các lỗi harness không được tính là feature PASS. Browser fixture đã cleanup, seed24devices/21loans khôi phục; các suite độc lập tự xác minh snapshot cleanup.
+
+CI **phải** kiểm đúng HEAD sau push tại [PR71 checks](https://github.com/Nanromii/team_16_no_1/pull/71/checks), không lấy xanh của0368306 hoặc main72 thay thế. Merge chỉ sau check thành công và HEAD/main không đổi; bằng chứng merge/main được ghi trên PR/issue để không tạo vòng commit docs chỉ cập nhật chính SHA của nó. Chưa tự nhận nghiệm thu toàn T5, B review, popup trả, CSV, live inbox C04 hoặc smoke toàn bộ trên máy A/B.
+
+## 1. Trạng thái, gate và phạm vi (snapshot28/12)
 
 - Issue [#65](https://github.com/Nanromii/team_16_no_1/issues/65), owner **C — Nanromii**, reviewer **A — tuan-hoang-le**; phối hợp B — Snowyn-856 về History. **In Progress**, đã triển khai/kiểm thử trên branch, chưa merge/#65Closed/Completed. Không tự nhận review/approval hoặc nghiệm thu toàn T5.
 - Kiểm trực tiếp GitHub #41/#60/native dependencies: PR56/58 và PR70 đã merged, #41/#57/#60 Closed. #60 còn hai ô nghiệm thu chưa đồng bộ: chạy mới exact-main **1297af4ccdf33feebffa1cf641ff5b90ab99c8d4**, **202 overview HTTP/PDO +34 browser PASS**, fixture cleanup; [CI HEAD6fb28f3](https://github.com/Nanromii/team_16_no_1/actions/runs/52253838344) và [CI main1297af4](https://github.com/Nanromii/team_16_no_1/actions/runs/52254432539) SUCCESS2/2. Review A **COMMENTED**, không blocker; hai gợi ý tùy chọn đã xử lý, không biến thành GitHub APPROVED. Đồng bộ #60 theo bằng chứng, [ghi gate trên #65](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8144131433).
@@ -97,9 +125,10 @@ Fixture CLI chỉ tạo device có tag/multi-device-image, không phiên giả; 
 ## 6. Acceptance và bước còn lại
 
 - [x] Có ma trận expected/actual, source/lệnh/giới hạn/UI ảnh; chỉ scope C02 (batch ngoài phạm vi).
-- [ ] Reviewer A và phối hợp B đã phản hồi/xử lý đúng nguồn; không tự review thay họ.
+- [x] A đã [review COMMENTED ngày30/12](https://github.com/Nanromii/team_16_no_1/pull/71#pullrequestreview-6558230051); cả hai yêu cầu và góp ý nhỏ đã xử lý ở mục9. Không gọi đó là APPROVED hoặc review mới trên HEAD sửa.
+- [ ] Chưa có phản hồi B mới trên PR71/issue65; giữ bằng chứng History tương thích bằng kiểm thử riêng, không tự review thay B.
 - [x] [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) liên kết #65, reviewer A đã được request; PHP lint/Frontend build trên HEAD source/docs **b284728** SUCCESS. Commit bàn giao docs sau đó không đổi executable source; xác minh CI HEAD cuối theo PR/issue, không lấy CI cũ thay thế.
-- [ ] PR merged main, smoke bản ghép, #65 Closed rồi mới **Completed**. Không merge hoặc đóng issue theo yêu cầu hiện tại.
+- [ ] PR merged main, smoke bản ghép, #65 Closed rồi mới **Completed**. Yêu cầu chủ repo ngày30/12 cho phép xử lý review/conflict và merge sau CI đạt; không dùng chỉ dẫn không-merge của lượt28/12 thay yêu cầu mới.
 
 Source SHA và PR/CI sau chia commit/push được ghi bằng bằng chứng thực bên dưới; chưa có SHA không dùng placeholder như kết quả đã commit.
 
@@ -112,6 +141,6 @@ Source SHA và PR/CI sau chia commit/push được ghi bằng bằng chứng th�
 - Đọc rà toàn bộ40Markdown dự án (root, DB/fixtures, integration guides, scaffold/foundation, T2/T4/T5, requirements/phân công) và HTML mẫu. Cập nhật35docs hiện có +checkpoint C02 mới: trạng thái C01 đã merge/Closed, C02 đang branch; nội dung cụ thể ở contract/client/auth/upload/setup/DB/shell/No16/C03/History/handoff/PROGRESS. Requirements/HTML/phân công, mail và fixtures giữ nguyên vì không đổi yêu cầu/SMTP/bộảnh. Không viết lại checkbox/test lịch sử thành T5 mới.
 - Validator local: **40Markdown,1048targets,76lineanchors,5headinganchors C02,0failure** sau nội dung tích hợp; lượt1040/4 là intermediate, không cộng. Không xác minh external links hoặc toàn bộ heading lịch sử. `git diff --check` PASS; không runtime/config/log/dump/secret/lockfile/schema/helper/CI thay đổi.
 
-## 8. PR và CI trước bàn giao
+## 8. PR và CI trước bàn giao (snapshot28/12, trạng thái mới ở mục9)
 
 Đã push4commit riêng backend/Vue/test/docs, tạo [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) vào main, `Closes #65`; reviewer **tuan-hoang-le** đã được request. HEAD **b2847283e75b8e0bafdd750520320090ccf20752** và origin branch khớp, Git sạch; [CI52266132151](https://github.com/Nanromii/team_16_no_1/actions/runs/52266132151) **PHP lint +Frontend build SUCCESS2/2**. Đây là CI tại SHA ghi rõ, không tự suy CI commit khác. Commit docs bàn giao kế tiếp chỉ ghi bằng chứng này; CI HEAD sau cùng xác minh trực tiếp tại PR/issue65, không tạo vòng commit chỉ để ghi SHA của chính nó. Review A/B C02 chưa xảy ra; #65 OPEN/In Progress và PR71 OPEN, không merge/close/Completed hoặc tự mở gate #66.

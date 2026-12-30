@@ -70,3 +70,7 @@ ALL01 browser mới26/12: No8/No11 **28 PASS**, gồm real filter/ảnh hai phas
 ## T5-C02 — phối hợp ảnh phase1
 
 C02 thêm images[]1–5file vào borrow.php, response principal thêm borrow_images; [contract](<../api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>) giữ borrow_image ảnh đầu. **History B không đổi API/model**: subquery phase1 sort_order,id LIMIT1; count/items không nhân5. C02 HTTP kiểm actual5ảnh và1dòng/count, hồi quy History riêng; [kết quả mới](<t5-c02-borrow-popup-multi-image.md>). CSV #64 chưa triển khai/test, B cần giữ1transaction/row khi làm; không đánh dấu CSV done vì C02. Không tự nhận B đã review.
+
+## Liên thông C04
+
+[Batch reminder](<t5-c04-overdue-reminder.md>) chỉ tăng reminded_at cho IDs đã email, giữ returned_date/business updated, không thêm ảnh/row nên không đổi History projection/total. Suite C04 snapshot toàn transaction ngoại trừ marker xác minh invariant; không gọi đó là rerun135/28History hoặc UI mới.

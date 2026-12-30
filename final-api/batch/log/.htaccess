@@ -1,0 +1,2 @@
+# Apache only; deployments must also deny this directory in their web server.
+Require all denied
