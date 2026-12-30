@@ -45,7 +45,7 @@ PHP **8.6.0 NTS**, Node **26.14.0**, Vue **3.5.47**, Vite **8.4.1**, MariaDB **1
 | PHP lint app+tests | Không lỗi cú pháp | **66files PASS** |
 | [Browser No9/No10+B01](<../../final-frontend/tests/device-create-edit.browser.mjs>) | Real login/API/DB; desktop/mobile375px/keyboard; không pageerrors, không retry ghi | **66 PASS**, ảnh dưới đây |
 | `git diff --check` | Exit0 | **PASS** |
-| Required CI HEAD cuối | PHP lint + Frontend build SUCCESS | Kiểm và ghi exact SHA/run ở [PR checks](https://github.com/Nanromii/team_16_no_1/pull/73/checks) / comment hoàn tất; không tự suy từ CI cũ |
+| Required CI | PHP lint + Frontend build SUCCESS | **SUCCESS trên `723cb37`**, [run52698107307](https://github.com/Nanromii/team_16_no_1/actions/runs/52698107307). Commit cập nhật hồ sơ CI này cần kiểm riêng sau push; exact HEAD cuối ghi tại [PR checks](https://github.com/Nanromii/team_16_no_1/pull/73/checks) / comment hoàn tất, không suy từ CI cũ |
 
 Cleanup kiểm riêng sau browser/suites: toàn bộ business seed rows còn nguyên (so baseline có chuẩn hóa đúng offset NOW giữa hai lần import); **105 seed files** giữ hash (avatar41/device24/borrow40); không còn device/type/transaction fixture, generated upload hay trigger test. Login audit/session chỉ trong DB test, không đụng dữ liệu làm việc. Logs/raw cookies/runtime/DB dumps không commit.
 
@@ -120,7 +120,7 @@ node final-frontend/tests/device-create-edit.browser.mjs
 
 - [x] Matrix actual/source SHA/lệnh/giới hạn và ảnh desktop/mobile/keyboard mới.
 - [x] Bốn nhóm góp ý review đã có sửa/test/docs hoặc PR/issue metadata tương ứng; không giả approval độc lập.
-- [ ] Required CI **HEAD cuối** và mô tả PR liên kết `Closes #62` kiểm trên GitHub trước merge (comment PR ghi exact run/SHA sau push).
+- [x] PR liên kết `Closes #62` trên GitHub; required PHP lint/Frontend build của `723cb37` SUCCESS, checkpoint ghi run ở trên. Mọi commit tiếp theo phải kiểm CI riêng; comment kết thúc PR ghi exact HEAD/run, không tick dựa trên run cũ.
 - [ ] PR merged main, smoke exact-main và IssueClosed rồi mới Completed. **Không tự merge/close trong đợt này.**
 
 ## 6. Giới hạn
