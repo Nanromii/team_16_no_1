@@ -59,6 +59,7 @@ Mọi hàm gửi (`mail_send*`) **không ném ngoại lệ ra ngoài controller*
 [
     'ok' => true | false,
     'error_code' => null | 'invalid_input' | 'config_error' | 'auth_failed' | 'timeout' | 'transport_error',
+    'delivery_outcome' => 'accepted' | 'not_sent' | 'rejected' | 'unknown',
     'message' => 'Thông báo tiếng Việt an toàn cho người dùng',
 ]
 ```
@@ -102,3 +103,7 @@ $env:NO1_MAIL_LIVE_TO = 'hop-thu-thu-cua-ban@example.com'
 ```
 
 Xem hồ sơ kiểm chứng tại [docs/checkpoints/t4-a01-shared-mail.md](<checkpoints/t4-a01-shared-mail.md>).
+
+## 6. T5-C04 — contract bổ sung tương thích cho batch
+
+[Batch nhắc trả](<overdue-reminder.md>) tái sử dụng mail_send, builder riêng trong model batch, không DB trong helper. Result thêm `delivery_outcome`, không bỏ/đổi `ok,error_code,message`: accepted khi DATA250 (kể cả QUIT lỗi), rejected khi có4xx/5xx rõ, not_sent khi fail trước payload/validation, unknown khi ghi payload/mất ACK/timeout hoặc transport exception bất ngờ. `MailDeliveryException` giữ3tham số cũ, optional tham số4 outcome; callback tùy chỉnh có lỗi sau side effect phải báo unknown hoặc throw Throwable, không giả not_sent. Không tự retry. A02/A03 caller giữ nguyên; hồi quy mới71mail/101A02/92A03 PASS, không inbox mới. Proposal trên #67/PR cần A review; chưa nhận approval. Batch giữ journal pending đối với unknown/marker failure, không hứa exactly-once; [checkpoint](<checkpoints/t5-c04-overdue-reminder.md>).

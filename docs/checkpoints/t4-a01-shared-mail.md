@@ -1,6 +1,6 @@
 # Checkpoint T4-A01 — Email dùng chung (#32)
 
-> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ. **Cập nhật T5-C01 — 28/12:** Tổng quan Admin đã triển khai/test trên [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70), A đã review COMMENTED; bổ sung phòng thủ response và cấu hình test theo góp ý, chờ CI HEAD mới/merge/smoke/Closed. [Hồ sơ T5-C01](<t5-c01-admin-overview.md>); No15/profile và NC chưa triển khai. Không dùng kết quả T2/T4 bên dưới làm test mới T5.
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 - **Issue:** [T4-A01 — #32](https://github.com/Nanromii/team_16_no_1/issues/32)
 - **Pull Request:** [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)
@@ -88,3 +88,7 @@ npm --prefix final-frontend run build
 - [x] Toàn bộ kiểm tra tự động trong [tests/mail_check.php](<../../tests/mail_check.php>) đạt (`67/67`), PHP 8.6.0 lint đạt (`21/21`), hồi quy T2 (`46/46` + `54/54`) và frontend build (`49 modules`) đạt trên commit sửa review.
 - [x] Gửi email thật thành công cho cả 2 mẫu (`activation`, `reset`) tới hộp thư thử được phép qua `smtp.gmail.com:587 (tls)`, đã xác nhận hiển thị tiếng Việt UTF-8 trong hộp thư đến, che toàn bộ thông tin nhạy cảm và không commit bí mật vào Git.
 - [x] PR liên kết `Closes #32` ([PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)) có CI xanh, được B review và xử lý đầy đủ review, merge vào `main` (`54008be`), smoke bản ghép `main` đạt và Issue `#32` chuyển `Closed`.
+
+## Bổ sung tương thích ở T5-C04
+
+Helper A được batch tái dùng, result thêm delivery_outcome phân biệt DATA rejection/unknown ACK; không viết lại helper hoặc DB trong mail. Hồi quy mới71mail/101A02/92A03 PASS, receipt T4 vẫn lịch sử, không inbox reminder mới. [Contract](<../mail-integration.md>) / [C04](<t5-c04-overdue-reminder.md>); A review còn mở.

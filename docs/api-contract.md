@@ -1,6 +1,10 @@
 # Hợp đồng API dùng chung — No1
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<checkpoints/t5-c04-overdue-reminder.md>).
+
 > **T5-B01 — 30/12/2026:** mục13 là hợp đồng No9 hiện hành trên PR73: `images[]`1–10ảnh hoặc `image`1ảnh; phần No10 vẫn BB. [Kết quả337HTTP/66browser và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã chạy runtime pin. PR chưa merge/Closed; các snapshot T4/T5-C01 bên dưới không phủ nhận phần B01 này.
+
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 ## 1. Phạm vi và quy ước nền
 
@@ -382,3 +386,7 @@ NC là tùy chọn theo đề, không thay thế hoặc chặn nghiệm thu BB. 
 ### Ngân sách multipart & giới hạn local
 
 `10 × 2 MiB` worst-case ≈ `20.04 MiB`; xem bảng đánh giá `upload_max_filesize`, `max_file_uploads >= 11` (mặc định `20`), `post_max_size=24M`, `LimitRequestBody=32M` và lưu ý `php -S` built-in tại [upload-integration.md](<upload-integration.md>). Không sửa XAMPP toàn máy hay nâng trần vô hạn để né test `413`.
+
+## 14. T5-C04 — hợp đồng CLI, không HTTP API mới
+
+[Runbook](<overdue-reminder.md>) là contract vận hành: PHP CLI-only/default dry-run; --send yêu cầu SMTP/state-dir private/allowlist. UTC+7/status1/open/due<now/cooldown<now−24h, group user và marker đúng IDs, giữ transactions.updated. GET_LOCK theo DB + shared user/transaction current recheck; DATA250 accepted/QUIT best-effort, unknown journal chặn resend. Exit0/1fatal/2partial/3overlap/64args, log IDs/outcome không secret. Không thêm endpoint auth bypass/cron public/queue/migration. Mail result thêm delivery_outcome tương thích; A02/A03 không đổi contract HTTP. [Bằng chứng/checkbox](<checkpoints/t5-c04-overdue-reminder.md>); chưa live inbox/review/merge.

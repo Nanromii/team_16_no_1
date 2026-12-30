@@ -6,10 +6,12 @@ declare(strict_types = 1);
  */
 class MailDeliveryException extends RuntimeException {
     public readonly string $errorCode;
+    public readonly string $deliveryOutcome;
 
-    public function __construct(string $errorCode, string $message, ?Throwable $previous = null) {
+    public function __construct(string $errorCode, string $message, ?Throwable $previous = null, string $deliveryOutcome = 'not_sent') {
         parent::__construct($message, 0, $previous);
         $this->errorCode = $errorCode;
+        $this->deliveryOutcome = $deliveryOutcome;
     }
 }
 
@@ -144,8 +146,15 @@ class SmtpMailTransport {
             throw new MailDeliveryException('transport_error', 'Unable to prepare SMTP message payload.');
         }
 
-        $this->writeRaw($socket, $stuffed . "\r\n.\r\n");
-        $this->readResponse($socket, [250], 'transport_error');
+        try {
+            // Once any payload bytes are attempted, a lost acknowledgement is
+            // ambiguous. Only an explicit negative DATA response proves rejection.
+            $this->writeRaw($socket, $stuffed . "\r\n.\r\n");
+            $this->readResponse($socket, [250], 'transport_error');
+        } catch (MailDeliveryException $error) {
+            throw new MailDeliveryException($error->errorCode, 'SMTP DATA outcome requires reconciliation.', $error,
+                $error->deliveryOutcome === 'rejected' ? 'rejected' : 'unknown');
+        }
     }
 
     /**
@@ -265,7 +274,8 @@ class SmtpMailTransport {
 
         if (!in_array($statusCode, $expectedCodes, true)) {
             $code = in_array($statusCode, [530, 534, 535], true) ? 'auth_failed' : $failureCode;
-            throw new MailDeliveryException($code, 'SMTP server rejected command with status ' . $statusCode . '.');
+            throw new MailDeliveryException($code, 'SMTP server rejected command with status ' . $statusCode . '.', null,
+                $statusCode >= 400 && $statusCode <= 599 ? 'rejected' : 'unknown');
         }
 
         return $statusCode;
@@ -813,6 +823,7 @@ function mail_send(
         return [
             'ok' => true,
             'error_code' => null,
+            'delivery_outcome' => 'accepted',
             'message' => 'Đã gửi email thành công.',
         ];
     } catch (MailDeliveryException $exception) {
@@ -821,6 +832,7 @@ function mail_send(
         return [
             'ok' => false,
             'error_code' => $exception->errorCode,
+            'delivery_outcome' => $exception->deliveryOutcome,
             'message' => mail_public_error_message($exception->errorCode),
         ];
     } catch (Throwable) {
@@ -829,6 +841,7 @@ function mail_send(
         return [
             'ok' => false,
             'error_code' => 'transport_error',
+            'delivery_outcome' => 'unknown',
             'message' => mail_public_error_message('transport_error'),
         ];
     }
@@ -852,6 +865,7 @@ function mail_send_reset_password(
         return [
             'ok' => false,
             'error_code' => $exception->errorCode,
+            'delivery_outcome' => $exception->deliveryOutcome,
             'message' => mail_public_error_message($exception->errorCode),
         ];
     }
@@ -884,6 +898,7 @@ function mail_send_activation_email(
         return [
             'ok' => false,
             'error_code' => $exception->errorCode,
+            'delivery_outcome' => $exception->deliveryOutcome,
             'message' => mail_public_error_message($exception->errorCode),
         ];
     }

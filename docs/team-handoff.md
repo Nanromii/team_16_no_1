@@ -1,8 +1,10 @@
 # Bàn giao nhóm và điểm tích hợp A/B/C
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<checkpoints/t5-c04-overdue-reminder.md>).
+
 > **Bàn giao B01 — 30/12/2026:** [#62/PR73](https://github.com/Nanromii/team_16_no_1/pull/73) đã có runtime pin + HTTP337/writer2774/outcome17/browser66 PASS; [matrix/checklist](<checkpoints/t5-b01-device-multi-image-create.md>). B02/C02 dùng shape/order ở cuối guide, chưa tự mở gate trước merge/Closed. Mọi câu toàn bộ NC chưa làm trong snapshot28/12 bên dưới không còn áp dụng cho B01 trên PR.
 
-> **T5-C01 #60 — 28/12:** Tổng quan Admin đã triển khai/kiểm thử trên `feat/t5-c01-admin-overview`; A đã [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>) trên22b59ed. Hai góp ý tùy chọn được tiếp thu, chờ CI HEAD mới/merge/smoke/Closed. [Checkpoint/checklist](<checkpoints/t5-c01-admin-overview.md>) và [contract](<api-contract.md>). No15/profile và NC vẫn chưa làm; không coi PR/push là Completed.
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 >
 > **Baseline chốt T4 (lịch sử, không gồm T5-C01):** PR56 đã merged main02ba1db / #41 Closed, CI HEAD/main SUCCESS và smoke exact-main2641 HTTP/49 browser PASS. [Đối chiếu T4 và docs](<checkpoints/project-completion.md>). Tại snapshot26/12, T5 chưa triển khai; tổng quan mới theo T5-C01 ở đầu tài liệu, No15/NC vẫn chưa làm.
 
@@ -70,3 +72,7 @@ Client singleton [api.js](<../final-frontend/src/services/api.js>) và [authSess
 - **Multipart profile & giới hạn:** tách biệt profile BB (`post_max_size=12M`) với profile NC 10×2 MiB (`post_max_size=24M`, `max_file_uploads=20 ≥ 11`, Apache `LimitRequestBody=32M`), xem [upload-integration.md](<upload-integration.md>) và [development-setup.md](<development-setup.md#3-chọn-đúng-runtime-mà-không-thay-xampp>). Chi tiết & gate còn mở tại [checkpoint T5-B01](<checkpoints/t5-b01-device-multi-image-create.md>) và [API contract mục 13](<api-contract.md#13-t5-b01-—-nc-no9-đăng-ký-thiết-bị-với-nhiều-ảnh-bàn-giao-cho-t5-b02-63--c02>).
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## Bàn giao T5-C04 — C → A review
+
+[CLI/runbook](<overdue-reminder.md>) và [checkpoint](<checkpoints/t5-c04-overdue-reminder.md>) có code/test/ops; A review additive delivery_outcome trong helper mail dùng chung, không giả đã review. Giữ A02/A03 HTTP contracts, status lock tương thích return; B History/C overview không đổi data business/updated. Không schema/seed/CI/lockfile mới, không lịch OS/DSH/live SMTP. Recipient được phép và inbox reminder acceptance còn thiếu; không tick C-NC-03 Completed hoặc merge thay nhóm.

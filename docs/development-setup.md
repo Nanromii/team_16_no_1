@@ -1,8 +1,10 @@
 # Thiết lập môi trường phát triển
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<checkpoints/t5-c04-overdue-reminder.md>).
+
 > **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 trên PR73 chưa merge/Closed.
 
-> **Cập nhật T5-C01 #60 — 28/12/2026:** Tổng quan Admin đã triển khai/test trên branch; A đã review COMMENTED ngày28/12, bổ sung theo review/chờ CI HEAD mới và merge; [cách tái lập và giới hạn](<checkpoints/t5-c01-admin-overview.md>). Dùng cùng runtime/lockfile, DB/API/files/session riêng; không migration hoặc thay XAMPP. Các câu “T5 chưa triển khai” trong snapshot26/12 bên dưới là lịch sử T4; profile/NC hiện vẫn chưa làm.
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 ## 1. Phạm vi và phiên bản
 
@@ -168,3 +170,7 @@ Tài khoản seed chỉ dùng local. Người mới clone đăng nhập bằng f
 Sau khi đã dựng API copy/DB disposable theo guard B02/B03, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> create`, đưa JSON trả về vào `NO1_ACCOUNT_FIXTURE`; cấu hình `NO1_PLAYWRIGHT_MODULE`, `NO1_CHROME_PATH`, rồi `node final-frontend/tests/t4-accounts.browser.mjs`. Trong `finally`, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> cleanup <active.id> <pending.id>`. Không log token fixture lên GitHub. Test không gọi final register/reset SMTP, nên không phải bằng chứng live mail. Các snapshot suite phải chạy tuần tự, không tạo fixture browser trong khi suite đang kiểm snapshot DB/files.
 
 **Runtime No13 (T4):** PHP8.6 phải có `argon2id` trong `password_algos()`. Đăng ký mới dùng Argon2id để giữ đủ32 ký tự Unicode vượt72byte bcrypt; bcrypt tài khoản cũ vẫn verify bình thường, Admin/reset không đổi. Đây là fix đăng ký T4, không triển khai đổi mật khẩu/profile T5.
+
+## T5-C04 — chạy batch và kiểm thử riêng
+
+[Runbook nhắc trả](<overdue-reminder.md>) hướng dẫn CLI/dry-run/state private/allowlist/SMTP/cron08:00+13:00 và Task Scheduler. Không tự bật lịch hoặc gửi live từ bước setup. DB schema đã có reminded_at, không migration. Môi trường test C04 chỉ schema, DB final_course_t5_c04 khác3306; regression A02/A03 cần DB seed mới riêng. [Checkpoint](<checkpoints/t5-c04-overdue-reminder.md>) phân biệt loopback/injection/live chưa chạy; Node dùng --test, repo không có npm test/lint/typecheck scripts.

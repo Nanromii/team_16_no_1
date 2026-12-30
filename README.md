@@ -1,6 +1,10 @@
 # No1 — Quản lý mượn và trả thiết bị
 
+> **Đối chiếu 30/12/2026 (PR72):** đã hợp nhất main có PR73/B01 (merged); giữ nội dung và bằng chứng B01, các câu chờ merge bên dưới là snapshot trước đó. C01 đã main/Closed. Tuấn đã review C04 COMMENTED; lượt này xử lý review/conflict và tích hợp kỹ thuật sau CI, **không nghiệm thu live inbox, không bật lịch/gửi thật, không tự đóng #67/Completed**. [Phạm vi và test mới](<docs/checkpoints/t5-c04-overdue-reminder.md>).
+
 > **T5-B01 #62 — 30/12/2026:** No9 tạo1–10ảnh đã triển khai và test thực trên [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73), giữ tương thích1ảnh. [Checklist/matrix/bằng chứng](<docs/checkpoints/t5-b01-device-multi-image-create.md>) ghi PHP8.6.0/Node26.14.0, HTTP337 (10×2MiB+JSON413), browser66 và hồi quy PASS. Vẫn **In Progress**, chưa merge/smoke main/Closed; không nhận toàn T5 Completed. Trạng thái T4/T5-C01 cũ bên dưới giữ đúng ngày snapshot.
+
+> **Hiện trạng28/12/2026 UTC+7:** [T5-C01 #60](<docs/checkpoints/t5-c01-admin-overview.md>) **Completed**, PR70 merged main1297af4/#60Closed. [T5-C04 #67](<docs/checkpoints/t5-c04-overdue-reminder.md>) **In Progress** trên `feat/t5-c04-overdue-reminder`: CLI nhắc trả đã code/test; live inbox reminder/review/merge còn mở. [Runbook](<docs/overdue-reminder.md>) có dry-run/config/cron/đối soát; không bật lịch/gửi thật khi chưa được phép. No15 và NC khác không suy là done; T2/T4 bên dưới là lịch sử.
 
 Đồ án cuối kỳ của **nhóm 16**, xây dựng ứng dụng web quản lý thiết bị phục vụ giảng dạy: từ quản lý danh mục, tra cứu thiết bị đến mượn–trả và theo dõi lịch sử sử dụng.
 
@@ -88,9 +92,11 @@ Truy cập **http://127.0.0.1:5173/#/login** bằng tài khoản demo trong hư�
 
 Thiết lập runtime, build, cấu hình Windows/XAMPP và giới hạn upload: xem [hướng dẫn môi trường phát triển](<docs/development-setup.md>).
 
-Sau khi đăng nhập Admin, menu **Thiết bị** (`#/devices`) và **Lịch sử mượn** (`#/history`) mở No8/No11; **Thêm** (`#/devices/create`) và **Sửa** (`#/devices/edit?id=…`) là form No9/No10 thật, không placeholder. User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset và đăng ký/kích hoạt cũng đã wired/main; **profile T5 và các NC còn lại (trừ T5-B01 đang In Progress) chưa triển khai**. T5-B01 ([#62](https://github.com/Nanromii/team_16_no_1/issues/62)/[PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)) mở rộng đăng ký thiết bị từ 1 thành 1–10 ảnh (`images[]`, giữ tương thích `image` cũ), đang **In Progress**, đã chạy đủ matrix PHP8.6.0/Node26.14.0/MariaDB riêng (HTTP337/browser66 và hồi quy PASS), chờ CI HEAD cuối/merge/smoke main/Closed; xem [checkpoint T5-B01](<docs/checkpoints/t5-b01-device-multi-image-create.md>). T5-C01 #60 bổ sung Tổng quan hôm nay ngay dưới menu Admin: 4 thẻ từ DB, bảng5 lượt quá hạn lâu nhất, link số quá hạn tới History đã lọc; branch đã test, A đã [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>); hai góp ý tùy chọn về response shape và cấu hình DB test được tiếp thu ngày28/12, chờ CI HEAD mới/merge (chưa Completed). Xem [hồ sơ T5-C01](<docs/checkpoints/t5-c01-admin-overview.md>).
+Sau khi đăng nhập Admin, menu Thiết bị/Lịch sử và các form No9/10 là luồng thật; User có No16 → Mượn → Trả qua các trang BB riêng. Quản lý user, quên/reset, đăng ký/kích hoạt đã main; Tổng quan Admin cũng đã main qua PR70/#60 Closed. Batch NC C04 chỉ CLI trên branch hiện tại, không nút gửi email public; profile và NC khác không được tính done. Xem [checkpoint C01](<docs/checkpoints/t5-c01-admin-overview.md>) và [C04](<docs/checkpoints/t5-c04-overdue-reminder.md>).
 
-**Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm. [Tiến độ và ma trận T4](<PROGRESS.md>) · [Đối chiếu T4/docs](<docs/checkpoints/project-completion.md>).
+> **Bổ sung B01:** No9 hỗ trợ 1–10 ảnh qua `images[]`, giữ `image` một ảnh cũ; No10 chưa mở rộng B02. Giữ nguyên kết quả HTTP337/browser66 và giới hạn nghiệm thu tại [checkpoint B01](<docs/checkpoints/t5-b01-device-multi-image-create.md>); PR73 đã merge, không tự nhận smoke/Closed.
+
+**Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin đã bổ sung sau snapshot T4 qua PR70/main1297af4; No15/profile, đổi mật khẩu và NC vẫn chưa làm. [Tiến độ và ma trận T4](<PROGRESS.md>) · [Đối chiếu T4/docs](<docs/checkpoints/project-completion.md>).
 
 ## 6. Quy trình phát triển và CI
 
@@ -104,6 +110,7 @@ Quy tắc bàn giao và nghiệm thu: [bàn giao nhóm](<docs/team-handoff.md#5-
 
 | Tài liệu | Nội dung |
 |---|---|
+| [Batch nhắc trả quá hạn](<docs/overdue-reminder.md>) | CLI/dry-run, config, cron/Task Scheduler và đối soát |
 | [Thiết lập môi trường](<docs/development-setup.md>) | Runtime, cấu hình local và cách chạy |
 | [Database dùng chung](<database/README.md>) | Schema, seed, fixture và tài khoản demo |
 | [Hợp đồng API](<docs/api-contract.md>) | Endpoint, dữ liệu, quyền và xử lý lỗi |

@@ -1,6 +1,6 @@
 # T4-C03 — No17/No18: Mượn và trả thiết bị
 
-> **Cập nhật hiện hành T4:** PR56 đã merged main02ba1db / #41 Closed, CI main xanh, postmerge HTTP2641/browser49 PASS. [Chốt T4 và phạm vi sửa docs](<project-completion.md>). Các phần mang ngày/SHA cũ bên dưới là lịch sử, không phải việc T4 còn chờ. **Cập nhật T5-C01 — 28/12:** Tổng quan Admin đã triển khai/test trên [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70), A đã review COMMENTED; bổ sung phòng thủ response và cấu hình test theo góp ý, chờ CI HEAD mới/merge/smoke/Closed. [Hồ sơ T5-C01](<t5-c01-admin-overview.md>); No15/profile và NC chưa triển khai. Không dùng kết quả T2/T4 bên dưới làm test mới T5.
+> **Hiện hành28/12/2026 UTC+7:** [T5-C01 #60](<t5-c01-admin-overview.md>) đã **Completed**: PR70 merged main1297af4, #60 Closed, CI HEAD/main SUCCESS, postmerge202HTTP/PDO+34browser theo issue60 (không rerun trong C04). [T5-C04 #67](<t5-c04-overdue-reminder.md>) **In Progress**: CLI nhắc trả đã triển khai/test, live inbox/review/merge còn mở; [vận hành an toàn](<../overdue-reminder.md>). No15 và các NC khác không được suy là hoàn tất. Nội dung mang ngày/SHA cũ bên dưới là lịch sử; câu chờ merge C01/toàn NC chưa làm không còn mô tả hiện tại.
 
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
@@ -200,3 +200,7 @@ A — `tuan-hoang-le` đã review **COMMENTED** trên `72cb2b7` ngày22/12, khô
 **C03 ALL01 chạy mới đã xác nhận:** `php … tests/loan_check.php <apiCopy>` **427 assertions PASS** và `node final-frontend/tests/loan.browser.mjs` **28 PASS**, runtime/copy/DB thử mới43361. Không lấy cùng số427/28 lịch sử làm bằng chứng mới; không real disconnect/crash. Register follow-up/rerun toàn patch vẫn riêng/chưa chốt.
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
+
+## T5-C04 — phối hợp khóa return và marker
+
+[Batch](<t5-c04-overdue-reminder.md>) shared-lock user rồi transaction rows; không lấy device lock sau user. Return BB device→shared user→transaction không đổi. Return thắng trước thì recheck loại lượt đã trả, batch thắng trước thì return chờ SMTP/marker; test hai-process current recheck có bằng chứng. Chỉ marker thay đổi, không business updated/returned hoặc ảnh, không rewrite test427/28 lịch sử.
