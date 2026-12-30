@@ -1,6 +1,6 @@
 # Thiết lập môi trường phát triển
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 đã merge PR73/main `db79eeb` / #62 Closed.
 
@@ -137,7 +137,7 @@ npm run dev
 
 Starter `api_init()` đặt PHP timezone `Asia/Ho_Chi_Minh`; cấu hình XAMPP mặc định của máy kiểm tra là `Europe/Berlin`. Không suy ra SQL session cũng tự chuyển theo PHP: mỗi kết nối PDO nghiệp vụ cần `SET time_zone = '+07:00'` trước khi dùng `NOW()`/ghi ngày giờ. Quyết định này phải được các Model/Controller tương lai dùng thống nhất, không sửa lại tệp starter.
 
-Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 đang ở branch riêng, chưa Completed; No15/profile, đổi mật khẩu và NC khác chưa làm.
+Các lượt bộ nền10/12 và snapshot21–23/12 là lịch sử đúng SHA, không rerun ALL01. **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin sau đó đã merge PR70/main1297af4 và #60 Closed; popup mượn T5-C02 sau đó Completed qua PR71/main `8680a90`/#65 Closed; No15/profile, đổi mật khẩu và NC khác chưa làm.
 
 **Runtime/lượt ALL01:** PHP8.6.0, Node26.14.0, Vue3.5.47, MariaDB10.4.32; DB/API riêng43361, không đụngDB3306. Npm ci,153 unit/build79 và các suite final đã PASS; first2792 là intermediate, B03final2789 có CGI413 mới là lượt cuối trước merge. Không claim SMTP live mới.
 
@@ -176,6 +176,19 @@ Tài khoản seed chỉ dùng local. Người mới clone đăng nhập bằng f
 Sau khi đã dựng API copy/DB disposable theo guard B02/B03, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> create`, đưa JSON trả về vào `NO1_ACCOUNT_FIXTURE`; cấu hình `NO1_PLAYWRIGHT_MODULE`, `NO1_CHROME_PATH`, rồi `node final-frontend/tests/t4-accounts.browser.mjs`. Trong `finally`, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> cleanup <active.id> <pending.id>`. Không log token fixture lên GitHub. Test không gọi final register/reset SMTP, nên không phải bằng chứng live mail. Các snapshot suite phải chạy tuần tự, không tạo fixture browser trong khi suite đang kiểm snapshot DB/files.
 
 **Runtime No13 (T4):** PHP8.6 phải có `argon2id` trong `password_algos()`. Đăng ký mới dùng Argon2id để giữ đủ32 ký tự Unicode vượt72byte bcrypt; bcrypt tài khoản cũ vẫn verify bình thường, Admin/reset không đổi. Đây là fix đăng ký T4, không triển khai đổi mật khẩu/profile T5.
+
+## T5-C02 — tái lập kiểm thử sau chốt
+
+PR71/main `8680a90`/#65 Closed/Completed; [checkpoint mục10](<checkpoints/t5-c02-borrow-popup-multi-image.md#10-chốt-sau-merge--30122026>) ghi CI HEAD/main và phân biệt full regression trước merge với smoke sau merge. Dùng profile kết hợp32M/20files/40MiB ở mục3, PHP8.6.0/Node26.14.0; không thay ini/XAMPP toàn máy. API copy phải hash-khớp source trừ DB config; DB `final_course_t4_c03` trên instance riêng không3306, cổng43374 chỉ là lượt30/12, không trỏ vào DB làm việc. Fixture browser/snapshot writer chạy tuần tự và cleanup đúng tag/ID/file.
+
+Từ gốc repo, sau khi chọn runtime đúng phiên bản, smoke không DB:
+
+```powershell
+node --test final-frontend/tests/loan-action-view.test.js final-frontend/tests/loan-state.test.js
+php -c $phpIni tests/loan_outcome_check.php
+```
+
+Test component compile/mount Vue custom renderer với API/session mock, outcome là PDO injection + owned files; không nhận là browser/DB disconnect thật. Lệnh495HTTP/6CGI/30popup/28BB và guard/cleanup nằm ở checkpoint mục3; không tự khởi động lại dịch vụ hoặc tái sử dụng DB chứa dữ liệu cần giữ. Full regression khi ALL01 đủ gate là lượt mới riêng, không dùng các con số C02 thay nghiệm thu toàn T5.
 
 ## T5-C04 — chạy batch và kiểm thử riêng
 

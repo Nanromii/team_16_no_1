@@ -1,6 +1,6 @@
 # Hợp đồng API dùng chung — No1
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** mục13 là hợp đồng No9 hiện hành trên PR73: `images[]`1–10ảnh hoặc `image`1ảnh; phần No10 vẫn BB. [Kết quả337HTTP/66browser và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã chạy runtime pin. PR73 đã merge main `db79eeb` / #62 Closed; các snapshot T4/T5-C01 bên dưới không phủ nhận phần B01 này.
 
@@ -391,11 +391,11 @@ NC là tùy chọn theo đề, không thay thế hoặc chặn nghiệm thu BB. 
 
 ## 14. T5-C02 #65 — popup mượn và nhiều ảnh
 
-Trạng thái: triển khai/test trên `feat/t5-c02-borrow-popup-multi-image`, chưa merge/Completed. [Quyết định đề nghị A/B review](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8144279024), [checkpoint](<checkpoints/t5-c02-borrow-popup-multi-image.md>). Không endpoint/schema/helper mới.
+Trạng thái: **Completed**; PR71 đã merge main `8680a90`/#65 Closed ngày30/12, review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main có nguồn ở checkpoint mục10. [Quyết định đề nghị A/B review](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8144279024), [checkpoint](<checkpoints/t5-c02-borrow-popup-multi-image.md>). Không endpoint/schema/helper mới.
 
 | Giao diện | Contract bổ sung tương thích |
 |---|---|
-| `POST borrow.php` multipart | Field text BB giữ nguyên; **một trong** `image` (1file cũ) hoặc `images[]` (1–5file). Gửi cả hai422 `errors.images`; danh sách chỉ index0..N−1, không nested/sparse/scalar, không field file dư. Upload errors/MIME thật/cấu trúc/extension/size kiểm mọi file trước ghi; lỗi nhóm `images`, lỗi file `images.<index>` zero-based. jpg/jpeg/png≤5MiB mỗi ảnh, không GIF |
+| `POST borrow.php` multipart | Field text BB giữ nguyên; **một trong** `image` (1file cũ) hoặc `images[]` (1–5file). Gửi cả hai422 `errors.images`; danh sách chỉ index0..N−1, không nested/sparse/scalar, không field file dư. Upload errors/MIME thật/cấu trúc/extension/size kiểm mọi file trước ghi; lỗi nhóm `images`, lỗi file `images.<index>` zero-based; nhánh BB `image` giữ `errors.image` cả validate đầu vào và save-time. jpg/jpeg/png≤5MiB mỗi ảnh, không GIF |
 | Response201 borrow / GET+POST return chính chủ | Projection cũ giữ `borrow_image`, `return_image`; thêm `borrow_images:[{id,file_name,sort_order}]` theo sort_order,id, `borrow_image` bằng phần tử đầu hoặc null. Không thêm mảng ảnh trả/đổi return writer; C03 riêng |
 | GET borrow_options.php | `device.images` chứa toàn bộ ảnh thiết bị an toàn theo sort_order,id, giữ `device.image` ảnh đầu. Đây là read-side, không triển khai quản lý nhiều ảnh Admin B01 |
 | GET user_devices.php | Không đổi projection/privacy; không note/borrow_images/transaction ID của người khác |
@@ -405,7 +405,7 @@ Transaction giữ type→device→current max_hours/duration giây→room/User s
 
 SAPI: request5×5MiB=25MiB cộng overhead, cấu hình `upload_max_filesize=8M`, `post_max_size=32M`, `max_file_uploads=20` (**≥6**, nếu thấp hơn server500 fail-closed tránh PHP cắt6 thành5). Proxy/Apache ví dụ40MiB để ứng dụng trả413 JSON khi vượt32MiB. Đã kiểm thực qua CGI; request lớn hơn proxy có thể bị chặn trước PHP và không có JSON ứng dụng. [Setup](<development-setup.md>).
 
-Vue dùng chung state/service/auth với route BB; mở Mượn từ No16 giữ hash và danh sách. Busy trước await, không enqueue double POST; lỗi known giữ draft/File, focus lỗi có label/describedby. Success đóng/notice/GET applied filters và page hợp lệ, action theo ownership; ảnh preview revoke khi thay/đóng/mất phiên. Unknown không cho Cancel/×/Escape/backdrop/options reload/retry; **Đối soát danh sách** là hành động riêng bỏ draft, GET trạng thái và không replay. Không coi đối soát là hủy transaction đã commit. Identity/logout/dispose bỏ protected state và late response không được hồi phục. Return tiếp tục trang BB một ảnh, chỉ bổ sung hiển thị đủ ảnh mượn có quyền.
+Vue dùng chung state/service/auth với route BB; mở Mượn từ No16 giữ hash và danh sách. Busy trước await, không enqueue double POST; lỗi known giữ draft/File, focus lỗi có label/describedby. Success đóng/notice/GET applied filters và page hợp lệ, action theo ownership; ảnh preview revoke khi thay/đóng/mất phiên. Unknown không cho Cancel/×/Escape/backdrop/options reload/retry; **Đối soát danh sách** là hành động riêng bỏ draft, GET trạng thái và không replay. Không coi đối soát là hủy transaction đã commit. Identity/logout/dispose bỏ protected state và late response không được hồi phục. Chung một computed `multipleImages = modal && borrowing` cho chọn File/preview/hint/input/state. Return tiếp tục trang BB một ảnh, chỉ bổ sung hiển thị đủ ảnh mượn có quyền; test return-modal không có nghĩa #66 đã triển khai.
 
 <a id="14-t5-c04--hợp-đồng-cli-không-http-api-mới"></a>
 

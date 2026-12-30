@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp Auth, Session, CSRF và Phân quyền (T2-A01)
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) đã triển khai/test, đang xử lý review A và đồng bộ main; chưa merge/Completed. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai và #67 còn mở; không bật lịch/gửi thật. No15/profile, popup trả C03, CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** No9 nhiều ảnh giữ nguyên Admin/CSRF/session helpers và guard route; không tin UI để cấp quyền. HTTP337 và browser66 đã kiểm guest/User/sai-CSRF/phiên bị thu hồi/no-replay/lifecycle. [Kết quả và source](<checkpoints/t5-b01-device-multi-image-create.md>); không auth feature mới hoặc thay hợp đồng session.
 
@@ -81,6 +81,8 @@ T2 đã nghiệm thu; tài khoản T4 **#32–34 Closed, PR45/49/53 merged** tr�
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
 
 ## T5-C02 — quyền và vòng đời popup mượn
+
+**Completed** trên main PR71/`8680a90`/#65 Closed; [review A/CI/smoke chính xác](<checkpoints/t5-c02-borrow-popup-multi-image.md#10-chốt-sau-merge--30122026>). Không thêm auth/session/helper mới, không giả review B.
 
 POST borrow nhiều ảnh vẫn `require_csrf_for_write_methods` + `require_user` và User current shared lock trong transaction, không endpoint/phiên giả mới. Options chỉ ảnh thiết bị public; `return.php` GET/response writer lọc transaction theo principal session trước đọc toàn bộ `borrow_images`; No16 không trả note/ảnh/ID transaction của người khác. `borrow_image` cũ giữ để không phá BB/History. [Contract C02](<api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>).
 
