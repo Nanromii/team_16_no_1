@@ -1,5 +1,7 @@
 # API client Vue dùng chung — T2-C01
 
+> **T5-B01 — 30/12/2026:** không đổi singleton client. No9 tạo `FormData`, `append("images[]", file)` theo thứ tự1–10ảnh (hoặc `image`1ảnh cũ), không tự đặt Content-Type; `errors.images` chứa vị trí1-based. Detail/create có `images[]`, list chỉ `image`. [Contract](<api-contract.md>) / [test337HTTP/66browser](<checkpoints/t5-b01-device-multi-image-create.md>);413/422 giữ draft, final unknown khóa writer/không replay. No10 chưa là B02.
+
 Client: [api.js](<../final-frontend/src/services/api.js>), native `fetch`, không thêm dependency. Dùng singleton mặc định để A/B/C chia sẻ CSRF token trong bộ nhớ. Không tạo wrapper riêng, không lưu token/cookie/mật khẩu vào localStorage hoặc log.
 
 ## 1. Base URL, GET và query

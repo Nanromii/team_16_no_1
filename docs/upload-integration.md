@@ -1,5 +1,7 @@
 # Hướng dẫn tích hợp helper upload ảnh dùng chung
 
+> **T5-B01 — 30/12/2026:** orchestration No9 nhiều ảnh ở Controller/Model, helper dưới đây vẫn chỉ1file/lần. [HTTP337/outcome17/browser66](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS trên runtime pin;10×2MiB và JSON413CGI đều bật. Field create `images[]` hoặc `image` cũ; No10 chỉ `image`. DB/files chưa atomic qua crash, unknown giữ file đối soát.
+
 ## 1. Phạm vi
 
 `final-api/app/common/upload.php` chỉ cung cấp helper kiểm tra/lưu/dọn một ảnh.

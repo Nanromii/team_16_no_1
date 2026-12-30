@@ -1,5 +1,7 @@
 # Bàn giao nhóm và điểm tích hợp A/B/C
 
+> **Bàn giao B01 — 30/12/2026:** [#62/PR73](https://github.com/Nanromii/team_16_no_1/pull/73) đã có runtime pin + HTTP337/writer2774/outcome17/browser66 PASS; [matrix/checklist](<checkpoints/t5-b01-device-multi-image-create.md>). B02/C02 dùng shape/order ở cuối guide, chưa tự mở gate trước merge/Closed. Mọi câu toàn bộ NC chưa làm trong snapshot28/12 bên dưới không còn áp dụng cho B01 trên PR.
+
 > **T5-C01 #60 — 28/12:** Tổng quan Admin đã triển khai/kiểm thử trên `feat/t5-c01-admin-overview`; A đã [review COMMENTED](<https://github.com/Nanromii/team_16_no_1/pull/70#pullrequestreview-6527214196>) trên22b59ed. Hai góp ý tùy chọn được tiếp thu, chờ CI HEAD mới/merge/smoke/Closed. [Checkpoint/checklist](<checkpoints/t5-c01-admin-overview.md>) và [contract](<api-contract.md>). No15/profile và NC vẫn chưa làm; không coi PR/push là Completed.
 >
 > **Baseline chốt T4 (lịch sử, không gồm T5-C01):** PR56 đã merged main02ba1db / #41 Closed, CI HEAD/main SUCCESS và smoke exact-main2641 HTTP/49 browser PASS. [Đối chiếu T4 và docs](<checkpoints/project-completion.md>). Tại snapshot26/12, T5 chưa triển khai; tổng quan mới theo T5-C01 ở đầu tài liệu, No15/NC vẫn chưa làm.

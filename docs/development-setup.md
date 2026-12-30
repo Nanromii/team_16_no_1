@@ -1,5 +1,7 @@
 # Thiết lập môi trường phát triển
 
+> **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 trên PR73 chưa merge/Closed.
+
 > **Cập nhật T5-C01 #60 — 28/12/2026:** Tổng quan Admin đã triển khai/test trên branch; A đã review COMMENTED ngày28/12, bổ sung theo review/chờ CI HEAD mới và merge; [cách tái lập và giới hạn](<checkpoints/t5-c01-admin-overview.md>). Dùng cùng runtime/lockfile, DB/API/files/session riêng; không migration hoặc thay XAMPP. Các câu “T5 chưa triển khai” trong snapshot26/12 bên dưới là lịch sử T4; profile/NC hiện vẫn chưa làm.
 
 ## 1. Phạm vi và phiên bản

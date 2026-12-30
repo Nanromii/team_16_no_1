@@ -1,5 +1,7 @@
 # Hướng dẫn tích hợp Header, Menu và Khung Trang chủ (T2-A03)
 
+> **T5-B01 — 30/12/2026:** giữ route Admin `#/devices/create`, mở rộng form hiện có1–10ảnh, không route/menu mới. Key identity/unmount/CSRF/no-replay không đổi; File/order/preview chỉ memory và bị dọn khi rời phiên. [Browser66/desktop/mobile/keyboard và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS; No10 vẫn thay primary BB, B02/SH01 ngoài phạm vi.
+
 Tài liệu này mô tả cấu trúc khung giao diện dùng chung do thành viên **A (`tuan-hoang-le`)** bàn giao trong **T2-A03 (#6)** để thành viên **B (`Snowyn-856`)** và **C (`Nanromii`)** ghép các màn hình T2, T4 và Tổng quan quản trị T5 mà không phải viết lại Header, quản lý phiên hay cơ chế chặn route.
 
 ## 1. Các thành phần dùng chung

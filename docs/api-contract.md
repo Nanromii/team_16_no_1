@@ -1,5 +1,7 @@
 # Hợp đồng API dùng chung — No1
 
+> **T5-B01 — 30/12/2026:** mục13 là hợp đồng No9 hiện hành trên PR73: `images[]`1–10ảnh hoặc `image`1ảnh; phần No10 vẫn BB. [Kết quả337HTTP/66browser và hồi quy](<checkpoints/t5-b01-device-multi-image-create.md>) đã chạy runtime pin. PR chưa merge/Closed; các snapshot T4/T5-C01 bên dưới không phủ nhận phần B01 này.
+
 ## 1. Phạm vi và quy ước nền
 
 **Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. Đây là baseline T4. **T5-C01 #60 (28/12):** Tổng quan Admin đã triển khai/kiểm thử trên branch `feat/t5-c01-admin-overview`, đã có review A COMMENTED, bổ sung theo review/chờ CI HEAD mới và merge; xem [checkpoint](<checkpoints/t5-c01-admin-overview.md>). No15/profile, đổi mật khẩu và NC vẫn chưa triển khai. Profile/change-password còn là dự kiến; `dashboard.php` là endpoint đọc thật trong PR T5-C01.

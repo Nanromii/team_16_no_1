@@ -1,5 +1,7 @@
 # PROGRESS — Nhóm 16 — No1: Quản lý mượn và trả thiết bị
 
+> **T5-B01 #62 — 30/12/2026: In Progress trên [PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)**. Kỹ thuật/test/docs đã bổ sung theo review: HTTP337 (10×2MiB+CGI413), writer2774, outcome17, edge378, History135, User1248, helper48, unit165, browser66 và build82modules PASS trên runtime pin. [Matrix/source SHA/bằng chứng](docs/checkpoints/t5-b01-device-multi-image-create.md). Chưa merge/smoke main/Closed, không Completed. Các mục trạng thái T4/T5-C01 ghi ngày28/12 bên dưới là snapshot trước B01; không dùng câu NC chưa làm của chúng phủ nhận B01 trên PR.
+
 > **T5-C01 #60 — 28/12/2026: In Progress, đã triển khai/kiểm thử trên `feat/t5-c01-admin-overview`, đã có A review COMMENTED, bổ sung theo review/chờ CI HEAD mới và merge tại [PR #70](https://github.com/Nanromii/team_16_no_1/pull/70).** 4 thẻ DB thật + bảng5 quá hạn + deep link History; [kết quả/checklist](<docs/checkpoints/t5-c01-admin-overview.md>). Không ghi Completed hoặc mở gate NC trước merge/Closed; profile và NC chưa làm.
 >
 > **Baseline T4 — 26/12/2026 (lịch sử, không bao gồm T5-C01):** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 ngày26/12, T5 chưa triển khai.** Tổng quan Admin được bổ sung riêng trên PR #70/T5-C01 (chưa merge); No15/profile, đổi mật khẩu và NC vẫn chưa làm. Đợt bổ sung docs/checklist T4 tiếp tục tại [#57](https://github.com/Nanromii/team_16_no_1/issues/57) / [PR58](https://github.com/Nanromii/team_16_no_1/pull/58), không phải T5-ALL.
@@ -120,7 +122,7 @@ Các mục `A-CH`/`A-RV` là việc tích hợp/review, không cộng thêm đi�
 
 ### Nâng cao (3 điểm, T5 tùy chọn)
 
-- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký nhiều ảnh thiết bị (1–10 ảnh, tương thích 1 ảnh `image`) — **In Progress — [#62](https://github.com/Nanromii/team_16_no_1/issues/62)/[PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)**. Đã có code/test/docs bàn giao B02/C02; đã sửa fixture `device_outcome_check.php` sau review HEAD `28b643c` (17/17 shim PHP 8.0.30). Còn chờ chạy đủ matrix HTTP/DB/browser/`10×2 MiB`/JSON `413` trên PHP 8.6.0/Node 26.14.0/MariaDB riêng, `Closes #62` trên PR body, CI HEAD cuối, merge `main`, smoke và Closed issue ([checkpoint T5-B01](<docs/checkpoints/t5-b01-device-multi-image-create.md>)).
+- [ ] **B-NC-01 — No9 (1 điểm)**: đăng ký1–10ảnh, tương thích `image` — **In Progress — [#62](https://github.com/Nanromii/team_16_no_1/issues/62)/[PR #73](https://github.com/Nanromii/team_16_no_1/pull/73)**. Implementation, test runtime pin và docs/checklist đã hoàn thiện ngày30/12; HTTP337/writer2774/outcome17/browser66 PASS,10×2MiB+CGI413 không skip. [Nguồn/matrix/giới hạn](<docs/checkpoints/t5-b01-device-multi-image-create.md>). Chờ CI HEAD cuối, merge, smoke exact-main và Closed; ô tổng chưa tick, không tự mở gate #63/#69.
 - [ ] **B-NC-02 — No10 (1 điểm)**: thêm/xóa riêng từng ảnh khi sửa, bảo đảm còn ảnh và thứ tự ảnh — **Chưa bắt đầu**.
 - [ ] **B-NC-03 — No11 (1 điểm)**: export CSV toàn bộ kết quả đúng bộ lọc, UTF-8/BOM và chống CSV injection theo đặc tả — **Chưa bắt đầu**.
 
