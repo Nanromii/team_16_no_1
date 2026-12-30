@@ -55,8 +55,13 @@ final class LoanInput
             'end_transaction_plan' => $end->format('Y-m-d H:i:s'), 'duration_seconds' => $seconds,
             'borrow_note' => self::note($input['borrow_note'] ?? '', 'borrow_note')];
     }
-    /** NC borrow accepts images[]; legacy image remains a single-file alternative. */
+    /** Compatibility entry point for C02 callers. Both loan phases use the same rules. */
     public static function borrowImages(array $files): array
+    {
+        return self::images($files);
+    }
+    /** NC borrow/return accepts images[]; legacy image remains a single-file alternative. */
+    public static function images(array $files): array
     {
         self::keys($files, ['image', 'images']);
         if (array_key_exists('image', $files) && array_key_exists('images', $files)) {

@@ -64,7 +64,7 @@ class LoanModel
             'start_transaction_plan' => $row['start_transaction_plan'], 'end_transaction_plan' => $row['end_transaction_plan'],
             'borrow_note' => $row['borrow_note'], 'returned_date' => $row['returned_date'], 'return_note' => $row['return_note'],
             'borrow_image' => $phases[1][0] ?? null, 'return_image' => $phases[2][0] ?? null,
-            'borrow_images' => $phases[1], 'is_overdue' => (bool) $row['is_overdue']];
+            'borrow_images' => $phases[1], 'return_images' => $phases[2], 'is_overdue' => (bool) $row['is_overdue']];
     }
 
     public function borrow(array $data, array $file): array
@@ -142,10 +142,10 @@ class LoanModel
         $this->db->beginTransaction();
         try {
             [$id, $phase, $file] = $operation();
-            // Legacy callers/return supply one PHP file array; NC borrow supplies a list.
+            // Legacy routes supply one PHP file array; NC borrow/return supplies a list.
             $singleImage = array_key_exists('error', $file);
             $files = $singleImage ? [$file] : $file;
-            if (!array_is_list($files) || count($files) < 1 || count($files) > ($phase === 1 ? 5 : 1)) {
+            if (!array_is_list($files) || count($files) < 1 || count($files) > 5) {
                 throw upload_field_error('images', 'Danh sách ảnh không hợp lệ.');
             }
             $image = $this->db->prepare('INSERT INTO transaction_images (transaction_id,type,file_name,sort_order) VALUES (?,?,?,?)');
