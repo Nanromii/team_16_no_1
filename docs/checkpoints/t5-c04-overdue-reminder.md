@@ -1,5 +1,7 @@
 # T5-C04 — Batch email nhắc trả quá hạn
 
+> **Đối chiếu GitHub30/12 sau PR76:** #67 đã Closed thủ công lúc17:21:45UTC+7; không có bằng chứng live mới. Các câu OPEN ở snapshot dưới là trạng thái trước thao tác đó; live inbox/Completed vẫn chưa đủ, không tự reopen/tick/gửi mail trong audit C03.
+
 ## Hiện hành sau merge 30/12/2026 — In Progress nghiệm thu, chưa Completed
 
 | Gate / phạm vi | Trạng thái có bằng chứng |

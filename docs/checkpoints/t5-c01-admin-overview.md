@@ -160,4 +160,4 @@ PR70 merged main **1297af4ccdf33feebffa1cf641ff5b90ab99c8d4**, #60 Closed. [CI H
 
 ## Liên thông T5-C03 —30/12/2026
 
-[Popup trả C03](<t5-c03-return-popup-multi-image.md>) dùng writer hiện có, không đổi overview model/count query. Lượt HTTP556/browser36 mới kiểm sau trả5ảnh: open/overdue giảm đúng1, History đúng phase; ảnh không nhân count, lượt today vẫn theo created. Đây là regression liên thông trên branch C03, không rerun202/34C01 hoặc postmerge smoke mới. C03 đã có A review COMMENTED đồng ý merge, chờ CI HEAD sửa mới/merge/main smoke/Closed, C01 Completed không đổi.
+[Popup trả C03](<t5-c03-return-popup-multi-image.md>) dùng writer hiện có, không đổi overview model/count query. Lượt HTTP556/browser36 mới kiểm sau trả5ảnh: open/overdue giảm đúng1, History đúng phase; ảnh không nhân count, lượt today vẫn theo created. Đây là regression liên thông trên branch C03, không rerun202/34C01 hoặc postmerge smoke mới. C03 đã có A review COMMENTED đồng ý merge, PR76 đã main703efc4/#66Closed, CI HEAD/main SUCCESS và smoke mới29unit+70outcome+36return-popup PASS, C03 Completed, C01 Completed không đổi.
