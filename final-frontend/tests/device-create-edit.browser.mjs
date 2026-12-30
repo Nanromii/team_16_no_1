@@ -495,6 +495,22 @@ try {
   check(userMulti.data.pagination.total === 1 && userMulti.data.items.length === 1
     && userMulti.data.items[0].image.file_name === multiDetail.images[0].file_name,
   'User read-side counts multi-image device once with matching primary thumbnail')
+  await go('#/user/devices')
+  await page.locator('#device-keyword').waitFor()
+  await page.locator('#device-keyword').fill('MC99M3')
+  const userFiltered = page.waitForResponse(response => {
+    const url = new URL(response.url())
+    return url.pathname.endsWith('/user_devices.php') && url.searchParams.get('q') === 'MC99M3'
+  })
+  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click()
+  await userFiltered
+  await page.waitForFunction(id => {
+    const rows = [...document.querySelectorAll('tbody tr[data-id]')]
+    return rows.length === 1 && rows[0].dataset.id === String(id)
+  }, multiCreatedId)
+  const userThumb = page.locator(`tr[data-id="${multiCreatedId}"] img.device-image`)
+  check((await userThumb.getAttribute('src')).endsWith('/' + encodeURIComponent(multiDetail.images[0].file_name)),
+    'User list renders the same primary thumbnail without duplicate rows')
 
   check(errors.length === 0, `no browser runtime exceptions: ${errors.join('; ')}`)
   console.log(`Completed ${checks} No9/No10 + T5-B01 browser checks (real API/DB; delayed/error transport probes explicitly marked).`)
