@@ -46,6 +46,9 @@ async function createDevice(data, file = fixture) {
 async function screenshot(name) {
   if (process.env.NO1_SCREENSHOTS) {
     await mkdir(process.env.NO1_SCREENSHOTS, { recursive: true })
+    // A sticky Header photographed after scrolling can otherwise cover a field
+    // in a full-page capture even though it remains reachable in the browser.
+    await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: resolve(process.env.NO1_SCREENSHOTS, name), fullPage: true })
   }
 }
@@ -399,11 +402,12 @@ try {
   await page.locator('#description').fill('Multi-image E2E description')
   const { readFile } = await import('node:fs/promises')
   const multiBuf = await readFile(fixture)
-  await page.locator('#image').setInputFiles([
-    { name: 'first-a.png', mimeType: 'image/png', buffer: multiBuf },
-    { name: 'second-b.png', mimeType: 'image/png', buffer: multiBuf },
-    { name: 'third-c.png', mimeType: 'image/png', buffer: multiBuf },
-  ])
+  // Distinct bytes let the API/file assertions detect a server-side order swap,
+  // not only a change in labels while every uploaded image is identical.
+  const multiFiles = ['first-a.png', 'second-b.png', 'third-c.png'].map((name, index) => ({
+    name, mimeType: 'image/png', buffer: Buffer.concat([multiBuf, Buffer.from(`image-${index + 1}`)]),
+  }))
+  await page.locator('#image').setInputFiles(multiFiles)
   check(await page.locator('.image-list .image-item').count() === 3, 'multi-image create renders 3 previews in order')
   // Keyboard reorder: bring image 2 up to position 1 (becomes thumbnail).
   await page.getByRole('button', { name: 'Đưa ảnh 2 lên', exact: true }).focus()
@@ -416,9 +420,14 @@ try {
   await page.setViewportSize({ width: 375, height: 812 })
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '375px multi-image create form has no horizontal overflow')
   await screenshot('t5-b01-create-mobile.png')
-  // Validate step is read-only.
+  // The same read query before/after validate must still find no device.
+  const multiSearchUrl = api + 'devices.php?q=MC99M3'
+  const multiBefore = await (await context.request.get(multiSearchUrl)).json()
+  check(multiBefore.data.pagination.total === 0, 'multi-image fixture code starts unused')
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
   await page.getByRole('dialog', { name: 'Xác nhận đăng ký thiết bị', exact: true }).waitFor()
+  const multiAfterValidate = await (await context.request.get(multiSearchUrl)).json()
+  check(multiAfterValidate.data.pagination.total === 0, 'real multi-image validate creates no device')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '375px multi-image confirm dialog has no horizontal overflow')
   check((await page.locator('.confirm-images .image-name').allInnerTexts()).join(',') === 'second-b.png,first-a.png', 'confirm dialog preserves ordered images')
   // Sửa lại retains text, Files, order, and previews.
@@ -459,11 +468,33 @@ try {
   await go('#/devices')
   await page.locator('#device-keyword').waitFor()
   await page.locator('#device-keyword').fill('MC99M3')
+  // The new row is already present in the unfiltered page. Waiting only for its
+  // presence races the search response and can count the previous page's rows.
+  const filteredResponse = page.waitForResponse(response => {
+    const url = new URL(response.url())
+    return url.pathname.endsWith('/devices.php') && url.searchParams.get('q') === 'MC99M3'
+      && response.request().method() === 'GET'
+  })
   await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click()
-  await page.locator(`tr[data-id="${multiCreatedId}"]`).waitFor()
-  check(await page.locator('tbody tr[data-id]').count() === 1, 'Admin list does not multiply multi-image device')
+  const filteredData = await (await filteredResponse).json()
+  await page.waitForFunction(id => {
+    const rows = [...document.querySelectorAll('tbody tr[data-id]')]
+    return rows.length === 1 && rows[0].dataset.id === String(id)
+  }, multiCreatedId)
+  check(filteredData.data.pagination.total === 1 && await page.locator('tbody tr[data-id]').count() === 1, 'Admin list does not multiply multi-image device')
   const adminThumbSrc = await page.locator(`tr[data-id="${multiCreatedId}"] img.device-image`).getAttribute('src')
   check(Boolean(adminThumbSrc && adminThumbSrc.endsWith('/' + encodeURIComponent(multiDetail.images[0].file_name))), 'Admin list thumbnail uses smallest sort_order')
+  const backendOrigin = new URL(api).origin
+  for (const [index, expected] of [multiFiles[1], multiFiles[0]].entries()) {
+    const stored = await context.request.get(`${backendOrigin}/web/device/${multiDetail.images[index].file_name}`)
+    check(stored.ok() && (await stored.body()).equals(expected.buffer), `stored image ${index + 1} matches selected byte order`)
+  }
+  await logout()
+  await login('user')
+  const userMulti = await (await context.request.get(api + 'user_devices.php?q=MC99M3')).json()
+  check(userMulti.data.pagination.total === 1 && userMulti.data.items.length === 1
+    && userMulti.data.items[0].image.file_name === multiDetail.images[0].file_name,
+  'User read-side counts multi-image device once with matching primary thumbnail')
 
   check(errors.length === 0, `no browser runtime exceptions: ${errors.join('; ')}`)
   console.log(`Completed ${checks} No9/No10 + T5-B01 browser checks (real API/DB; delayed/error transport probes explicitly marked).`)
