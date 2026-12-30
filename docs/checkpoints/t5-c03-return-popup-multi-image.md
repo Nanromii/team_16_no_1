@@ -128,7 +128,7 @@ php -c $phpIni tests/user_device_search_check.php
 
 - [x] Ma trận expected/actual, source SHA/lệnh/giới hạn và ảnh UI/keyboard có bằng chứng.
 - [ ] A review đúng người và xử lý phản hồi; không tự nhận approval.
-- [ ] PR liên kết #66, required PHP lint/Frontend build **đúng final HEAD** xanh.
+- [x] [PR76](https://github.com/Nanromii/team_16_no_1/pull/76) liên kết `Closes #66`, reviewer A request. HEAD **`12986138e1fb8d7e526fc633476115b0daba36b1`** có [CI52766672411](https://github.com/Nanromii/team_16_no_1/actions/runs/52766672411) **PHP lint + Frontend build SUCCESS2/2**, match headSha trực tiếp; PR MERGEABLE/CLEAN, chưa review. Commit docs follow-up sau đó phải kiểm CI riêng; final-HEAD/run bàn giao ghi trực tiếp trên PR/issue, không dùng run1298613 thay HEAD mới.
 - [ ] PR merged/main smoke/#66 Closed rồi mới C-NC-02 Completed. Không auto-merge/close trong tác vụ tạo PR này.
 
 ## 7. Rà soát docs toàn dự án
