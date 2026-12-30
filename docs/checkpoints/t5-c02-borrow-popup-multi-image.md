@@ -1,6 +1,36 @@
 # T5-C02 — No17: Popup mượn và nhiều ảnh lúc mượn
 
-## 9. Xử lý review và conflict ngày30/12/2026 (hiện hành)
+## 10. Chốt sau merge — 30/12/2026
+
+**T5-C02 / C-NC-01 Completed.** [PR #71](https://github.com/Nanromii/team_16_no_1/pull/71) merged vào main lúc **17:12:46 ngày30/12/2026 UTC+7**, commit **`8680a901fff296b2ec1b0badb948d922462de2b6`**; [issue #65](https://github.com/Nanromii/team_16_no_1/issues/65) Closed với reason `completed` lúc17:12:48. [Bằng chứng sau merge trên PR](https://github.com/Nanromii/team_16_no_1/pull/71#issuecomment-8217573467) / [issue](https://github.com/Nanromii/team_16_no_1/issues/65#issuecomment-8217574520). Lượt cập nhật docs/checklist này không đổi executable source, không phải rerun test nghiệp vụ mới.
+
+| Điều kiện chốt | Bằng chứng đã xác minh |
+|---|---|
+| Checklist triển khai/kiểm thử | Mục5; expected/actual theo đúng lượt28/12 ở mục4 và lượt30/12 ở mục9, không cộng các lượt hoặc biến assertion thành AC |
+| Review đúng người | A — tuan-hoang-le [COMMENTED trên0368306](https://github.com/Nanromii/team_16_no_1/pull/71#pullrequestreview-6558230051); hai yêu cầu và góp ý nhỏ xử lý tại `bc16037`/`db26511`, [phản hồi](https://github.com/Nanromii/team_16_no_1/pull/71#issuecomment-8217520872). Không APPROVED hoặc review HEAD sửa mới |
+| CI final PR HEAD | **`db265114f04acf6d603ba2d4eb3b0fdb4f86aedb`**, [run52728234245](https://github.com/Nanromii/team_16_no_1/actions/runs/52728234245): **PHP lint + Frontend build SUCCESS2/2**, kiểm MERGEABLE/CLEAN trước merge và match đúng HEAD, không bypass protection |
+| Merge/main CI | PR71/main **`8680a90`**, [run52728437679](https://github.com/Nanromii/team_16_no_1/actions/runs/52728437679): **SUCCESS2/2**; tree giống hệt final PR HEADdb26511 (`git diff` rỗng) |
+| Smoke mới sau merge | Sau checkout/pull exact-main8680a90: **25 loan component/state tests +59 loan outcome PASS**. Component là Vue custom renderer/API-session mock; outcome là PDO injection/owned files, không browser hoặc physical disconnect |
+| Full regression trước merge trên cùng tree | **495HTTP/PDO +6CGI +30popup browser +28BB browser +173unit +337B01 +135History +1248No16 +71mail +72PHP lint/build82 PASS** theo mục9. Không gọi đây là full rerun sau merge |
+| Cleanup | Browser tag và transaction/file fixture đã dọn, **24devices/21seedloans** khôi phục; DB43374 shutdown sạch, test services dừng; không3306/SMTP live/lịch OS/DSH |
+
+### Checklist chốt và phần ngoài phạm vi
+
+- [x] Triển khai/test C02 đủ bằng chứng; giữ route BB, legacy `image`, ordered `images[]`, privacy/transaction/outcome/lifecycle.
+- [x] Review A đã xử lý đúng nguồn; final-HEAD CI/main CI xanh, PR merged/main smoke/#65 Closed đã xác minh.
+- [x] C-NC-01 trong PROGRESS và checklist issue65 đồng bộ **Completed**; #66 chỉ **Ready/chưa bắt đầu** sau gate #41/#60/#65, không tạo feature branch/code hay tick test C03 từ C02.
+- Chưa có phản hồi **B — Snowyn-856** mới trên PR71/issue65. History135 + kiểm first-image/count là bằng chứng tương thích kỹ thuật, **không phải B review/approval**; không biến phối hợp tùy có thành review bắt buộc mới sau merge.
+- CSV #64, popup/nhiều ảnh trả #66, viewer SH01, live inbox C04 và nghiệm thu toàn T5/#69 không được hoàn thành bởi C02. NC không là hard dependency của ALL01 BB.
+
+### Đồng bộ docs/checklist sau chốt
+
+Lượt docs riêng trên `docs/t5-c02-closeout` đối chiếu PR71/issue65/CI bằng GitHub, cập nhật PROGRESS (C-NC-01/KT-C02-T5), README, DB, contract/client/auth/upload/setup/shell/handoff, checkpoint C01 và các cross-reference T4 có C02. Không sửa requirements/HTML/phân công, source PHP/Vue/tests, schema/seed/helper/CI/lockfile hoặc số test lịch sử. Banner hiện hành và acceptance được cập nhật, còn sổ28/12/premerge30/12 giữ nhãn snapshot. Issue65 Closed/Completed checklist đã đồng bộ; #66 OPEN/Ready với3dependency checked,14ô triển khai/test/acceptance trống và bỏ blocked; #69 vẫn OPEN/nghiệm thu gộp chưa hoàn tất. Chưa có B review mới hoặc nhận chốt toàn T5.
+
+Validation lượt docs: toàn bộ43Markdown tracked, **1138localtargets/76lineanchors/24B01-C02-closeout heading-links/0failures** ở lượt cuối trước commit; kết quả và scope được ghi lại trong PR docs. Đây là kiểm tra local target/range và các heading mới liên quan, không xác minh mọi link ngoài/heading lịch sử hoặc rerun suite nghiệp vụ. PR docs riêng chỉ cập nhật hồ sơ của feature đã merge; không giả thay đổi docs mới đã lên main trước khi PR docs được tích hợp.
+
+Các mục1/7/8 dưới đây giữ snapshot28/12; mục9 giữ lượt xử lý review trước merge30/12. Câu Open/chờ merge trong các snapshot không còn là trạng thái hiện hành; nguồn chốt là mục10 này, không sửa hồi tố số test/ngày/SHA.
+
+## 9. Xử lý review và conflict ngày30/12/2026 (snapshot trước merge, chốt ở mục10)
 
 Chủ repo yêu cầu đọc review Tuấn, sửa góp ý hợp lệ, resolve conflict và merge sau CI đạt. Đã checkout/fetch/pull đúng `feat/t5-c02-borrow-popup-multi-image`, không force-push. [Review A](https://github.com/Nanromii/team_16_no_1/pull/71#pullrequestreview-6558230051) là **COMMENTED**, không APPROVED; chưa có phản hồi B mới trên PR/issue.
 
@@ -122,13 +152,13 @@ Fixture CLI chỉ tạo device có tag/multi-device-image, không phiên giả; 
 - [x] Hai User/haiworker1open/current max/room/status/routeBB/No16/History/dashboard có kiểm theo ma trận.
 - [x] Runtime/lint/build/DB/API/files/session riêng và cleanup; không secret/runtime/log/dump committed.
 
-## 6. Acceptance và bước còn lại
+## 6. Acceptance hiện hành (đã chốt30/12, chi tiết mục10)
 
 - [x] Có ma trận expected/actual, source/lệnh/giới hạn/UI ảnh; chỉ scope C02 (batch ngoài phạm vi).
 - [x] A đã [review COMMENTED ngày30/12](https://github.com/Nanromii/team_16_no_1/pull/71#pullrequestreview-6558230051); cả hai yêu cầu và góp ý nhỏ đã xử lý ở mục9. Không gọi đó là APPROVED hoặc review mới trên HEAD sửa.
-- [ ] Chưa có phản hồi B mới trên PR71/issue65; giữ bằng chứng History tương thích bằng kiểm thử riêng, không tự review thay B.
-- [x] [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) liên kết #65, reviewer A đã được request; PHP lint/Frontend build trên HEAD source/docs **b284728** SUCCESS. Commit bàn giao docs sau đó không đổi executable source; xác minh CI HEAD cuối theo PR/issue, không lấy CI cũ thay thế.
-- [ ] PR merged main, smoke bản ghép, #65 Closed rồi mới **Completed**. Yêu cầu chủ repo ngày30/12 cho phép xử lý review/conflict và merge sau CI đạt; không dùng chỉ dẫn không-merge của lượt28/12 thay yêu cầu mới.
+- Chưa có phản hồi B mới trên PR71/issue65; History tương thích bằng kiểm thử riêng, không tự review thay B. Đây là ghi chú bàn giao, không checkbox review A bắt buộc còn thiếu.
+- [x] [PR71](https://github.com/Nanromii/team_16_no_1/pull/71) liên kết #65; required CI **final HEADdb26511** [SUCCESS2/2](https://github.com/Nanromii/team_16_no_1/actions/runs/52728234245), không lấy CI b284728/0368306 cũ thay thế. CI main8680a90 cũng SUCCESS2/2.
+- [x] PR71 merged main8680a90, smoke exact-main25unit+59outcome PASS, #65 Closed/completed; **C02 Completed** theo mục10. Không suy nghiệm thu toàn T5 hoặc B review.
 
 Source SHA và PR/CI sau chia commit/push được ghi bằng bằng chứng thực bên dưới; chưa có SHA không dùng placeholder như kết quả đã commit.
 

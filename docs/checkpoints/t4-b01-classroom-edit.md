@@ -119,7 +119,7 @@ npm --prefix final-frontend run build
 
 Probe unlink thất bại dùng OS Windows `FileShare.Read` (không Delete); PHP `fopen` hiện cho delete-sharing nên không dùng nó làm bằng chứng unlink thất bại. Ca này chỉ chạy Windows; nền Unix cần tái hiện bằng quyền thư mục trong DB/API test riêng. Không có test mode/bypass/route fixture trong production. Các lỗi File/DB/race có chủ đích không được coi là lỗi dịch vụ thật.
 
-**Lịch sử sau B01:** khi đó các dependency khác chưa đủ nên #41 blocked. T4 đã main PR56/#41 Closed; tại snapshot này chưa có T5. Tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC khác chưa làm; T5-C02 đang triển khai riêng, xem banner hiện trạng.
+**Lịch sử sau B01:** khi đó các dependency khác chưa đủ nên #41 blocked. T4 đã main PR56/#41 Closed; tại snapshot này chưa có T5. Tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC khác chưa làm; trạng thái T5 sau snapshot xem PROGRESS ở đầu tài liệu (C02 đã Completed qua PR71/main `8680a90`/#65 Closed).
 
 ## Bổ sung audit T4 — 26/12/2026 (chưa thay thế kết quả runtime lịch sử)
 

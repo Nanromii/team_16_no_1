@@ -6,7 +6,7 @@
 
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
-**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 này, T5 chưa triển khai**; tổng quan mới ở PR #70 được ghi riêng đầu tài liệu, No15/NC khác chưa làm; T5-C02 đang triển khai riêng, xem banner hiện trạng. No8/No11 và No9/No10 có đầy đủ luồng thật; hồ sơ cũ phía dưới giữ nhãn lịch sử.
+**Hiện hành T4 — 26/12/2026:** [PR #56](https://github.com/Nanromii/team_16_no_1/pull/56) đã merge main **`02ba1db`**, #41 **Closed**; CI HEAD6f03b6f và main/run51942550228 SUCCESS. Đã kiểm riêng exact-main02ba1db: **2641 HTTP/PDO +49 browser PASS**. Không còn blocked/chờ PR/merge T4. PR56 không có review mới (`reviews=[]`), không ghi giả A APPROVED. **Tại snapshot T4 này, T5 chưa triển khai**; tổng quan mới ở PR #70 được ghi riêng đầu tài liệu, No15/NC khác chưa làm; trạng thái T5 sau snapshot xem PROGRESS ở đầu tài liệu (C02 đã Completed qua PR71/main `8680a90`/#65 Closed). No8/No11 và No9/No10 có đầy đủ luồng thật; hồ sơ cũ phía dưới giữ nhãn lịch sử.
 
 > **Lưu trữ lịch sử B02/No11:** toàn bộ các mục đánh số bên dưới là snapshot triển khai/test/gate tại ngày và SHA được ghi (20–26/12 trước ALL01). Các câu chưa merge/Open/In Progress/Ready/disabled/B endpoint chưa có chỉ đúng khi ghi, không hiện hành; giữ nguyên số test và loại fixture/mock/real, không biến thành rerun mới. Phần “ALL01 bổ sung” cuối tài liệu tách riêng kết quả mới.
 
@@ -63,7 +63,7 @@ Runtime thực **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32 / Chrome**,
 - **B03first2792 PASS** HTTP/PDO/CGI413 + real borrow/DELETE hai thứ tự; API copy lúc đó chưa gồm toàn fixes A/Classroom đang song song nên **chưa final toàn patch**. **B03 browser49 PASS mới**, gồm Unicode100emoji/101reject/NFC; fault/delay injection không là outage DB thật.
 - Chốt ALL01: No16HTTP1248/browser39, B03final2789CGI413/browser49, Historybrowser28 PASS; PR56 đã main02ba1db/#41 Closed. Không cộng số intermediate.
 - Receipt Gmail21–23/12 chỉ là artifact lịch sử. Chưa có credentials/recipient được ủy quyền cho live mới; không gọi loopback SMTP là inbox. Oracle MySQL/máy A-B mới/real disconnect chưa chứng minh.
-- **Chốt sau ALL01:** #37 có smoke exact-main và final2789/browser49; PR56 đã merged main02ba1db, #41 Closed và postmerge2641HTTP/49browser PASS. Không còn blocker/chờ PR cũ. Tại snapshot26/12 chưa có T5; tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC khác chưa làm; T5-C02 đang triển khai riêng, xem banner hiện trạng.
+- **Chốt sau ALL01:** #37 có smoke exact-main và final2789/browser49; PR56 đã merged main02ba1db, #41 Closed và postmerge2641HTTP/49browser PASS. Không còn blocker/chờ PR cũ. Tại snapshot26/12 chưa có T5; tổng quan mới theo [T5-C01/PR70](<t5-c01-admin-overview.md>), No15/NC khác chưa làm; trạng thái T5 sau snapshot xem PROGRESS ở đầu tài liệu (C02 đã Completed qua PR71/main `8680a90`/#65 Closed).
 
 **Chốt kết quả ALL01 trước merge:** PHP62 lint, frontend153/153, build79 modules; A02101/A0390/mail71, No4230/fault42/browser36, No7644/browser34, No161248/browser39, C03427/browser28, B03final2789 có CGI413/browser49, History135/browser28 và Accounts13 đều PASS. Không cộng các lượt/intermediate; không gọi inbox21–23/12 là mail live mới26/12. Postmerge main02ba1db2641 HTTP/49 browser có nguồn riêng.
 
@@ -71,7 +71,7 @@ ALL01 browser mới26/12: No8/No11 **28 PASS**, gồm real filter/ảnh hai phas
 
 ## T5-C02 — phối hợp ảnh phase1
 
-C02 thêm images[]1–5file vào borrow.php, response principal thêm borrow_images; [contract](<../api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>) giữ borrow_image ảnh đầu. **History B không đổi API/model**: subquery phase1 sort_order,id LIMIT1; count/items không nhân5. C02 HTTP kiểm actual5ảnh và1dòng/count, hồi quy History riêng; [kết quả mới](<t5-c02-borrow-popup-multi-image.md>). CSV #64 chưa triển khai/test, B cần giữ1transaction/row khi làm; không đánh dấu CSV done vì C02. Không tự nhận B đã review.
+**C02 Completed**, PR71/main `8680a90`/#65 Closed ([CI/smoke](<t5-c02-borrow-popup-multi-image.md#10-chốt-sau-merge--30122026>)). C02 thêm images[]1–5file vào borrow.php, response principal thêm borrow_images; [contract](<../api-contract.md#14-t5-c02-65--popup-mượn-và-nhiều-ảnh>) giữ borrow_image ảnh đầu. **History B không đổi API/model**: subquery phase1 sort_order,id LIMIT1; count/items không nhân5. C02 HTTP kiểm actual5ảnh và1dòng/count, hồi quy History riêng; [kết quả mới](<t5-c02-borrow-popup-multi-image.md>). CSV #64 chưa triển khai/test, B cần giữ1transaction/row khi làm; không đánh dấu CSV done vì C02. Không tự nhận B đã review.
 
 ## Liên thông C04
 
