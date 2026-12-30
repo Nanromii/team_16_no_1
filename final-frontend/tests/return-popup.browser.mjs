@@ -57,7 +57,11 @@ async function open() { await row().getByRole('button', { name: 'Trả', exact: 
 async function fill(count = 5) { await dialog().locator('#loan-note').fill('Return popup draft'); await dialog().locator('#loan-image').setInputFiles(files.slice(0, count)) }
 async function shot(name) {
   if (!process.env.NO1_SCREENSHOTS) return
-  await mkdir(process.env.NO1_SCREENSHOTS, { recursive: true }); await page.screenshot({ path: resolve(process.env.NO1_SCREENSHOTS, name), fullPage: true })
+  await mkdir(process.env.NO1_SCREENSHOTS, { recursive: true })
+  await dialog().evaluate(el => { el.scrollTop = 0 })
+  await page.screenshot({ path: resolve(process.env.NO1_SCREENSHOTS, name) })
+  await dialog().evaluate(el => { el.scrollTop = el.scrollHeight })
+  await page.screenshot({ path: resolve(process.env.NO1_SCREENSHOTS, name.replace('.png', '-files.png')) })
 }
 async function adminRead(endpoint) {
   const admin = await browser.newContext()
