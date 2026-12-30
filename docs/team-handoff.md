@@ -6,6 +6,8 @@
 >
 > **Baseline chốt T4 (lịch sử, không gồm T5-C01):** PR56 đã merged main02ba1db / #41 Closed, CI HEAD/main SUCCESS và smoke exact-main2641 HTTP/49 browser PASS. [Đối chiếu T4 và docs](<checkpoints/project-completion.md>). Tại snapshot26/12, T5 chưa triển khai; tổng quan mới theo T5-C01 ở đầu tài liệu, No15/NC khác chưa làm; T5-C02 đang triển khai riêng, xem banner hiện trạng.
 
+> **Hiện hành 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed/main1297af4, #60 Closed. [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu**: [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) merged main`0005cb6`; A review COMMENTED, CI HEAD/main SUCCESS2/2, smoke exact-main **65 reminder +15 CLI/HTTP PASS**. **Live inbox chưa nghiệm thu; #67 OPEN, chưa Completed; không bật lịch/gửi thật.** [Runbook](<overdue-reminder.md>). Các snapshot T2/T4/T5/B01, số test và checkbox lịch sử bên dưới giữ đúng thời điểm; không phải rerun hoặc trạng thái C04 hiện tại.
+
 ## 1. Snapshot hiện hành — T4-ALL01, 26/12/2026 (UTC+7)
 
 Main hiện hành T4 **02ba1db** có toàn bộ phần BB đến T4 và fixes integration qua PR56. Chín issue cá nhân #32–40 và ALL01#41 đều Closed, các PR nghiệp vụ đã merge. #37 có smoke riêng exact-main1f70f5e2483HTTP/44browser lịch sử và sau PR56 có2641HTTP/49browser. Không còn blocker cũ/chờ PR. Không có review mới trên PR56, không ghi giả approval. PR58/#57 chỉ bổ sung rà soát/chốt docs và checklist T4; không T5-ALL.
@@ -77,6 +79,12 @@ C giữ No16/route BB và writer chung, thêm lựa chọn `images[]`1–5file v
 
 Upload hiện hành C02 cần8M/file,32M/post,max_file_uploads20 (≥6), proxy40MiB; trần12M ở snapshot T4 chỉ cho BB một ảnh. Success popup giữ applied filters/page/ownership; busy/unknown khóa đóng và retry, đối soát GET riêng không phát lại POST; logout/identity bỏ File/preview. Không coi branch/push/CI là Completed, chỉ sau merge/smoke/#65Closed mới chốt C-NC-01 và kiểm đủ gate C03.
 
-## Bàn giao T5-C04 — C → A review
+## Bàn giao T5-C04 — đã merge kỹ thuật, còn live acceptance
 
-[CLI/runbook](<overdue-reminder.md>) và [checkpoint](<checkpoints/t5-c04-overdue-reminder.md>) có code/test/ops; A review additive delivery_outcome trong helper mail dùng chung, không giả đã review. Giữ A02/A03 HTTP contracts, status lock tương thích return; B History/C overview không đổi data business/updated. Không schema/seed/CI/lockfile mới, không lịch OS/DSH/live SMTP. Recipient được phép và inbox reminder acceptance còn thiếu; không tick C-NC-03 Completed hoặc merge thay nhóm.
+[CLI/runbook](<overdue-reminder.md>) và [checkpoint](<checkpoints/t5-c04-overdue-reminder.md>) đã có trên main`0005cb6` qua [PR72](https://github.com/Nanromii/team_16_no_1/pull/72), merged30/12/2026 16:59:51UTC+7. A đã [review COMMENTED trên2391ed3](https://github.com/Nanromii/team_16_no_1/pull/72#pullrequestreview-6558181367); fix969227d bọc RELEASE_LOCK để giữ reconciliation cause, thêm regression DB session disconnect thật với SMTP double. Không ghi A APPROVED/review lại HEAD sửa mới.
+
+- [x] Additive delivery_outcome giữ A02/A03 HTTP contracts; khóa status tương thích return; marker không đổi business updated/History/overview. Không schema/seed/CI/lockfile mới.
+- [x] [CI HEAD969227d](https://github.com/Nanromii/team_16_no_1/actions/runs/52726165712) và [CI main0005cb6](https://github.com/Nanromii/team_16_no_1/actions/runs/52726307815) SUCCESS2/2. Smoke exact-main65reminder+15CLI/HTTP PASS, fixture0/trigger0 và DB thử riêng đã dừng; [biên bản](https://github.com/Nanromii/team_16_no_1/issues/67#issuecomment-8217249644).
+- [ ] C/owner phối hợp A nhận SMTP/recipient được phép, kiểm live inbox subject/bảng/UTF-8 và rerun0mail; lưu bằng chứng che secret, nghiệm thu đầy đủ rồi mới đóng #67/Completed.
+
+#67 vẫn OPEN/In Progress; không lịch OS/DSH/live SMTP hoặc coi merge kỹ thuật là nghiệm thu vận hành. Khi T5-ALL01/#69 đối chiếu NC: ghi **đã có code trên main nhưng live acceptance còn thiếu**, không ghi chưa merge/Completed và không đặt NC này thành hard gate BB.

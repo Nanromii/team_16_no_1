@@ -2,6 +2,8 @@
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
+> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+
 > **Trạng thái cuối T2 (20/12/2026): Hoàn thành.** A/B/C đã nghiệm thu theo xác nhận chủ repo; [ALL01 / PR #31](<t2-integration.md>) chốt demo, UI/UX và hồi quy. Các bước/ảnh/số test bên dưới giữ theo thời điểm lịch sử; không phải checklist T2 còn chờ.
 
 [Issue #11](https://github.com/Nanromii/team_16_no_1/issues/11) · C: Vũ Quang Nam · reviewer A: Hoàng Lê Tuấn. **Completed** (checklist 29/29, đã tested/merged/Closed): [PR #20](https://github.com/Nanromii/team_16_no_1/pull/20) đã merge ngày 18/12/2026 sau review A; kết quả tự kiểm thử 17/12 được giữ bên dưới. Ngày 19/12 đã ghép/hồi quy C02+C03 trong [PR #19](https://github.com/Nanromii/team_16_no_1/pull/19), đã merge `74ff41a` và đồng bộ checklist sau required CI xanh 2/2. Xuất phát từ `main` tại `20d1d11` sau khi đối chiếu bốn điều kiện của [A01](t2-a01-auth-session.md) và [C01](t2-c01-api-client.md).

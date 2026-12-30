@@ -4,6 +4,7 @@
 
 > **T5-B01 — 30/12/2026:** không đổi singleton client. No9 tạo `FormData`, `append("images[]", file)` theo thứ tự1–10ảnh (hoặc `image`1ảnh cũ), không tự đặt Content-Type; `errors.images` chứa vị trí1-based. Detail/create có `images[]`, list chỉ `image`. [Contract](<api-contract.md>) / [test337HTTP/66browser](<checkpoints/t5-b01-device-multi-image-create.md>);413/422 giữ draft, final unknown khóa writer/không replay. No10 chưa là B02.
 
+> **Hiện hành 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed/main1297af4, #60 Closed. [T5-C04 #67](<checkpoints/t5-c04-overdue-reminder.md>) **đã merge kỹ thuật, In Progress nghiệm thu**: [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) merged main`0005cb6`; A review COMMENTED, CI HEAD/main SUCCESS2/2, smoke exact-main **65 reminder +15 CLI/HTTP PASS**. **Live inbox chưa nghiệm thu; #67 OPEN, chưa Completed; không bật lịch/gửi thật.** [Runbook](<overdue-reminder.md>). Các snapshot T2/T4/T5/B01, số test và checkbox lịch sử bên dưới giữ đúng thời điểm; không phải rerun hoặc trạng thái C04 hiện tại.
 Client: [api.js](<../final-frontend/src/services/api.js>), native `fetch`, không thêm dependency. Dùng singleton mặc định để A/B/C chia sẻ CSRF token trong bộ nhớ. Không tạo wrapper riêng, không lưu token/cookie/mật khẩu vào localStorage hoặc log.
 
 ## 1. Base URL, GET và query

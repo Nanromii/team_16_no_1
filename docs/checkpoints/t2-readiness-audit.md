@@ -2,6 +2,8 @@
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
+> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+
 ## 1. Mốc và kết luận
 
 - Đã **fetch + pull --ff-only main** trước audit; bản nghiệp vụ `main` tại [`c7f3d7f`](https://github.com/Nanromii/team_16_no_1/commit/c7f3d7f6ade9d966508b04ecff62087c739ed495), sau PR #28/#29. Không sửa trực tiếp main, không tạo nhánh `test/t2-integration` trong audit.

@@ -2,6 +2,8 @@
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
 
+> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+
 - **Issue:** [T4-A01 — #32](https://github.com/Nanromii/team_16_no_1/issues/32)
 - **Pull Request:** [PR #45](https://github.com/Nanromii/team_16_no_1/pull/45)
 - **Branch:** `feat/t4-a01-shared-mail`
@@ -91,4 +93,4 @@ npm --prefix final-frontend run build
 
 ## Bổ sung tương thích ở T5-C04
 
-Helper A được batch tái dùng, result thêm delivery_outcome phân biệt DATA rejection/unknown ACK; không viết lại helper hoặc DB trong mail. Hồi quy mới71mail/101A02/92A03 PASS, receipt T4 vẫn lịch sử, không inbox reminder mới. [Contract](<../mail-integration.md>) / [C04](<t5-c04-overdue-reminder.md>); A review còn mở.
+Helper A được batch tái dùng, result thêm delivery_outcome phân biệt DATA rejection/unknown ACK; không viết lại helper hoặc DB trong mail. Hồi quy28/12:71mail/101A02/92A03 PASS;30/12 chạy lại71mail PASS, không rerun A02/A03. Receipt T4 vẫn lịch sử, không inbox reminder mới. A đã review COMMENTED trên2391ed3; PR72/main0005cb6 đã merge, CI HEAD/main2/2 và smoke65+15 PASS. [Contract](<../mail-integration.md>) / [C04](<t5-c04-overdue-reminder.md>); #67 OPEN/In Progress cho live acceptance, không APPROVED/Completed giả.
