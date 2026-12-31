@@ -242,3 +242,7 @@ PHP HTTP/DB/privacy **1248 assertions PASS**, browser **39 checks PASS** trên A
 ## T5-C02 — điểm mở popup No16
 
 [Popup C02](<t5-c02-borrow-popup-multi-image.md>) đã Completed qua PR71/main `8680a90`/#65 Closed; [CI/smoke](<t5-c02-borrow-popup-multi-image.md#10-chốt-sau-merge--30122026>). Feature chỉ đổi xử lý nút Mượn ở view để mở tại chỗ, không đổi endpoint/search projection/privacy. Thành công GET lại **applied** filters/page hợp lệ, focus action sau refresh; draft filter chưa gửi không bị áp nhầm. Identity/unmount bỏ modal/File/preview và stale response. Trả vẫn route BB.1248/39 cũ là lịch sử; C02 chạy lại No16 HTTP riêng và ghi số mới trong checkpoint C02.
+
+## T5-C03 — No16 mở Trả tại chỗ30/12/2026
+
+[Checkpoint C03](<t5-c03-return-popup-multi-image.md>) thay hành vi nút Trả từ route sang popup, dùng **own current_transaction_id**, không dùng device ID làm loan ID. Endpoint/projection/privacy No16 không đổi; success GET applied filter/page, focus nút Mượn hoặc summary nếu dòng biến mất. BB deep link còn.1248HTTP và36return-popup/30borrow-popup/28BB PASS mới trên DB riêng; không lấy1248/39 lịch sử thành rerun. C03 đã có A review COMMENTED đồng ý merge và xử lý góp ý, PR76 đã main703efc4/#66Closed; CI HEAD/main SUCCESS và smoke29unit+70outcome+36return-popup mới đạt, C03 Completed.

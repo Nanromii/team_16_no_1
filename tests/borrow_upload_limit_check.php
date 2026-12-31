@@ -7,7 +7,7 @@ if (!$root || $root===realpath(__DIR__.'/../final-api')) throw new RuntimeExcept
 require_once "$root/app/common/db.php";
 $db=db();
 if ($db->query('SELECT DATABASE()')->fetchColumn()!=='final_course_t4_c03' || (int)$db->query('SELECT @@port')->fetchColumn()===3306) throw new RuntimeException('Disposable isolated loan database required.');
-foreach (['controller/borrow.php','controller/loan_common.php','model/loan.php','common/upload.php'] as $file) {
+foreach (['controller/borrow.php','controller/return.php','controller/loan_common.php','model/loan.php','common/upload.php'] as $file) {
     if(hash_file('sha256',"$root/app/$file")!==hash_file('sha256',__DIR__."/../final-api/app/$file")) throw new RuntimeException('API copy stale.');
 }
 $jar=tempnam(sys_get_temp_dir(),'borrow-limit-');$checks=0;
@@ -40,5 +40,19 @@ try {
     [$status,$result]=request('borrow.php',$body,['Content-Type: multipart/form-data; boundary='.$boundary,'X-CSRF-Token: '.$token]);
     check($status===422 && isset($result->errors->{'images.0'}),'SAPI per-file truncation maps to indexed 422 image error');
     check(snapshot()===$before,'per-file upload overflow leaves DB/files unchanged');
+    [$status,$result]=request('return.php',$body,['Content-Type: multipart/form-data; boundary='.$boundary,'X-CSRF-Token: '.$token]);
+    // Above body uses borrow fields, so construct the return-specific per-file request below.
+    check($status===422, 'return rejects unsupported borrow fields before any write');
+    $boundary='no1-return-limit';
+    $largeBody="--$boundary\r\nContent-Disposition: form-data; name=\"padding\"\r\n\r\n";
+    $largeBody.=str_repeat('x',32*1024*1024+1-strlen($largeBody));
+    [$status,$result]=request('return.php',$largeBody,['Content-Type: multipart/form-data; boundary='.$boundary,'X-CSRF-Token: '.$token]);
+    check($status===413 && $result->code===413 && !$result->success && $result->data===null && is_object($result->errors), 'return32MiB+1 is actual CGI413JSON');
+    $body="--$boundary\r\nContent-Disposition: form-data; name=\"transaction_id\"\r\n\r\n1\r\n";
+    $body.="--$boundary\r\nContent-Disposition: form-data; name=\"images[]\"; filename=\"large.png\"\r\nContent-Type: image/png\r\n\r\n";
+    $body.=file_get_contents(__DIR__.'/../database/fixtures/borrow/seed-borrow-01.png').str_repeat('x',8*1024*1024+1)."\r\n--$boundary--\r\n";
+    [$status,$result]=request('return.php',$body,['Content-Type: multipart/form-data; boundary='.$boundary,'X-CSRF-Token: '.$token]);
+    check($status===422 && isset($result->errors->{'images.0'}), 'return SAPI per-file overflow maps to indexed422');
+    check(snapshot()===$before, 'all return CGI errors preserve DB and files');
     echo "Completed $checks CGI upload checks.\n";
 } finally {if(is_file($jar))unlink($jar);}

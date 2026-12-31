@@ -20,6 +20,6 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     LoanInput::keys($_POST, ['transaction_id', 'return_note']);
     $id = LoanInput::id($_POST['transaction_id'] ?? null, 'transaction_id');
     $note = LoanInput::note($_POST['return_note'] ?? '', 'return_note');
-    $file = LoanInput::image($_FILES);
-    json_response(true, 'Đã trả thiết bị.', $model->returnLoan($id, $note, $file));
+    $files = LoanInput::images($_FILES);
+    json_response(true, 'Đã trả thiết bị.', $model->returnLoan($id, $note, $files));
 }

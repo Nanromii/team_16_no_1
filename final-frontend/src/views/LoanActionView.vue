@@ -10,7 +10,7 @@ const emit = defineEmits(['complete', 'cancel', 'locked', 'reconcile'])
 const identity = () => authSession.authenticated && authSession.role === 'user'
   ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : ''
 const borrowing = computed(() => props.action === 'borrow')
-const multipleImages = computed(() => props.modal && borrowing.value)
+const multipleImages = computed(() => props.modal)
 const state = createLoanState({ action: props.action, id: props.id, api, verifySession: syncSession, identity,
   onSuccess: (message) => emit('complete', message), multipleImages: multipleImages.value })
 const { detail, busy, error, errors, needsRead, uncertain, draft } = state
@@ -67,7 +67,7 @@ onUnmounted(() => { state.dispose(); releasePreview() })
         <button type="button" class="ui-button" @click="state.load">Đọc lại thông tin</button>
       </div>
       <div v-if="modal && uncertain" class="recovery">
-        <p>Popup đang khóa để tránh gửi lặp. Đối soát sẽ xóa draft và đọc lại danh sách, không gửi lại yêu cầu mượn.</p>
+        <p>Popup đang khóa để tránh gửi lặp. Đối soát sẽ xóa draft và đọc lại danh sách, không gửi lại yêu cầu mượn/trả.</p>
         <button type="button" class="ui-button" @click="emit('reconcile')">Đối soát danh sách</button>
       </div>
       <template v-if="detail">

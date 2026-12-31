@@ -1,5 +1,7 @@
 # T5-C04 — Batch email nhắc trả quá hạn
 
+> **Đối chiếu GitHub30/12 sau PR76:** #67 đã Closed thủ công lúc17:21:45UTC+7; không có bằng chứng live mới. Các câu OPEN ở snapshot dưới là trạng thái trước thao tác đó; live inbox/Completed vẫn chưa đủ, không tự reopen/tick/gửi mail trong audit C03.
+
 ## Hiện hành sau merge 30/12/2026 — In Progress nghiệm thu, chưa Completed
 
 | Gate / phạm vi | Trạng thái có bằng chứng |
@@ -113,3 +115,7 @@ Các banner “C01 chờ merge/toàn NC chưa triển khai” trên main đã l�
 - Checklist GitHub #67 đã tách và tick review/CI/merge/smoke có bằng chứng; live inbox và Closed/Completed vẫn để trống, issue OPEN. #69 chỉ bổ sung bàn giao NC C04 và phần thiếu, giữ nguyên body/checklist/gate BB và công việc khác.
 - Trong lúc cập nhật, PR71 được merge main8680a90. Đã rebase nhánh docs lên main này, xử lý conflict giữ nguyên source/tests/checkpoint và phần bàn giao C02; không nhận số test C04 tại0005cb6 là smoke mới8680a90.
 - Validator hậu rebase: **43Markdown/1180local targets/75line anchors,0lỗi**; whitespace PASS. Kiểm riêng38file đều docs-only,24hồ sơ lịch sử giữ nguyên nội dung ngoài ghi chú C04; PR71 source/tests/checkpoint/bàn giao C02 không đổi. Không dùng kiểm link local thay xác minh mọi heading/link ngoài hoặc CI PR docs.
+
+## Phối hợp C03 —30/12/2026
+
+[C03](<t5-c03-return-popup-multi-image.md>) mở rộng ảnh phase2/popup, giữ return device→shared User→conditional UPDATE và returned_date server, không đổi reminded_at/business created/lock order. Batch vẫn current-recheck own transaction returned_date NULL, nên lượt trả xong không được nhắc ở lượt đọc sau. C03 không gửi SMTP/bật lịch hoặc hoàn thành live inbox C04; không nhận rerun reminder65 từ các suite HTTP/browser C03. #67 giữ Open/In Progress nghiệm thu theo đầu tài liệu.

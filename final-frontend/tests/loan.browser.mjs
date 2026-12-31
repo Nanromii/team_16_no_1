@@ -54,7 +54,7 @@ try{
   await page.getByRole('button',{name:'Mượn',exact:true}).dblclick();const borrowed=await (await borrowResponse).json();loanId=borrowed.data?.id
   assert.equal(borrowed.code,201);await list();check(writes===beforeCancel+1,'double click sends exactly one real borrow POST')
   check(await page.getByText('Đã mượn thiết bị.',{exact:true}).isVisible(),'success notice on reverified No16');check(await page.locator('tr[data-id="23"]').getByRole('button',{name:'Trả',exact:true}).isVisible(),'No16 reload changes own device to Return')
-  await page.locator('tr[data-id="23"]').getByRole('button',{name:'Trả',exact:true}).click();await page.locator('#loan-note').waitFor()
+  await go(`#/user/loans/${loanId}/return`);await page.locator('#loan-note').waitFor()
   check(page.url().endsWith(`#/user/loans/${loanId}/return`),'No18 uses own transaction ID, not device ID')
   check((await page.locator('.original-loan').innerText()).includes('C03 browser fixture'),'return shows original read-only note/room/dates')
   check(await page.locator('.original-loan img').count()===1,'return displays persisted phase1 image')
@@ -103,7 +103,8 @@ try{
   await page.getByRole('button',{name:'Hủy',exact:true}).click();await list();await page.evaluate(()=>{window.c03Release();window.c03Restore()})
   check(writes===beforeLate+1 && await page.locator('.loan-page').count()===0,'committed POST late after unmount does not restore route or resubmit')
   check(await page.locator('tr[data-id="23"]').getByRole('button',{name:'Trả',exact:true}).isVisible(),'Cancel after send does not pretend to cancel DB commit; list reads actual borrowed state')
-  await page.locator('tr[data-id="23"]').getByRole('button',{name:'Trả',exact:true}).click();await page.locator('#loan-note').waitFor()
+  const ownList = await (await page.request.get(`${api}/user_devices.php?id=23`)).json()
+  await go(`#/user/loans/${ownList.data.current_transaction_id}/return`);await page.locator('#loan-note').waitFor()
   await page.locator('#loan-note').fill('C03 browser return');await page.locator('#loan-image').setInputFiles(fixture)
   await page.getByRole('button',{name:'Trả',exact:true}).click();await list()
   // Real logout destroys draft and preferences; no cross-User storage sharing.

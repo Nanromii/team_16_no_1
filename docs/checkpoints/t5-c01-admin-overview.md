@@ -157,3 +157,7 @@ Requirements/HTML mẫu, phân công BB/NC, mail và fixture guide giữ nguyên
 ## 9. Chốt sau merge và mở gate C02 — 28/12/2026 UTC+7
 
 PR70 merged main **1297af4ccdf33feebffa1cf641ff5b90ab99c8d4**, #60 Closed. [CI HEAD6fb28f3](https://github.com/Nanromii/team_16_no_1/actions/runs/52253838344) và [main1297af4](https://github.com/Nanromii/team_16_no_1/actions/runs/52254432539) đều PHP lint/Frontend build SUCCESS. Trước tạo branch C02, Git sạch và suite kiểm source API copy khớp exact-main1297af4; chạy mới **202 HTTP/PDO +34 browser PASS**, gồm create→Vue borrow→Vue return→Overview/History, runtime PHP8.6.0/Node26.14.0/Vue3.5.47/MariaDB10.4.32, DB/API/files/session riêng43372. Fixture được dọn. Hai ô nghiệm thu GitHub còn sót đã đồng bộ theo bằng chứng này; review A giữ **COMMENTED**, không tự tạo approval mới. C-BB-07/#60 **Completed**, không đồng nghĩa toàn T5 hoàn tất. #65 đã kiểm thêm #41, gỡ blocked trước tạo branch; không tự mở gate C03 hoặc các issue khác.
+
+## Liên thông T5-C03 —30/12/2026
+
+[Popup trả C03](<t5-c03-return-popup-multi-image.md>) dùng writer hiện có, không đổi overview model/count query. Lượt HTTP556/browser36 mới kiểm sau trả5ảnh: open/overdue giảm đúng1, History đúng phase; ảnh không nhân count, lượt today vẫn theo created. Đây là regression liên thông trên branch C03, không rerun202/34C01 hoặc postmerge smoke mới. C03 đã có A review COMMENTED đồng ý merge, PR76 đã main703efc4/#66Closed, CI HEAD/main SUCCESS và smoke mới29unit+70outcome+36return-popup PASS, C03 Completed, C01 Completed không đổi.
