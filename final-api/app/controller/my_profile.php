@@ -12,13 +12,12 @@ require_once __DIR__ . '/../model/profile.php';
  */
 function profile_trim_unicode(string $value): string
 {
-    $normalized = $value;
-    if (class_exists('Normalizer')) {
-        $nfc = Normalizer::normalize($value, Normalizer::FORM_C);
-        if ($nfc === false) {
-            throw new ApiException(500, 'Không thể chuẩn hóa dữ liệu hồ sơ.');
-        }
-        $normalized = $nfc;
+    if (!class_exists('Normalizer')) {
+        throw new ApiException(500, 'Máy chủ chưa hỗ trợ chuẩn hóa Unicode NFC (intl).');
+    }
+    $normalized = Normalizer::normalize($value, Normalizer::FORM_C);
+    if ($normalized === false) {
+        throw new ApiException(500, 'Không thể chuẩn hóa dữ liệu hồ sơ.');
     }
 
     $trimmed = preg_replace(

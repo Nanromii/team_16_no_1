@@ -35,6 +35,11 @@ test('validateProfileDraft enforces No15 boundaries, Unicode normalization, and 
   assert.equal(maxValid.normalized.name, 'Á'.repeat(50))
   assert.equal(maxValid.normalized.introduction, `${'Đ'.repeat(998)}\nX`)
 
+  const decomposed = validateProfileDraft({ name: 'A\u0301'.repeat(50), introduction: 'e\u0301' })
+  assert.equal(decomposed.valid, true)
+  assert.equal(decomposed.normalized.name, 'Á'.repeat(50))
+  assert.equal(decomposed.normalized.introduction, 'é')
+
   const overLimits = validateProfileDraft({
     name: 'Á'.repeat(51),
     introduction: 'Đ'.repeat(1001),
@@ -164,7 +169,10 @@ test('createProfileState loads, updates profile, changes password, clears secret
 
   const state = createProfileState({
     api,
-    onSessionRefresh: async () => { sessionRefreshCount += 1 },
+    onSessionRefresh: async () => {
+      sessionRefreshCount += 1
+      return { authenticated: true, role: 'user' }
+    },
     createPreviewUrl: () => 'blob:profile-avatar',
     revokePreviewUrl: (url) => { revokedUrls.push(url) },
   })
@@ -245,6 +253,10 @@ test('createProfileState blocks double submit, locks unknown write errors withou
   await state.submitProfileUpdate()
   assert.equal(profilePostCalls, 1)
 
+  // Explicitly reconcile the profile before allowing any further write.
+  await state.loadProfile()
+  assert.equal(state.profileUncertain.value, false)
+
   // HTTP 403 on password change wipes all passwords immediately and triggers auth-lost handler.
   state.passwordForm.current_password = 'OldPass123'
   state.passwordForm.password = 'NewPass123'
@@ -286,4 +298,161 @@ test('createProfileState ignores late GET response after dispose and wipes sensi
   await pendingLoad
 
   assert.equal(state.profileEmail.value, '')
+})
+
+const profileData = { email: 'u@example.com', name: 'Saved', avatar: '', introduction: '' }
+function fillPasswords(state) {
+  Object.assign(state.passwordForm, {
+    current_password: 'OldPass123', password: 'NewPass123', password_confirmation: 'NewPass123',
+  })
+}
+
+test('both forms and profile reload stay single-flight through POST and session refresh', async () => {
+  for (const first of ['profile', 'password']) {
+    const post = createDeferred()
+    const refresh = createDeferred()
+    const calls = []
+    let gets = 0
+    const state = createProfileState({
+      api: {
+        get: async () => { gets += 1; return { data: profileData } },
+        post: (endpoint) => { calls.push(endpoint); return post.promise },
+      },
+      onSessionRefresh: () => refresh.promise,
+    })
+    await state.loadProfile()
+    fillPasswords(state)
+    const submit = first === 'profile' ? state.submitProfileUpdate : state.submitPasswordChange
+    const pending = submit()
+    await state.submitProfileUpdate()
+    await state.submitPasswordChange()
+    await state.loadProfile()
+    assert.equal(calls.length, 1)
+    assert.equal(gets, 1)
+    post.resolve({ data: first === 'profile' ? profileData : null })
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(state.writeBlocked.value, true)
+    await state.submitProfileUpdate()
+    await state.submitPasswordChange()
+    await state.loadProfile()
+    assert.equal(calls.length, 1)
+    assert.equal(gets, 1)
+    refresh.resolve({ authenticated: true, role: 'user' })
+    await pending
+    assert.equal(state.writeBlocked.value, false)
+  }
+})
+
+test('a pending profile GET blocks writes and late responses cannot overwrite a saved profile', async () => {
+  const get = createDeferred()
+  let posts = 0
+  const state = createProfileState({ api: {
+    get: () => get.promise,
+    post: async () => { posts += 1; return { data: { ...profileData, name: 'Updated' } } },
+  }, onSessionRefresh: async () => ({ authenticated: true, role: 'user' }) })
+  state.profileForm.name = 'Draft'
+  fillPasswords(state)
+  const loading = state.loadProfile()
+  await state.submitProfileUpdate()
+  await state.submitPasswordChange()
+  assert.equal(posts, 0)
+  get.resolve({ data: profileData })
+  await loading
+  state.profileForm.name = 'Updated'
+  await state.submitProfileUpdate()
+  assert.equal(state.profileForm.name, 'Updated')
+})
+
+test('uncertain password outcomes and malformed success cannot be unlocked by a profile GET', async () => {
+  for (const malformed of [false, true]) {
+    let posts = 0
+    let refreshes = 0
+    const state = createProfileState({
+      api: {
+        get: async () => ({ data: profileData }),
+        post: async () => {
+          posts += 1
+          if (malformed) return { data: { unexpected: true } }
+          throw new ApiError('Lost reply', { kind: 'network' })
+        },
+      },
+      onSessionRefresh: async () => { refreshes += 1; return { authenticated: true, role: 'user' } },
+    })
+    await state.loadProfile()
+    fillPasswords(state)
+    await state.submitPasswordChange()
+    assert.equal(state.passwordUncertain.value, true)
+    assert.equal(state.passwordForm.password, '')
+    await state.loadProfile()
+    assert.equal(state.passwordUncertain.value, true)
+    fillPasswords(state)
+    await state.submitPasswordChange()
+    await state.submitProfileUpdate()
+    assert.equal(posts, 1)
+    assert.equal(refreshes, 0)
+  }
+})
+
+test('failed or unauthenticated post-write session sync blocks both forms and clears private drafts', async () => {
+  for (const failure of ['network', 'guest', 'admin', 'malformed']) {
+    let posts = 0
+    let authLost = 0
+    const revoked = []
+    const state = createProfileState({
+      api: {
+        get: async () => ({ data: profileData }),
+        post: async () => { posts += 1; return { data: null } },
+      },
+      onSessionRefresh: async () => {
+        if (failure === 'network') throw new Error('offline')
+        if (failure === 'malformed') return undefined
+        return { authenticated: failure !== 'guest', role: failure === 'admin' ? 'admin' : null }
+      },
+      onAuthLost: async () => { authLost += 1 },
+      createPreviewUrl: () => 'blob:private',
+      revokePreviewUrl: url => revoked.push(url),
+    })
+    await state.loadProfile()
+    state.selectAvatarFile(new File(['x'], 'a.png', { type: 'image/png' }))
+    fillPasswords(state)
+    await state.submitPasswordChange()
+    assert.equal(state.sessionSyncBlocked.value, true)
+    assert.equal(state.avatarFile.value, null)
+    assert.equal(state.passwordForm.password, '')
+    assert.deepEqual(revoked, ['blob:private'])
+    assert.equal(authLost, failure === 'network' ? 0 : 1)
+    await state.loadProfile()
+    fillPasswords(state)
+    await state.submitProfileUpdate()
+    await state.submitPasswordChange()
+    assert.equal(posts, 1)
+  }
+})
+
+test('late POST and session-sync callbacks after dispose cannot restore state or secrets', async () => {
+  for (const phase of ['post', 'refresh']) {
+    const pending = createDeferred()
+    let refreshes = 0
+    const state = createProfileState({
+      api: {
+        get: async () => ({ data: profileData }),
+        post: () => phase === 'post' ? pending.promise : Promise.resolve({ data: { ...profileData, name: 'Updated' } }),
+      },
+      onSessionRefresh: () => { refreshes += 1; return pending.promise },
+    })
+    await state.loadProfile()
+    fillPasswords(state)
+    const write = state.submitProfileUpdate()
+    await Promise.resolve()
+    await Promise.resolve()
+    state.dispose()
+    const before = state.profileForm.name
+    pending.resolve(phase === 'post' ? { data: { ...profileData, name: 'Late' } } : { authenticated: false, role: null })
+    await write
+    assert.equal(state.profileForm.name, before)
+    assert.equal(state.passwordForm.password, '')
+    assert.equal(state.permissionDenied.value, false)
+    assert.equal(refreshes, phase === 'post' ? 0 : 1)
+  }
 })

@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp helper upload ảnh dùng chung
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai chưa nghiệm thu; #67 đã Closed thủ công (không đồng nghĩa Completed); không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) **Completed**: PR76 merged main `703efc4`, #66 Closed; A review COMMENTED đã xử lý. CI exact HEAD794c21f/main703efc4 SUCCESS2/2; smoke mới exact-main **29loan unit+70outcome+36return-popup PASS** (không lấy full regression trước merge làm smoke mới). No15/profile #59 đang In Progress trên nhánh riêng, chưa có trên main; CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai chưa nghiệm thu; #67 đã Closed thủ công (không đồng nghĩa Completed); không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) **Completed**: PR76 merged main `703efc4`, #66 Closed; A review COMMENTED đã xử lý. CI exact HEAD794c21f/main703efc4 SUCCESS2/2; smoke mới exact-main **29loan unit+70outcome+36return-popup PASS** (không lấy full regression trước merge làm smoke mới). No15/profile [#59 OPEN](https://github.com/Nanromii/team_16_no_1/issues/59) **In Progress**, đã triển khai trên [PR77 OPEN](https://github.com/Nanromii/team_16_no_1/pull/77), chưa có trên main. B đã nhận xét qua PR comment (không có GitHub review/APPROVED): không có blocker chức năng; yêu cầu dọn trailing whitespace và xác nhận runtime CI, không phải APPROVED. Còn chờ CI HEAD cuối, merge, CI/smoke main và #59 Closed; bằng chứng audit mới xem [checkpoint No15](<checkpoints/t5-a01-user-profile.md>). CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** orchestration No9 nhiều ảnh ở Controller/Model, helper dưới đây vẫn chỉ1file/lần. [HTTP337/outcome17/browser66](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS trên runtime pin;10×2MiB và JSON413CGI đều bật. Field create `images[]` hoặc `image` cũ; No10 chỉ `image`. DB/files chưa atomic qua crash, unknown giữ file đối soát.
 
@@ -12,7 +12,7 @@ Helper không tự gom nhiều ảnh và không tạo endpoint upload công khai
 
 Helper dùng chung cho:
 
-- Avatar phòng: preset `avatar`, field `avatar`, thư mục `final-api/web/avatar`.
+- Avatar phòng và User: preset `avatar`, field `avatar`, thư mục `final-api/web/avatar`; No15 `POST my_profile.php` trên PR77 OPEN nhận avatar tùy chọn (không chọn giữ ảnh cũ), không endpoint upload riêng.
 - Thiết bị: preset `device`, field `image` hoặc `images[]`1–10 khi tạo (B01), thư mục `final-api/web/device`.
 - Mượn/trả BB: preset `borrow`, field `image`, thư mục `final-api/web/borrow`. NC mượn/trả T5-C02/C03 dùng lựa chọn `images[]`1–5file trên **cùng** `borrow.php`/`return.php`; không gửi cả `image` và `images[]`. Hai route BB vẫn1ảnh.
 
@@ -98,6 +98,12 @@ Ví dụ bàn giao:
 Không trả nguyên metadata của `upload_validate_image_file()` trong JSON vì
 metadata có `tmp_name` là đường dẫn máy. Chỉ truyền basename do
 `upload_save_image()` trả về trong thao tác hiện tại cho cleanup khi rollback.
+
+### No15 T5-A01 — avatar trên PR77 OPEN, chưa merge main
+
+[Controller No15](<../final-api/app/controller/my_profile.php>) dùng nguyên preset `avatar`: jpg/jpeg/png/gif≤2MiB, kiểm MIME/cấu trúc thật. Multipart chỉ `name`, `introduction`, tùy chọn `avatar`; không `step`/ID/email hoặc nhiều ảnh. `ProfileModel` khóa User/status1 trước lưu; controller chỉ dọn basename mới khi `ProfileWriteException.avatarCleanupSafe` xác nhận rollback và refcheck không còn tham chiếu. COMMIT đã thử nhưng không ack hoặc rollback chưa rõ phải giữ file để đối soát/500, không hứa DB+filesystem atomic.
+
+Ảnh cũ chỉ dọn sau commit xác nhận, đúng tên generated32hex và không còn tham chiếu trong **users hoặc classrooms**; `seed-*.png` được bảo vệ. Cleanup postcommit lỗi ghi log vận hành, không đổi bản ghi đã lưu thành thất bại/retry POST. PHP built-in/proxy có thể chặn413 trước controller, xem setup; không lấy CGI của chức năng khác làm evidence No15. B đã nhận xét qua PR comment (không có GitHub review/APPROVED) không blocker chức năng, yêu cầu trailing whitespace/runtime CI; chưa APPROVED/Completed, CI HEAD cuối/merge/main CI+smoke/Closed còn chờ. [Audit/test mới](<checkpoints/t5-a01-user-profile.md>).
 
 ### Tổng quan Admin T5-C01 không tải hoặc ghi ảnh
 

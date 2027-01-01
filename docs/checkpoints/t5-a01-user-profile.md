@@ -5,7 +5,7 @@
 - **Nhánh:** `feat/t5-a01-user-profile` (tạo từ `main` `5251340`)
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện hành:** **In Progress** — đã hoàn tất mã nguồn backend, frontend, kiểm thử tự động cục bộ (`75/75` PHP No15, `46/46` Auth, `54/54` Login/Logout, `178/178` Node unit, `84 modules` Vite build) và demo trình duyệt thật Vue → PHP → DB (10 ảnh minh chứng sạch); chờ mở PR `Closes #59`, CI `2/2` xanh, review B, merge `main` và smoke sau merge.
+- **Trạng thái hiện hành — audit 01/01/2027 UTC+7:** **In Progress**, [PR #77 OPEN](https://github.com/Nanromii/team_16_no_1/pull/77), [#59 OPEN](https://github.com/Nanromii/team_16_no_1/issues/59). B đã nhận xét qua PR conversation comment (không có submitted GitHub review/APPROVED): chưa thấy blocker chức năng, yêu cầu sửa whitespace và xác nhận runtime CI. Audit bổ sung đã sửa race giữa hai form, khóa unknown/session-sync và chuẩn hóa NFC fail-closed; xem mục7 cho kiểm chứng mới. Chưa merge, chưa có smoke main/Closed; không ghi Completed hoặc tự mở gate phụ thuộc.
 
 ## 1. Phạm vi triển khai và giới hạn
 
@@ -45,6 +45,8 @@
 
 ## 3. Môi trường và lệnh kiểm thử cục bộ
 
+**Từ audit 01/01/2027:** lệnh bên dưới thay hướng dẫn cũ mặc định DB làm việc. Suite No15 bắt buộc DSN + tên DB xác nhận + API copy cách ly, hash source khớp (trừ cấu hình DB), thư mục avatar không symlink/junction và `db()` của API copy phải trỏ cùng DB/server. Thiếu cấu hình/CGI phải fail, không silent skip HTTP. Không chạy trên dữ liệu cần giữ.
+
 Dùng đúng bộ runtime đã chốt của nhóm (**PHP 8.6.0**, **Node 26.14.0**, **MariaDB/MySQL** đã nạp `database/schema.sql` + `database/seed.sql` và có bản sao ảnh mẫu `seed-*.png` trong `final-api/web/*`). Thay `D:\duong-dan\...` bằng đường dẫn runtime trên máy kiểm thử (không đưa đường dẫn cá nhân hay mật khẩu vào Git):
 
 ```powershell
@@ -56,25 +58,25 @@ $env:PATH = 'D:\duong-dan\node-v26.14.0-win-x64;' + $env:PATH
 Get-ChildItem -LiteralPath 'final-api' -Filter '*.php' -Recurse -File | ForEach-Object { & $php -n -l $_.FullName }
 & $php -n -l 'tests/user_profile_check.php'
 
-# 2. Kiểm thử tự động T5-A01 (Model/Controller + HTTP loopback + CGI 413)
-$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4'
-$env:NO1_TEST_USER = 'root'
-& $php -c $phpIni tests/user_profile_check.php
-
-# 3. Hồi quy backend Auth / Login và A02 / A03 (bản sao API cách ly theo quy ước T4-ALL01)
-& $php -c $phpIni tests/auth_check.php
-& $php -c $phpIni tests/login_logout_check.php
-
+# 2. Dựng MariaDB instance/DB disposable MỚI, nạp schema/seed, không dùng DB làm việc.
+# Copy API (không junction/symlink); CHỈ sửa db.php trong copy trỏ cùng DSN dưới đây.
+# Cài database/fixtures vào web tương ứng trong copy, session.save_path riêng trong phpIni.
 $apiCopy = Join-Path $env:TEMP ('no1-api-t5-a01-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-Copy-Item -LiteralPath 'final-api' -Destination $apiCopy -Recurse -Force
-try {
-    $env:NO1_TEST_EXPECT_DATABASE = 'final_course'
-    $env:NO1_TEST_API_ROOT = $apiCopy
-    & $php -c $phpIni tests/user_management_reset_check.php
-    & $php -c $phpIni tests/register_activate_check.php
-} finally {
-    Remove-Item -LiteralPath $apiCopy -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item -LiteralPath 'final-api' -Destination $apiCopy -Recurse
+$env:NO1_TEST_DSN = 'mysql:host=127.0.0.1;port=3377;dbname=no1_t5_a01_audit;charset=utf8mb4'
+$env:NO1_TEST_EXPECT_DATABASE = 'no1_t5_a01_audit'
+$env:NO1_TEST_API_ROOT = $apiCopy
+$env:NO1_TEST_USER = 'root'
+# Sau khi cấu hình db.php trong API COPY (không sửa db.php repo):
+& $php -c $phpIni tests/user_profile_check.php
+if ($LASTEXITCODE -ne 0) { throw 'Profile suite failed' }
+
+# 3. Hồi quy tuần tự trên cùng DB/API disposable; không SMTP live.
+foreach ($suite in @('auth_check', 'login_logout_check', 'user_management_reset_check', 'register_activate_check', 'upload_check')) {
+    & $php -c $phpIni "tests/$suite.php"
+    if ($LASTEXITCODE -ne 0) { throw "Failed $suite" }
 }
+# Xác nhận fixture đã dọn, dừng server và dọn đúng đường dẫn copy sau khi hoàn tất.
 
 # 4. Unit test frontend + production build (khớp CI)
 node --test final-frontend/tests/*.test.js
@@ -88,11 +90,11 @@ npm --prefix final-frontend run build
 | PHP 8.6.0 lint (`final-api/**/*.php` + `tests/user_profile_check.php`) | CLI tĩnh (khớp CI `PHP lint`) | `0` lỗi cú pháp trên toàn bộ tệp PHP | **ĐẠT (30/12/2026)** — `43/43` tệp `final-api/**/*.php` + `tests/user_profile_check.php` (`0` lỗi cú pháp) |
 | Bộ kiểm thử tự động `tests/user_profile_check.php` (guest/Admin/locked-user `403`, sai method `405`, thiếu/sai CSRF `403`, JSON trên multipart `415`, query `?id=1` & mass assignment `422`, CGI JSON `413`, cập nhật hồ sơ + giữ `logged_in_at`, no-op `200`, bảo vệ `seed-*.png`/ảnh dùng chung, lock `409` vs `COMMIT` unknown `500`, `bcrypt` → `Argon2id` 32 ký tự Unicode > 72 byte, xoay `PHPSESSID` + CSRF, mật khẩu cũ bị từ chối & mới đăng nhập được, dọn DB/tệp sạch) | PHP 8.6.0 CLI + HTTP loopback `php -S` + `php-cgi.exe` + PDO fault injection có nhãn | Tất cả assertion đạt, DB/tệp trở về trạng thái ban đầu | **ĐẠT (30/12/2026)** — **75/75 PASS** (gồm PHP-CGI JSON `413`, 2-PDO lock `409`, `COMMIT` unknown `500` giữ ảnh mới, `Argon2id` 32 ký tự Unicode 94 byte, xoay `PHPSESSID`/CSRF, dọn DB/tệp về nguyên trạng) |
 | Hồi quy backend Auth/Login (`auth_check.php`, `login_logout_check.php`) | PHP 8.6.0 CLI + DB local | Toàn bộ pass, không ảnh hưởng Auth/Session/Login | **ĐẠT (30/12/2026)** — `auth_check.php` **46/46 PASS**, `login_logout_check.php` **54/54 PASS** |
-| Hồi quy backend A02/A03 (`user_management_reset_check.php`, `register_activate_check.php` với `NO1_TEST_API_ROOT` cách ly) | PHP 8.6.0 CLI + HTTP loopback cách ly | Toàn bộ pass, không ảnh hưởng A02/A03 | *Chờ chạy lại với `NO1_TEST_API_ROOT` cách ly* |
+| Hồi quy backend A02/A03 (`user_management_reset_check.php`, `register_activate_check.php` với `NO1_TEST_API_ROOT` cách ly) | PHP 8.6.0 CLI + HTTP loopback cách ly | Toàn bộ pass, không ảnh hưởng A02/A03 | **Audit 01/01/2027 PASS: 101/101 A02 + 92/92 A03**, DB/API/session riêng; không SMTP thật |
 | Unit test frontend (`node --test final-frontend/tests/*.test.js`, gồm `user-profile.test.js` & `navigation.test.js`) | Node 26.14.0 (`node:test`) | Toàn bộ pass, gồm kiểm tra FE/BE parity 32 ký tự Unicode, single-flight, unknown lock không retry, `403` xóa dữ liệu nhạy cảm, route guard `#/user/profile` | **ĐẠT (30/12/2026)** — **178/178 PASS** (`0 fail`, `0 skipped`, `2960.67ms`) |
 | Production build (`npm --prefix final-frontend run build`) | Node 26.14.0 + Vite (khớp CI `Frontend build`) | Build thành công không lỗi/cảnh báo vỡ bundle | **ĐẠT (30/12/2026)** — `vite v8.4.1`, **84 modules transformed**, `built in 1.93s` |
 | Demo trình duyệt thật Vue (`127.0.0.1:5173`) → PHP (`127.0.0.1:8000`) → DB (desktop + mobile + điều hướng bàn phím, cập nhật hồ sơ & Header đồng bộ tức thì giữ nguyên `logged_in_at`, F5 giữ dữ liệu mới, đổi mật khẩu + 32 ký tự Unicode, đăng xuất → mật khẩu cũ thất bại → mật khẩu mới thành công, Admin/guest bị chặn `#/user/profile`, khôi phục dữ liệu demo) | Trình duyệt thật end-to-end | Tất cả kịch bản đạt, ảnh minh chứng không lộ bí mật/đường dẫn cá nhân | **ĐẠT (30/12/2026)** — Đã kiểm chứng đầy đủ 4 phần với tài khoản thử nghiệm tạm `demo.no15@example.invalid` (10 ảnh sạch tại [t5-a01/](<t5-a01/>), không lộ bí mật/email thật; đã hướng dẫn dọn user & ảnh tạm sau demo) |
-| CI GitHub (`PHP lint`, `Frontend build`) trên HEAD PR & sau merge `main` | GitHub Actions | `2/2` xanh trên HEAD PR cuối và sau merge `main` | *Chờ mở PR* |
+| CI GitHub (`PHP lint`, `Frontend build`) trên HEAD PR & sau merge `main` | GitHub Actions | `2/2` xanh trên HEAD PR cuối và sau merge `main` | PR77 đã mở; [HEAD cũ aff84f1 CI 2/2 SUCCESS](https://github.com/Nanromii/team_16_no_1/actions/runs/52880494444). HEAD audit mới phải xác minh riêng sau push; chưa merge/main smoke |
 
 ## 5. Bằng chứng ảnh demo trình duyệt thật (30/12/2026)
 
@@ -117,4 +119,40 @@ Toàn bộ ảnh chụp sử dụng tài khoản thử nghiệm giả (`demo.no1
 - [x] `UserProfileView.vue`, `profileValidation.js`, `profileState.js`, `navigation.js`, `App.vue` vượt qua toàn bộ unit test Node (`178/178`) và `vite build` (`84 modules`).
 - [x] Demo thực tế Vue → PHP → DB trên desktop, mobile và bàn phím hoàn tất, có 10 ảnh minh chứng sạch trong `docs/checkpoints/t5-a01/`.
 - [x] Đã rà soát vệ sinh Git: không lọt bí mật, email/mật khẩu thật, tệp upload tạm hay đường dẫn máy cá nhân vào Git.
-- [ ] PR từ `feat/t5-a01-user-profile` có `Closes #59`, CI `2/2` xanh trên HEAD cuối, nhận review từ B (`@Snowyn-856`), xử lý phản hồi (nếu có), merge vào `main` và smoke sau merge đạt.
+- [x] PR77 từ đúng nhánh có `Closes #59`; B đã nhận xét qua PR comment, không giả submitted review/APPROVED. Whitespace được sửa bằng LF chỉ ở phần PHP mới, giữ phần starter cũ.
+- [x] Bổ sung code/test/docs cho race/unknown/session-sync, NFC và isolation; kết quả mới dưới mục7, không dùng số test lịch sử làm rerun.
+- [ ] Required CI xanh trên HEAD audit cuối (kiểm trên GitHub sau push).
+- [ ] Merge theo quy trình, CI/smoke main và xác minh #59 Closed; chưa Completed, không mở gate #61/#68/#69.
+
+## 7. Audit bổ sung 01/01/2027 (UTC+7) — PR77
+
+**Source trước audit:** `aff84f15760f16527a4e418cd44f4da01e1c377b`; phần bổ sung thuộc commit `fix(profile): harden session-safe updates and complete T5-A01 audit` trên cùng PR77. Các số mục4–6 ngày30/12 giữ là bằng chứng lịch sử, không cộng thành số test mới.
+
+### Phát hiện và xử lý
+
+1. Hai form chỉ khóa từng POST riêng nên có thể đua session/CSRF rotation. Nay khóa chéo cả hai form và profile GET đến hết POST **và** session refresh; test cả thứ tự profile→password/password→profile và response muộn/unmount.
+2. GET profile từng xóa `passwordUncertain`, dù không xác minh mật khẩu/CSRF đã xoay. Nay GET chỉ đối soát profile; password unknown phải full reload/đăng nhập lại, không replay. Session sync thất bại/guest/admin/sai shape fail-closed, dọn password/File/preview và khóa cả hai writer đến reload. Password success sai `data:null` cũng vào unknown.
+3. NFC backend không còn silently bỏ qua khi thiếu intl; fail `500` trước write. FE/BE có case 50 ký tự tổ hợp `A + U+0301` → 50 `Á`.
+4. Suite cũ mặc định DB làm việc và bỏ qua HTTP nếu tên DB khác `final_course`; đã thay bằng guard DSN/tên DB/API-copy/source hash/DB identity/upload isolation rõ ràng, CGI bắt buộc. Test rollback cũ khóa trước saver nên chưa chứng minh dọn ảnh **đã lưu**; nay có fault injection sau save/trước COMMIT, kiểm DB và file thật.
+5. Bổ sung test classroom-only shared-avatar, lỗi lưu tệp, COMMIT đã ghi nhưng mất ACK (hồ sơ và mật khẩu), cleanup/unlink sau commit lỗi vẫn `200`. Test unknown có nhãn injection; không tự nhận crash máy/DB+filesystem atomic.
+6. Đồng bộ README, PROGRESS, DB guide, setup, API contract/client, auth, upload, Header, handoff và banner checkpoint T4. Giữ lịch sử/nguồn yêu cầu và các ô tổng T5 chưa tick. B feedback là PR comment, `reviews=[]`, không GitHub APPROVED.
+
+### Matrix chạy mới trước đồng bộ main
+
+Môi trường **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32**. DB mới `no1_t5_a01_audit` trên instance loopback riêng port3377, không3306; API/session/upload copy riêng và schema/seed chỉ nạp vào DB disposable. Không gửi SMTP, không sửa config/runtime/CI toàn máy.
+
+| Phạm vi | Expected | Actual mới |
+|---|---|---|
+| PHP lint toàn bộ API + tests | 0 lỗi | **76/76 PASS** |
+| No15 CLI/HTTP/PDO + PHP-CGI413 | đủ nhánh, không skip HTTP/CGI, cleanup | **87/87 PASS** |
+| Auth / Login / Upload | không hồi quy shared helpers | **46/46 + 54/54 + 48/48 PASS** |
+| A02 quản lý user/reset / A03 đăng ký/kích hoạt | HTTP/DB isolated, không SMTP live | **101/101 + 92/92 PASS** |
+| Node unit / production build | đúng runtime pin, không skip | **187/187 PASS**, build **84 modules** |
+| [Browser suite No15](<../../final-frontend/tests/user-profile.browser.mjs>) Vue→PHP→DB | own email, validate/accessibility/Tab, upload/File cleanup, Header/login-time/F5, mobile360, wrong current, Unicode32, cross-form disable, rotated CSRF next-write, unknown/no-replay, logout-draft | **22/22 PASS**, Chromium cache local, không pageerror. Lost-response test gọi PHP thật commit rồi fault-inject abort response; không gọi là mạng rớt tự nhiên |
+| Guard thiếu isolation config | fail trước ghi | **PASS** |
+
+Browser fixture do người chạy sở hữu, riêng tài khoản `@example.invalid`; suite không in cookie/token/password/payload. Provision trên DB disposable, đặt `NO1_PROFILE_FIXTURE` JSON `{email,password}` trong environment, `NO1_PLAYWRIGHT_MODULE` tới Playwright có sẵn, `NO1_CHROME_PATH` tới Chromium cache tương thích; chạy `node final-frontend/tests/user-profile.browser.mjs` khi API copy port8000 và Vue port5173 cùng127.0.0.1. Không thêm dependency/lockfile. Sau chạy phải dọn user/avatar fixture và dừng server/DB thử. 10 ảnh mục5 là ảnh lịch sử30/12; audit mới dùng assertion trình duyệt tái lập, không sửa ảnh để giả evidence mới.
+
+### Gate còn mở
+
+PR77 chưa merge; issue59 OPEN. Không tự giả review mới hoặc tick Completed. PR có xung đột với main sau PR79; đồng bộ main và ghi kết quả chạy lại cuối trong comment PR/issue gắn exact SHA. CI runtime pin trong workflow hiện có: PHP8.6.0/Node26.14.0, không đổi workflow. CI HEAD cũ không thay CI HEAD mới; merge/smoke main/Closed thuộc bước nghiệm thu sau, ngoài yêu cầu push PR lần này.

@@ -1,6 +1,6 @@
 # Thiết lập môi trường phát triển
 
-> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai chưa nghiệm thu; #67 đã Closed thủ công (không đồng nghĩa Completed); không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) **Completed**: PR76 merged main `703efc4`, #66 Closed; A review COMMENTED đã xử lý. CI exact HEAD794c21f/main703efc4 SUCCESS2/2; smoke mới exact-main **29loan unit+70outcome+36return-popup PASS** (không lấy full regression trước merge làm smoke mới). No15/profile #59 đang In Progress trên nhánh riêng, chưa có trên main; CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
+> **Hiện trạng T5 — 30/12/2026 UTC+7:** [T5-C01 #60](<checkpoints/t5-c01-admin-overview.md>) Completed (PR70/main `1297af4`, #60 Closed). [T5-B01 #62](<checkpoints/t5-b01-device-multi-image-create.md>) đã merge PR73/main `db79eeb`, #62 Closed. [T5-C02 #65 / PR71](<checkpoints/t5-c02-borrow-popup-multi-image.md>) **Completed**: PR71 merged main `8680a90`, #65 Closed; review A COMMENTED đã xử lý, CI HEAD/main SUCCESS và smoke exact-main25unit+59outcome PASS. C04 đã merge kỹ thuật PR72/main `0005cb6`, nhưng live inbox/triển khai chưa nghiệm thu; #67 đã Closed thủ công (không đồng nghĩa Completed); không bật lịch/gửi thật. [T5-C03 #66](<checkpoints/t5-c03-return-popup-multi-image.md>) **Completed**: PR76 merged main `703efc4`, #66 Closed; A review COMMENTED đã xử lý. CI exact HEAD794c21f/main703efc4 SUCCESS2/2; smoke mới exact-main **29loan unit+70outcome+36return-popup PASS** (không lấy full regression trước merge làm smoke mới). No15/profile [#59 OPEN](https://github.com/Nanromii/team_16_no_1/issues/59) **In Progress**, đã triển khai trên [PR77 OPEN](https://github.com/Nanromii/team_16_no_1/pull/77), chưa có trên main. B đã nhận xét qua PR comment (không có GitHub review/APPROVED): không có blocker chức năng; yêu cầu dọn trailing whitespace và xác nhận runtime CI, không phải APPROVED. Còn chờ CI HEAD cuối, merge, CI/smoke main và #59 Closed; bằng chứng audit mới xem [checkpoint No15](<checkpoints/t5-a01-user-profile.md>). CSV và NC khác chưa triển khai. Kết quả T2/T4 bên dưới là lịch sử, không phải rerun T5.
 
 > **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 đã merge PR73/main `db79eeb` / #62 Closed.
 
@@ -36,7 +36,7 @@ node --version
 npm --version
 ```
 
-PHP cần `PDO`, `pdo_mysql`, `mbstring`, `fileinfo` (upload No3) và `intl` (chuẩn hóa NFC No3); harness HTTP còn dùng `curl`. Chỉ kiểm tra và báo phần thiếu; không chép DLL từ phiên bản PHP khác vào XAMPP.
+PHP cần `PDO`, `pdo_mysql`, `mbstring`, `fileinfo` (upload) và `intl` (chuẩn hóa NFC, gồm No15 trên PR77); harness HTTP còn dùng `curl`. No15 đổi mật khẩu yêu cầu `argon2id` trong `password_algos()` như đăng ký No13; không đổi runtime/CI để né yêu cầu này. Chỉ kiểm tra và báo phần thiếu; không chép DLL từ phiên bản PHP khác vào XAMPP.
 
 Trong XAMPP Control Panel, bật **MySQL**. `mysql.exe --version` là phiên bản **client**; xác nhận server bằng:
 
@@ -178,6 +178,12 @@ Tài khoản seed chỉ dùng local. Người mới clone đăng nhập bằng f
 Sau khi đã dựng API copy/DB disposable theo guard B02/B03, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> create`, đưa JSON trả về vào `NO1_ACCOUNT_FIXTURE`; cấu hình `NO1_PLAYWRIGHT_MODULE`, `NO1_CHROME_PATH`, rồi `node final-frontend/tests/t4-accounts.browser.mjs`. Trong `finally`, chạy `php tests/t4_accounts_browser_fixture.php <apiCopy> cleanup <active.id> <pending.id>`. Không log token fixture lên GitHub. Test không gọi final register/reset SMTP, nên không phải bằng chứng live mail. Các snapshot suite phải chạy tuần tự, không tạo fixture browser trong khi suite đang kiểm snapshot DB/files.
 
 **Runtime No13 (T4):** PHP8.6 phải có `argon2id` trong `password_algos()`. Đăng ký mới dùng Argon2id để giữ đủ32 ký tự Unicode vượt72byte bcrypt; bcrypt tài khoản cũ vẫn verify bình thường, Admin/reset không đổi. Đây là fix đăng ký T4, không triển khai đổi mật khẩu/profile T5.
+
+## T5-A01 — chạy No15 trên PR77 OPEN, chưa merge main
+
+Trên `feat/t5-a01-user-profile`, User hoạt động mở `#/user/profile` qua Home/dropdown, không còn placeholder trên PR77. Dùng đúng PHP8.6.0 + PDO/mbstring/fileinfo/intl và hỗ trợ Argon2id; Node26.14.0 theo lockfile. Không thêm schema/seed/dependency hoặc import lại DB để nhận No15. Avatar tùy chọn2MiB dùng cấu hình BB một ảnh (hoặc cấu hình NC kết hợp hiện có); không tăng trần để né413. API/browser cùng host127.0.0.1; không SMTP/cron cho thao tác hồ sơ/đổi mật khẩu.
+
+Lệnh tái lập, DB/API-copy riêng, CGI413 và **bằng chứng audit mới** theo [checkpoint No15](<checkpoints/t5-a01-user-profile.md>). Suite No15 yêu cầu rõ `NO1_TEST_DSN`, `NO1_TEST_EXPECT_DATABASE`, `NO1_TEST_API_ROOT` trỏ API copy cách ly cùng DB thử (không HTTP silent skip); helper/tệp được nạp từ API copy. Không chạy writer trên DB chứa dữ liệu cần giữ hoặc dùng số T4 thay kết quả No15. B đã nhận xét qua PR comment (không có GitHub review/APPROVED) (không blocker chức năng; yêu cầu dọn trailing whitespace và xác nhận runtime CI), không APPROVED. PR77/#59 OPEN/In Progress; còn CI HEAD cuối, merge, CI/smoke main và Closed. Lượt docs không tự nhận rerun nghiệp vụ hoặc xác nhận runtime CI đã xong.
 
 ## T5-C02 — tái lập kiểm thử sau chốt
 

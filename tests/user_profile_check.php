@@ -8,12 +8,32 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-require_once __DIR__ . '/../final-api/app/common/api.php';
-require_once __DIR__ . '/../final-api/app/common/auth.php';
-require_once __DIR__ . '/../final-api/app/common/upload.php';
-require_once __DIR__ . '/../final-api/app/model/profile.php';
-require_once __DIR__ . '/../final-api/app/controller/my_profile.php';
-require_once __DIR__ . '/../final-api/app/controller/change_password.php';
+$testApiRoot = realpath(getenv('NO1_TEST_API_ROOT') ?: '');
+if ($testApiRoot === false || $testApiRoot === realpath(__DIR__ . '/../final-api')
+    || !is_file($testApiRoot . '/app/common/db.php')) {
+    throw new RuntimeException('NO1_TEST_API_ROOT must point to an isolated API copy before running profile tests.');
+}
+// Require an exact executable-source copy; db.php is the only local configuration difference.
+$sourceRoot = realpath(__DIR__ . '/../final-api');
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($sourceRoot . '/app', FilesystemIterator::SKIP_DOTS)) as $sourceFile) {
+    if (!$sourceFile->isFile() || strtolower($sourceFile->getExtension()) !== 'php') continue;
+    $relative = substr($sourceFile->getPathname(), strlen($sourceRoot) + 1);
+    if (str_replace('\\', '/', $relative) === 'app/common/db.php') continue;
+    $copyFile = $testApiRoot . DIRECTORY_SEPARATOR . $relative;
+    if (!is_file($copyFile) || hash_file('sha256', $copyFile) !== hash_file('sha256', $sourceFile->getPathname())) {
+        throw new RuntimeException('Sync isolated API source first: ' . $relative);
+    }
+}
+$avatarRoot = $testApiRoot . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar';
+if (is_link($avatarRoot) || realpath($avatarRoot) !== $avatarRoot) {
+    throw new RuntimeException('The isolated avatar directory must exist and must not be a symlink/junction.');
+}
+require_once $testApiRoot . '/app/common/api.php';
+require_once $testApiRoot . '/app/common/auth.php';
+require_once $testApiRoot . '/app/common/upload.php';
+require_once $testApiRoot . '/app/model/profile.php';
+require_once $testApiRoot . '/app/controller/my_profile.php';
+require_once $testApiRoot . '/app/controller/change_password.php';
 
 /*
  * Record one passed assertion or abort immediately on failure.
@@ -67,7 +87,14 @@ function assert_t5_a01_api_error(
  */
 function connect_t5_a01_db(): PDO
 {
-    $dsn = getenv('NO1_TEST_DSN') ?: 'mysql:host=127.0.0.1;port=3306;dbname=final_course;charset=utf8mb4';
+    $dsn = getenv('NO1_TEST_DSN');
+    $apiRoot = realpath(getenv('NO1_TEST_API_ROOT') ?: '');
+    $workingApiRoot = realpath(__DIR__ . '/../final-api');
+    if (!is_string($dsn) || $dsn === '' || !getenv('NO1_TEST_EXPECT_DATABASE')
+        || $apiRoot === false || $apiRoot === $workingApiRoot
+        || !is_file($apiRoot . '/app/common/db.php')) {
+        throw new RuntimeException('Explicit NO1_TEST_DSN, NO1_TEST_EXPECT_DATABASE and an isolated NO1_TEST_API_ROOT are required; never use a working database/API.');
+    }
     $user = getenv('NO1_TEST_USER') ?: 'root';
     $pass = getenv('NO1_TEST_PASS');
     $pass = $pass === false ? '' : $pass;
@@ -78,6 +105,13 @@ function connect_t5_a01_db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    if ((string) $pdo->query('SELECT DATABASE()')->fetchColumn() !== getenv('NO1_TEST_EXPECT_DATABASE')) {
+        throw new RuntimeException('The test database does not match NO1_TEST_EXPECT_DATABASE.');
+    }
+    $identitySql = 'SELECT DATABASE(), @@hostname, @@port';
+    if ($pdo->query($identitySql)->fetch(PDO::FETCH_NUM) !== db()->query($identitySql)->fetch(PDO::FETCH_NUM)) {
+        throw new RuntimeException('Isolated API configuration and NO1_TEST_DSN must identify the same database server/schema.');
+    }
     return auth_prepare_db($pdo);
 }
 
@@ -424,11 +458,6 @@ function run_t5_a01_http_checks(
     array &$trackedFiles,
     array &$results
 ): void {
-    $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-    if ($dbName !== 'final_course') {
-        return;
-    }
-
     $httpAdminLogin = 'p5' . substr($suffix, 0, 8);
     $httpAdminPass = 'AdmPass123';
     $httpUserEmail = "t5.a01.http.{$suffix}@example.com";
@@ -440,7 +469,7 @@ function run_t5_a01_http_checks(
     $createdUserIds[] = $httpUserId;
 
     $port = allocate_t5_a01_port();
-    $docRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'final-api';
+    $docRoot = (string) realpath(getenv('NO1_TEST_API_ROOT'));
     $serverHandle = start_t5_a01_http_server($port, $docRoot);
 
     try {
@@ -502,6 +531,9 @@ function run_t5_a01_http_checks(
 
         // Real PHP-CGI JSON 413 check when exceeding post_max_size=8K.
         $cgiBinary = dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'php-cgi.exe' : 'php-cgi');
+        if (!is_file($cgiBinary)) {
+            throw new RuntimeException('PHP-CGI is required for the JSON 413 check; refusing a silently incomplete run.');
+        }
         if (is_file($cgiBinary)) {
             $oversized = build_t5_a01_multipart(['name' => 'Big', 'introduction' => str_repeat('x', 10240)]);
             $cgiCmd = [$cgiBinary];
@@ -527,6 +559,9 @@ function run_t5_a01_http_checks(
                 'HTTP_X_CSRF_TOKEN' => $userCsrf,
             ]);
             $cgiProc = proc_open($cgiCmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $cgiPipes, $docRoot, $cgiEnv);
+            if (!is_resource($cgiProc)) {
+                throw new RuntimeException('Unable to start PHP-CGI for the required JSON 413 check.');
+            }
             if (is_resource($cgiProc)) {
                 fwrite($cgiPipes[0], $oversized['body']);
                 fclose($cgiPipes[0]);
@@ -688,6 +723,7 @@ function run_t5_a01_checks(): void
 
     $usersBefore = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     $adminsBefore = (int) $pdo->query('SELECT COUNT(*) FROM admins')->fetchColumn();
+    $classroomsBefore = (int) $pdo->query('SELECT COUNT(*) FROM classrooms')->fetchColumn();
 
     $model = new ProfileModel($pdo);
     $model2 = new ProfileModel($pdo2);
@@ -696,13 +732,14 @@ function run_t5_a01_checks(): void
     $passwordController = new ChangePasswordController($model);
 
     $suffix = bin2hex(random_bytes(4));
-    $avatarDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'final-api' . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar';
+    $avatarDir = (string) realpath(getenv('NO1_TEST_API_ROOT')) . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar';
     if (!is_dir($avatarDir)) {
         mkdir($avatarDir, 0775, true);
     }
 
     $createdUserIds = [];
     $createdAdminIds = [];
+    $createdClassroomIds = [];
     $trackedFiles = [];
     $originalSession = $_SESSION ?? [];
 
@@ -740,6 +777,8 @@ function run_t5_a01_checks(): void
         array_push($createdUserIds, $userPrivateId, $userShared1Id, $userShared2Id, $userSeedId);
 
         // 1. Validation boundaries for my_profile.php.
+        $decomposed = profile_validate_update_input(['name' => str_repeat("A\u{0301}", 50), 'introduction' => "e\u{0301}"], null);
+        assert_t5_a01($decomposed['name'] === str_repeat('Á', 50) && $decomposed['introduction'] === 'é', 'NFC trước khi đếm: 50 ký tự tổ hợp được nhận và lưu dạng chuẩn', $results);
         assert_t5_a01_api_error(static fn () => $profileController->show($userPrivateId, ['id' => '2']), 422, 'Từ chối query ?id=2 trên GET my_profile.php', $results, 'id');
         assert_t5_a01_api_error(static fn () => $profileController->update($userPrivateId, ['name' => 'A', 'email' => 'x@y.com']), 422, 'Từ chối trường email ngoài hợp đồng', $results, 'email');
         assert_t5_a01_api_error(static fn () => $profileController->update($userPrivateId, ['name' => '   ', 'introduction' => '']), 422, 'Từ chối tên hiển thị trống', $results, 'name', 'Vui lòng kiểm tra dữ liệu.');
@@ -836,6 +875,52 @@ function run_t5_a01_checks(): void
         );
         assert_t5_a01(!$seedExisted || is_file($seedPath), 'Đổi ảnh trên user đang dùng ảnh seed không xóa ảnh mẫu', $results);
 
+        // A classroom may share the same physical avatar directory with users.
+        $pdo->prepare('INSERT INTO classrooms (name, avatar, description, building) VALUES (?, ?, ?, ?)')
+            ->execute(['Profile refcheck ' . $suffix, $sharedAvatar, '', 'A5']);
+        $createdClassroomIds[] = (int) $pdo->lastInsertId();
+        $pdo->prepare('UPDATE users SET avatar = ? WHERE id = ?')->execute(['', $userShared2Id]);
+        assert_t5_a01($model->avatarIsReferenced($sharedAvatar), 'Avatar chỉ còn classroom tham chiếu vẫn được bảo vệ', $results);
+        assert_t5_a01(profile_cleanup_replaced_avatar($sharedAvatar, $model) === 'kept' && is_file($sharedAvatarPath), 'Refcheck chéo users/classrooms không xóa nhầm ảnh dùng chung', $results);
+
+        // Inject a pre-COMMIT read failure AFTER the avatar is physically saved.
+        // A lock timeout happens before the saver, so it cannot prove rollback-file cleanup alone.
+        $failingReadModel = new class($pdo) extends ProfileModel {
+            public function findActiveProfileById(int $userId): ?array
+            {
+                throw new RuntimeException('Injected pre-commit projection failure');
+            }
+        };
+        $failedAvatar = bin2hex(random_bytes(16)) . '.png';
+        $failedPath = $avatarDir . DIRECTORY_SEPARATOR . $failedAvatar;
+        $trackedFiles[] = $failedPath;
+        $beforeFailedWrite = $model->findActiveProfileById($userPrivateId);
+        try {
+            (new MyProfileController($failingReadModel))->update(
+                $userPrivateId,
+                ['name' => 'Must roll back', 'introduction' => ''],
+                ['name' => 'ok.png', 'tmp_name' => $samplePng, 'size' => filesize($samplePng), 'error' => UPLOAD_ERR_OK],
+                [],
+                static function () use ($failedAvatar, $failedPath, $samplePng): string {
+                    copy($samplePng, $failedPath);
+                    return $failedAvatar;
+                }
+            );
+            throw new RuntimeException('Expected confirmed rollback');
+        } catch (ProfileWriteException $failure) {
+            assert_t5_a01($failure->status === 500 && $failure->avatarCleanupSafe && !$failure->outcomeUnknown, 'Lỗi sau lưu ảnh/trước COMMIT có rollback xác nhận', $results);
+        }
+        assert_t5_a01(!is_file($failedPath) && $model->findActiveProfileById($userPrivateId) === $beforeFailedWrite, 'Rollback sau lưu ảnh thật xóa ảnh mới và giữ nguyên DB/ảnh cũ', $results);
+
+        assert_t5_a01_api_error(
+            static fn () => $profileController->update(
+                $userPrivateId, ['name' => 'Upload fails', 'introduction' => ''],
+                ['name' => 'ok.png', 'tmp_name' => $samplePng, 'size' => filesize($samplePng), 'error' => UPLOAD_ERR_OK],
+                [], static function (): string { throw new RuntimeException('Injected upload storage failure'); }
+            ), 500, 'Lỗi lưu tệp không cập nhật hồ sơ', $results
+        );
+        assert_t5_a01($model->findActiveProfileById($userPrivateId) === $beforeFailedWrite && !$pdo->inTransaction(), 'Lỗi lưu tệp rollback DB và giải phóng transaction', $results);
+
         // 4. Rollback outcome contract:
         // (a) Confirmed rollback before COMMIT (lock timeout 1205 on 2nd connection) -> 409 and deletes newly saved avatar.
         $rollbackAvatar = bin2hex(random_bytes(16)) . '.png';
@@ -901,6 +986,44 @@ function run_t5_a01_checks(): void
             );
         }
 
+        // COMMIT can succeed in the database while its acknowledgement is lost.
+        $committedAvatar = bin2hex(random_bytes(16)) . '.png';
+        $committedPath = $avatarDir . DIRECTORY_SEPARATOR . $committedAvatar;
+        $trackedFiles[] = $committedPath;
+        try {
+            $profileController->update(
+                $userPrivateId, ['name' => 'Committed without acknowledgement', 'introduction' => ''],
+                ['name' => 'ok.png', 'tmp_name' => $samplePng, 'size' => filesize($samplePng), 'error' => UPLOAD_ERR_OK], [],
+                static function () use ($committedAvatar, $committedPath, $samplePng): string {
+                    copy($samplePng, $committedPath);
+                    return $committedAvatar;
+                }, null, static function () use ($pdo): bool {
+                    $pdo->commit();
+                    throw new PDOException('Injected lost COMMIT acknowledgement');
+                }
+            );
+            throw new RuntimeException('Expected unknown committed outcome');
+        } catch (ProfileWriteException $failure) {
+            assert_t5_a01($failure->outcomeUnknown && !$failure->avatarCleanupSafe && $failure->status === 500, 'COMMIT đã ghi nhưng mất ACK vẫn trả unknown 500', $results);
+        }
+        assert_t5_a01($model->findActiveProfileById($userPrivateId)['avatar'] === $committedAvatar && is_file($committedPath) && is_file($newPrivatePath), 'Mất ACK không xóa ảnh mới đang được DB tham chiếu hoặc dọn ảnh cũ sớm', $results);
+
+        // Post-commit cleanup failure must never undo or misreport a successful write.
+        $cleanupCalls = 0;
+        $cleanupResult = $profileController->update(
+            $userPrivateId, ['name' => 'Cleanup pending', 'introduction' => ''],
+            ['name' => 'ok.png', 'tmp_name' => $samplePng, 'size' => filesize($samplePng), 'error' => UPLOAD_ERR_OK], [],
+            static function () use ($unknownAvatar, $unknownAvatarPath, $samplePng): string {
+                copy($samplePng, $unknownAvatarPath);
+                return $unknownAvatar;
+            }, static function () use (&$cleanupCalls): void {
+                ++$cleanupCalls;
+                throw new RuntimeException('Injected unlink failure');
+            }
+        );
+        assert_t5_a01($cleanupResult['status'] === 200 && $cleanupCalls === 1 && is_file($committedPath)
+            && $model->findActiveProfileById($userPrivateId)['avatar'] === $unknownAvatar, 'Cleanup ảnh cũ lỗi sau commit vẫn HTTP 200 và giữ dữ liệu đã ghi', $results);
+
         // 5. Password change unit & DB checks: bcrypt + Argon2id + 32-char Unicode (>72 bytes) + all validation edges.
         assert_t5_a01_api_error(static fn () => $passwordController->change($userPrivateId, ['current_password' => '', 'password' => '', 'password_confirmation' => '']), 422, 'Đổi mật khẩu báo lỗi khi thiếu trường', $results, 'current_password');
         assert_t5_a01_api_error(static fn () => $passwordController->change($userPrivateId, ['current_password' => 'WrongPass1', 'password' => 'NewPass123', 'password_confirmation' => 'NewPass123']), 422, 'Đổi mật khẩu từ chối mật khẩu hiện tại sai', $results, 'current_password', 'Vui lòng kiểm tra dữ liệu.');
@@ -945,6 +1068,22 @@ function run_t5_a01_checks(): void
             $results
         );
 
+        $passwordSessionBefore = session_id();
+        $passwordCsrfBefore = auth_csrf_token();
+        $unknownPassword = 'Changed123';
+        assert_t5_a01_api_error(
+            static fn () => $passwordController->change($userPrivateId, [
+                'current_password' => $spacedPass, 'password' => $unknownPassword, 'password_confirmation' => $unknownPassword,
+            ], [], static function () use ($pdo): bool {
+                $pdo->commit();
+                throw new PDOException('Injected lost password COMMIT acknowledgement');
+            }), 500, 'Đổi mật khẩu COMMIT mất ACK không giả thành công hoặc tự retry', $results
+        );
+        $unknownHash = (string) $pdo->query('SELECT password FROM users WHERE id = ' . $userPrivateId)->fetchColumn();
+        assert_t5_a01(password_verify($unknownPassword, $unknownHash) && !password_verify($spacedPass, $unknownHash)
+            && session_id() === $passwordSessionBefore && auth_csrf_token() === $passwordCsrfBefore,
+            'Mật khẩu đã commit khi mất ACK; không xoay phiên như thành công đã xác nhận', $results);
+
         // 6. Real loopback HTTP + PHP-CGI integration checks.
         run_t5_a01_http_checks($pdo, $suffix, $avatarDir, $samplePng, $createdUserIds, $createdAdminIds, $trackedFiles, $results);
     } finally {
@@ -967,6 +1106,10 @@ function run_t5_a01_checks(): void
             $pdo->prepare('DELETE FROM admins WHERE id IN (' . $placeholders . ')')->execute($createdAdminIds);
         }
 
+        foreach ($createdClassroomIds as $classroomId) {
+            $pdo->prepare('DELETE FROM classrooms WHERE id = ?')->execute([$classroomId]);
+        }
+
         foreach ($trackedFiles as $filePath) {
             if (is_file($filePath)) {
                 @unlink($filePath);
@@ -976,8 +1119,11 @@ function run_t5_a01_checks(): void
 
     $usersAfter = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     $adminsAfter = (int) $pdo->query('SELECT COUNT(*) FROM admins')->fetchColumn();
+    $remainingFiles = array_filter($trackedFiles, 'is_file');
     assert_t5_a01(
-        $usersAfter === $usersBefore && $adminsAfter === $adminsBefore,
+        $usersAfter === $usersBefore && $adminsAfter === $adminsBefore
+        && (int) $pdo->query('SELECT COUNT(*) FROM classrooms')->fetchColumn() === $classroomsBefore
+        && $remainingFiles === [],
         'Dữ liệu thử nghiệm (users, admins) và các tệp ảnh tạm được dọn sạch hoàn toàn về ban đầu',
         $results
     );

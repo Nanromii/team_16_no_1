@@ -38,7 +38,7 @@ function isValidProfileProjection(data) {
  */
 export function createProfileState({
   api,
-  onSessionRefresh = async () => {},
+  onSessionRefresh = async () => null,
   onAuthLost = async () => {},
   createPreviewUrl = (file) => (typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(file) : ''),
   revokePreviewUrl = (url) => {
@@ -81,6 +81,14 @@ export function createProfileState({
   const passwordNotice = ref('')
   const passwordUncertain = ref(false)
   const passwordFieldErrors = reactive({})
+  const sessionSyncBlocked = ref(false)
+
+  // The two forms share one PHP session and CSRF token. Keep the entire write +
+  // session refresh lifecycle exclusive, including failures needing reconciliation.
+  const writeBlocked = computed(() => (
+    loading.value || savingProfile.value || changingPassword.value
+    || profileUncertain.value || passwordUncertain.value || sessionSyncBlocked.value
+  ))
 
   let loadRevision = 0
   let profileWriteRevision = 0
@@ -116,7 +124,7 @@ export function createProfileState({
   }
 
   function selectAvatarFile(file) {
-    if (savingProfile.value || permissionDenied.value || profileUncertain.value) return
+    if (disposed || writeBlocked.value || permissionDenied.value) return
     clearAvatarSelection()
     if (file) {
       avatarFile.value = file
@@ -153,11 +161,30 @@ export function createProfileState({
     }
   }
 
+  async function refreshSessionAfterWrite(revision, currentRevision, messageTarget, message) {
+    try {
+      const session = await onSessionRefresh()
+      if (disposed || permissionDenied.value || revision !== currentRevision()) return
+      if (session?.authenticated !== true || session?.role !== 'user') {
+        sessionSyncBlocked.value = true
+        await handleAuthRevoked()
+      }
+    } catch {
+      if (!disposed && !permissionDenied.value && revision === currentRevision()) {
+        sessionSyncBlocked.value = true
+        clearPasswordInputs()
+        clearAvatarSelection()
+        messageTarget.value = message
+      }
+    }
+  }
+
   /*
    * Load the authenticated user's profile from GET /app/controller/my_profile.php.
+   * A profile read cannot reconcile a password write or recover a rotated CSRF token.
    */
   async function loadProfile() {
-    if (disposed || permissionDenied.value) return
+    if (disposed || permissionDenied.value || savingProfile.value || changingPassword.value) return
 
     const revision = ++loadRevision
     loading.value = true
@@ -184,7 +211,6 @@ export function createProfileState({
       savedSnapshot.introduction = data.introduction
       savedSnapshot.avatar = data.avatar
       profileUncertain.value = false
-      passwordUncertain.value = false
       clearAvatarSelection()
     } catch (error) {
       if (disposed || revision !== loadRevision) return
@@ -204,7 +230,7 @@ export function createProfileState({
    * Validate and submit profile changes via multipart POST /app/controller/my_profile.php.
    */
   async function submitProfileUpdate() {
-    if (disposed || permissionDenied.value || loading.value || savingProfile.value || profileUncertain.value) {
+    if (disposed || permissionDenied.value || writeBlocked.value) {
       return
     }
 
@@ -246,13 +272,12 @@ export function createProfileState({
       clearAvatarSelection()
       profileNotice.value = response?.message || 'Đã cập nhật hồ sơ.'
 
-      try {
-        await onSessionRefresh()
-      } catch {
-        if (!disposed && revision === profileWriteRevision) {
-          profileError.value = 'Đã lưu hồ sơ nhưng chưa đồng bộ lại thanh tiêu đề. Vui lòng tải lại trang.'
-        }
-      }
+      await refreshSessionAfterWrite(
+        revision,
+        () => profileWriteRevision,
+        profileError,
+        'Đã lưu hồ sơ nhưng chưa đồng bộ lại phiên. Vui lòng tải lại trang trước khi thao tác tiếp.',
+      )
     } catch (error) {
       if (disposed || revision !== profileWriteRevision) return
 
@@ -291,7 +316,7 @@ export function createProfileState({
    * Wipes password inputs immediately on success and refreshes the rotated CSRF token from session.php.
    */
   async function submitPasswordChange() {
-    if (disposed || permissionDenied.value || loading.value || changingPassword.value || passwordUncertain.value) {
+    if (disposed || permissionDenied.value || writeBlocked.value) {
       return
     }
 
@@ -313,16 +338,22 @@ export function createProfileState({
 
       if (disposed || permissionDenied.value || revision !== passwordWriteRevision) return
 
+      if (response?.data !== null) {
+        throw new ApiError('Máy chủ trả về dữ liệu đổi mật khẩu không hợp lệ.', {
+          status: response?.code ?? 200,
+          kind: 'response',
+        })
+      }
+
       clearPasswordInputs()
       passwordNotice.value = response?.message || 'Đã đổi mật khẩu.'
 
-      try {
-        await onSessionRefresh()
-      } catch {
-        if (!disposed && revision === passwordWriteRevision) {
-          passwordError.value = 'Đã đổi mật khẩu nhưng chưa đồng bộ lại mã phiên mới. Vui lòng tải lại trang trước khi thao tác tiếp.'
-        }
-      }
+      await refreshSessionAfterWrite(
+        revision,
+        () => passwordWriteRevision,
+        passwordError,
+        'Đã đổi mật khẩu nhưng chưa đồng bộ lại mã phiên mới. Vui lòng tải lại trang trước khi thao tác tiếp.',
+      )
     } catch (error) {
       if (disposed || revision !== passwordWriteRevision) return
 
@@ -393,6 +424,8 @@ export function createProfileState({
     passwordNotice,
     passwordUncertain,
     passwordFieldErrors,
+    writeBlocked,
+    sessionSyncBlocked,
     loadProfile,
     selectAvatarFile,
     clearAvatarSelection,

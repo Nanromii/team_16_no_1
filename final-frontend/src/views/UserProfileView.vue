@@ -32,6 +32,7 @@ const {
   passwordNotice,
   passwordUncertain,
   passwordFieldErrors,
+  writeBlocked,
   loadProfile,
   selectAvatarFile,
   clearAvatarSelection: resetAvatarState,
@@ -153,7 +154,7 @@ onBeforeUnmount(dispose)
                 class="field-input"
                 :aria-invalid="Boolean(profileFieldErrors.name)"
                 :aria-describedby="profileFieldErrors.name ? 'profile-name-error' : undefined"
-                :disabled="savingProfile || profileUncertain"
+                :disabled="writeBlocked"
               />
               <p v-if="profileFieldErrors.name" id="profile-name-error" class="field-error" role="alert">
                 {{ profileFieldErrors.name }}
@@ -197,14 +198,14 @@ onBeforeUnmount(dispose)
                     accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
                     :aria-invalid="Boolean(profileFieldErrors.avatar)"
                     :aria-describedby="profileFieldErrors.avatar ? 'profile-avatar-error' : undefined"
-                    :disabled="savingProfile || profileUncertain"
+                    :disabled="writeBlocked"
                     @change="handleAvatarChange"
                   />
                   <button
                     v-if="avatarFile"
                     type="button"
                     class="ui-button"
-                    :disabled="savingProfile"
+                    :disabled="writeBlocked"
                     @click="clearAvatarSelection"
                   >
                     Bỏ chọn ảnh mới
@@ -229,7 +230,7 @@ onBeforeUnmount(dispose)
                 placeholder="Giới thiệu ngắn về chuyên môn, bộ môn phụ trách..."
                 :aria-invalid="Boolean(profileFieldErrors.introduction)"
                 :aria-describedby="profileFieldErrors.introduction ? 'profile-intro-error' : undefined"
-                :disabled="savingProfile || profileUncertain"
+                :disabled="writeBlocked"
               ></textarea>
               <p v-if="profileFieldErrors.introduction" id="profile-intro-error" class="field-error" role="alert">
                 {{ profileFieldErrors.introduction }}
@@ -243,7 +244,7 @@ onBeforeUnmount(dispose)
               <button
                 type="submit"
                 class="ui-button primary"
-                :disabled="savingProfile || profileUncertain"
+                :disabled="writeBlocked"
               >
                 {{ savingProfile ? 'Đang cập nhật...' : 'Cập nhật' }}
               </button>
@@ -258,14 +259,9 @@ onBeforeUnmount(dispose)
           <p v-if="passwordNotice" class="banner-success" role="status">{{ passwordNotice }}</p>
           <div v-if="passwordError" class="ui-alert card-banner" role="alert">
             <p class="banner-text">{{ passwordError }}</p>
-            <button
-              v-if="passwordUncertain"
-              type="button"
-              class="ui-button"
-              @click="handleReloadProfile"
-            >
-              Tải lại trạng thái
-            </button>
+            <p v-if="passwordUncertain" class="field-hint">
+              Tải lại toàn bộ trang hoặc đăng nhập lại để xác minh phiên và mật khẩu; tải lại hồ sơ không xác minh được kết quả đổi mật khẩu.
+            </p>
           </div>
 
           <form class="profile-form" novalidate @submit.prevent="submitPasswordChange">
@@ -282,7 +278,7 @@ onBeforeUnmount(dispose)
                 class="field-input"
                 :aria-invalid="Boolean(passwordFieldErrors.current_password)"
                 :aria-describedby="passwordFieldErrors.current_password ? 'current-password-error' : undefined"
-                :disabled="changingPassword || passwordUncertain"
+                :disabled="writeBlocked"
               />
               <p v-if="passwordFieldErrors.current_password" id="current-password-error" class="field-error" role="alert">
                 {{ passwordFieldErrors.current_password }}
@@ -303,7 +299,7 @@ onBeforeUnmount(dispose)
                 class="field-input"
                 :aria-invalid="Boolean(passwordFieldErrors.password)"
                 :aria-describedby="passwordFieldErrors.password ? 'new-password-error' : undefined"
-                :disabled="changingPassword || passwordUncertain"
+                :disabled="writeBlocked"
               />
               <p v-if="passwordFieldErrors.password" id="new-password-error" class="field-error" role="alert">
                 {{ passwordFieldErrors.password }}
@@ -323,7 +319,7 @@ onBeforeUnmount(dispose)
                 class="field-input"
                 :aria-invalid="Boolean(passwordFieldErrors.password_confirmation)"
                 :aria-describedby="passwordFieldErrors.password_confirmation ? 'confirm-password-error' : undefined"
-                :disabled="changingPassword || passwordUncertain"
+                :disabled="writeBlocked"
               />
               <p v-if="passwordFieldErrors.password_confirmation" id="confirm-password-error" class="field-error" role="alert">
                 {{ passwordFieldErrors.password_confirmation }}
@@ -334,7 +330,7 @@ onBeforeUnmount(dispose)
               <button
                 type="submit"
                 class="ui-button primary"
-                :disabled="changingPassword || passwordUncertain"
+                :disabled="writeBlocked"
               >
                 {{ changingPassword ? 'Đang đổi mật khẩu...' : 'Đổi mật khẩu' }}
               </button>
