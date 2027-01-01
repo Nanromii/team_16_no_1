@@ -160,6 +160,6 @@ Validation docs-only: local-target/line-anchor checker trên 45 Markdown xác mi
 - [x] Actual HTTP993/writer2781/edge378/History135/User1248/outcome28+70/upload48/auth46/unit197/browser34+66/build82/PHP72lint có source `bd45b6b`, runtime/profile/lệnh/giới hạn; không lấy số B01/T4 thay rerun.
 - [x] Desktop/mobile/keyboard và fault/session/race/unknown có bằng chứng ở mục4; PDO injection và transport probes được ghi đúng giới hạn.
 - [ ] Reviewer phản hồi thực tế được liên kết/xử lý; không biến COMMENTED thành APPROVED hoặc tự nhận review mới.
-- [ ] Required PHP lint + Frontend build xanh đúng final HEAD PR79, không dùng run cũ cho HEAD sửa sau.
+- [x] Required PHP lint + Frontend build **SUCCESS2/2 trên `8103896b9de31a68e33b0d3974b8ac0643234bda`**, [run53087381876](https://github.com/Nanromii/team_16_no_1/actions/runs/53087381876); GitHub nhận `Closes #63`. Commit chỉ cập nhật hồ sơ CI này phải kiểm riêng sau push: exact HEAD/run cuối ghi tại [PR79 checks](https://github.com/Nanromii/team_16_no_1/pull/79/checks) và comment hoàn tất, không suy từ xanh của8103896.
 - [ ] PR79 merge → smoke **exact merged main** có nguồn → #63 Closed và checklist đủ mới Completed. Không tự merge/đóng issue trong yêu cầu commit/push này.
 - [ ] Người sở hữu GitHub đối chiếu body #62 stale final acceptance theo evidence; không tự tạo số smoke hoặc thay lịch sử để tick ô.
