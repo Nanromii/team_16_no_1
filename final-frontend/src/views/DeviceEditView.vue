@@ -19,14 +19,22 @@ let optionsRevision = 0
 const suggestionError = ref(''), suggesting = ref(false)
 let suggestionRevision = 0, codeRevision = 0
 const title = ref(null), alert = ref(null), formElement = ref(null)
-const currentImage = ref(null)
-const newImage = ref(null)
-const newImagePreview = ref('')
+const existingImages = ref([])
+const deletedImageIds = ref([])
+const newImages = ref([])
+const newImagePreviews = ref([])
 const newImageInput = ref(null)
+const retainedImages = computed(() => existingImages.value.filter(image => !deletedImageIds.value.includes(image.id)))
+const finalImageCount = computed(() => retainedImages.value.length + newImages.value.length)
+const imageError = computed(() => errors.value.images || errors.value.image || errors.value.delete_image_ids)
 const backendOrigin = resolveBackendOrigin()
 let revision = 0, active = true, owner = null
 const identity = () => authSession.authenticated && authSession.role === 'admin'
   ? `${authSession.account?.id}:${authSession.account?.logged_in_at}` : null
+function revokeNewImagePreviews() {
+  for (const preview of newImagePreviews.value) URL.revokeObjectURL(preview)
+  newImagePreviews.value = []
+}
 const descriptionLength = computed(() => [...form.description.normalize('NFC').trim()].length)
 const live = ticket => active && ticket === revision && identity() === owner
   && owner !== null && parseDeviceEditHash(window.location.hash).id === props.id
@@ -36,9 +44,13 @@ function clearDraft() {
   loaded.value = false; busy.value = false; needsReload.value = true
   optionsLoading.value = false; optionsError.value = ''; deviceTypes.value = []
   Object.assign(form, { code: '', device_type_id: '', name: '', description: '', available_flag: '1' })
-  if (newImagePreview.value) URL.revokeObjectURL(newImagePreview.value)
+  revokeNewImagePreviews()
+  existingImages.value = []
+  deletedImageIds.value = []
+  newImages.value = []
+  newImagePreviews.value = []
   if (newImageInput.value) newImageInput.value.value = ''
-  errors.value = {}; step.value = 'edit'; currentImage.value = null; newImage.value = null; newImagePreview.value = ''
+  errors.value = {}; step.value = 'edit'
 }
 watch(identity, (value, previous) => {
   if (previous !== undefined && value !== previous) {
@@ -88,6 +100,23 @@ function publicItem(data) {
     && typeof data.description === 'string' && (data.available_flag === 0 || data.available_flag === 1)
     && Number.isInteger(data.device_type_id) && data.device_type_id > 0
     && ['free', 'borrowed'].includes(data.loan_status)
+    && Array.isArray(data.images)
+    && data.images.length <= 10
+    && new Set(data.images.map(image => image?.id)).size === data.images.length
+    && data.images.every((image, index) => image && Number.isSafeInteger(image.id) && image.id > 0
+      && typeof image.file_name === 'string' && /^[a-zA-Z0-9_-]+\.(?:png|jpe?g|gif)$/i.test(image.file_name)
+      && Number.isSafeInteger(image.sort_order) && image.sort_order > 0
+      && (index === 0 || data.images[index - 1].sort_order < image.sort_order))
+    && (data.images.length === 0 ? data.image === null : data.image
+      && ['id', 'file_name', 'sort_order'].every(key => data.image[key] === data.images[0][key]))
+}
+
+function matchingUpdatedImages(images) {
+  const retained = retainedImages.value, originalIds = new Set(existingImages.value.map(image => image.id))
+  const maxOrder = Math.max(0, ...existingImages.value.map(image => image.sort_order))
+  return images.length === finalImageCount.value && images.every((image, index) => index < retained.length
+    ? ['id', 'file_name', 'sort_order'].every(key => image[key] === retained[index][key])
+    : !originalIds.has(image.id) && image.sort_order === maxOrder + index - retained.length + 1)
 }
 
 async function load() {
@@ -109,7 +138,10 @@ async function load() {
       description: data.description,
       available_flag: String(data.available_flag),
     })
-    currentImage.value = data.image?.file_name ?? null
+    existingImages.value = data.images.map(image => ({ ...image }))
+    deletedImageIds.value = []
+    newImages.value = []
+    revokeNewImagePreviews()
     loaded.value = true; needsReload.value = false
     focus(title, ticket)
   } catch (error) {
@@ -141,7 +173,12 @@ function edit(issues = {}) {
   step.value = 'edit'; errors.value = issues; notice.value = ''
   const ticket = revision
   nextTick(() => {
-    if (live(ticket)) formElement.value?.elements.namedItem(Object.keys(issues)[0] || 'code')?.focus()
+    if (!live(ticket)) return
+    const field = Object.keys(issues)[0] || 'code'
+    const name = ['images', 'image', 'delete_image_ids'].includes(field) ? 'images[]' : field
+    const control = formElement.value?.elements.namedItem(name)
+    if (typeof control?.focus === 'function') control.focus()
+    else control?.[0]?.focus()
   })
 }
 
@@ -157,10 +194,16 @@ function validate() {
   else if ([...name].length > 100) issues.name = 'Không nhập quá 100 ký tự.'
   if (!form.description.trim()) issues.description = 'Hãy nhập mô tả.'
   else if (descriptionLength.value > 1000) issues.description = 'Không nhập quá 1000 ký tự.'
-  if (newImage.value) {
-    const file = newImage.value, extension = file.name.split('.').pop()?.toLowerCase()
-    if (!['jpg', 'jpeg', 'png', 'gif'].includes(extension) || !['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) issues.image = 'Ảnh thiết bị phải là ảnh jpg, jpeg, png hoặc gif.'
-    else if (file.size > 2 * 1024 * 1024) issues.image = 'Ảnh thiết bị không vượt quá 2MB.'
+  const finalCount = finalImageCount.value
+  if (new Set(deletedImageIds.value).size !== deletedImageIds.value.length
+    || deletedImageIds.value.some(id => !Number.isSafeInteger(id) || !existingImages.value.some(image => image.id === id))) issues.delete_image_ids = 'Lựa chọn ảnh cần xóa không hợp lệ. Hãy kiểm tra lại.'
+  if (finalCount < 1) issues.images = 'Thiết bị phải giữ hoặc thêm ít nhất 1 ảnh.'
+  else if (finalCount > 10) issues.images = 'Thiết bị chỉ được giữ hoặc thêm tối đa 10 ảnh.'
+  for (let index = 0; index < newImages.value.length; index++) {
+    const file = newImages.value[index], extension = file.name.split('.').pop()?.toLowerCase()
+    if (!['jpg', 'jpeg', 'png', 'gif'].includes(extension) || !['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) issues.images = `Ảnh thứ ${index + 1}: phải là ảnh jpg, jpeg, png hoặc gif.`
+    else if (file.size < 1) issues.images = `Ảnh thứ ${index + 1}: dung lượng ảnh không hợp lệ.`
+    else if (file.size > 2 * 1024 * 1024) issues.images = `Ảnh thứ ${index + 1}: không vượt quá 2 MiB.`
   }
   if (!['0', '1'].includes(form.available_flag)) issues.available_flag = 'Hãy chọn tình trạng thiết bị.'
   return issues
@@ -168,12 +211,20 @@ function validate() {
 
 function onNewImageChange(event) {
   if (busy.value) return
-  const file = event.target.files?.[0] ?? null
-  if (!file) return
-  if (newImagePreview.value) URL.revokeObjectURL(newImagePreview.value)
-  newImage.value = file
-  newImagePreview.value = file ? URL.createObjectURL(file) : ''
+  revokeNewImagePreviews()
+  newImages.value = Array.from(event.target.files ?? [])
+  newImagePreviews.value = newImages.value.map(file => URL.createObjectURL(file))
+  delete errors.value.images
   delete errors.value.image
+}
+
+function toggleDeleteImage(imageId) {
+  if (busy.value || !Number.isSafeInteger(imageId) || !existingImages.value.some(image => image.id === imageId)) return
+  const index = deletedImageIds.value.indexOf(imageId)
+  if (index >= 0) deletedImageIds.value.splice(index, 1)
+  else deletedImageIds.value.push(imageId)
+  delete errors.value.images
+  delete errors.value.delete_image_ids
 }
 
 async function submit() {
@@ -189,7 +240,8 @@ async function submit() {
   payload.set('name', form.name.normalize('NFC').trim())
   payload.set('description', form.description.normalize('NFC').trim())
   payload.set('available_flag', form.available_flag)
-  if (newImage.value) payload.set('image', newImage.value)
+  for (const id of deletedImageIds.value) payload.append('delete_image_ids[]', String(id))
+  for (const file of newImages.value) payload.append('images[]', file)
 
   busy.value = true; notice.value = ''; errors.value = {}
   try {
@@ -199,12 +251,14 @@ async function submit() {
     if (!live(ticket)) return
     if (code !== 200 || (updating ? !publicItem(data)
       || ['code', 'name', 'description', 'device_type_id', 'available_flag'].some(key => String(data[key]) !== payload.get(key))
+      || !matchingUpdatedImages(data.images)
       : data?.valid !== true)) {
       throw new ApiError('Phản hồi không hợp lệ.', { kind: 'response' })
     }
     if (updating) {
-      if (newImagePreview.value) URL.revokeObjectURL(newImagePreview.value)
-      newImage.value = null; newImagePreview.value = ''
+      revokeNewImagePreviews()
+      newImages.value = []
+      deletedImageIds.value = []
       step.value = 'done'; focus(title, ticket)
     } else {
       form.name = payload.get('name'); form.description = payload.get('description')
@@ -213,7 +267,7 @@ async function submit() {
   } catch (error) {
     if (!live(ticket)) return
     if (error.kind === 'http' && error.status === 422) {
-      const fields = Object.fromEntries(Object.entries(error.errors).filter(([key, value]) => (key in labels || key === 'image') && typeof value === 'string'))
+      const fields = Object.fromEntries(Object.entries(error.errors).filter(([key, value]) => (key in labels || ['image', 'images', 'delete_image_ids'].includes(key)) && typeof value === 'string'))
       edit(fields); notice.value = 'Vui lòng kiểm tra lại thông tin.'
       return
     } else if (error.kind === 'http' && error.status === 404) {
@@ -285,23 +339,31 @@ async function submit() {
               <div>
                 <label>{{ labels.available_flag }} <span aria-hidden="true">*</span></label>
                 <div class="flag-row">
-                  <label><input type="radio" v-model="form.available_flag" id="available_flag-1" value="1" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Không hỏng</label>
-                  <label><input type="radio" v-model="form.available_flag" id="available_flag-0" value="0" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Hỏng</label>
+                  <label><input type="radio" v-model="form.available_flag" id="available_flag-1" name="available_flag" value="1" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Không hỏng</label>
+                  <label><input type="radio" v-model="form.available_flag" id="available_flag-0" name="available_flag" value="0" :disabled="busy" :aria-invalid="!!errors.available_flag" /> Hỏng</label>
                 </div>
                 <p v-if="errors.available_flag" class="error">{{ errors.available_flag }}</p>
                 <p v-else class="hint">{{ hints.available_flag }}</p>
               </div>
-              <div>
-                <label for="current_image">Ảnh hiện tại</label>
-                <div v-if="currentImage" class="image-row"><img class="preview" :src="`${backendOrigin}/web/device/${encodeURIComponent(currentImage)}`" :alt="`Ảnh hiện tại ${form.name}`" /><span class="image-label">{{ currentImage }}</span></div>
-                <div v-else class="image-empty">Chưa có ảnh</div>
-              </div>
-              <div>
-                <label for="new_image">Ảnh mới (để trống để giữ ảnh hiện tại)</label>
-                <input id="new_image" name="image" ref="newImageInput" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" :disabled="busy" @change="onNewImageChange" />
-                <p v-if="errors.image" class="error">{{ errors.image }}</p>
-                <img v-if="newImagePreview" class="preview" :src="newImagePreview" alt="Xem trước ảnh mới" />
-              </div>
+              <fieldset :aria-invalid="!!imageError" :aria-describedby="imageError ? 'images-error image-count image-hint' : 'image-count image-hint'">
+                <legend>Ảnh thiết bị (tối đa 10 ảnh)</legend>
+                <p id="image-hint" class="hint">Chọn Xóa cho từng ảnh. Không thay đổi khi không chọn ảnh mới và không chọn Xóa. Ảnh giữ nguyên thứ tự; ảnh mới được thêm cuối theo thứ tự đã chọn.</p>
+                <p id="image-count" role="status">Giữ {{ retainedImages.length }} ảnh; xóa {{ deletedImageIds.length }} ảnh; thêm {{ newImages.length }} ảnh; tổng cuối {{ finalImageCount }} / 10 ảnh.</p>
+                <div v-for="image in existingImages" :key="image.id" class="image-row">
+                  <img class="preview" :src="`${backendOrigin}/web/device/${encodeURIComponent(image.file_name)}`" :alt="`Ảnh thiết bị ${image.sort_order}`" />
+                  <span class="image-label">Ảnh {{ image.sort_order }}</span>
+                  <button type="button" class="secondary" :aria-label="`${deletedImageIds.includes(image.id) ? 'Bỏ chọn xóa' : 'Xóa'} ảnh ${image.sort_order}`" :aria-pressed="deletedImageIds.includes(image.id)" :disabled="busy" @click="toggleDeleteImage(image.id)">
+                    {{ deletedImageIds.includes(image.id) ? 'Bỏ chọn Xóa' : 'Xóa' }}
+                  </button>
+                </div>
+                <p v-if="!existingImages.length" class="image-empty">Chưa có ảnh</p>
+                <label for="new_image">Thêm ảnh mới</label>
+                <input id="new_image" name="images[]" ref="newImageInput" type="file" multiple accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" :disabled="busy" :aria-invalid="!!imageError" :aria-describedby="imageError ? 'images-error image-hint' : 'image-hint'" @change="onNewImageChange" />
+                <p v-if="imageError" id="images-error" class="error" role="alert">{{ imageError }}</p>
+                <div v-if="newImagePreviews.length" class="new-image-list">
+                  <img v-for="(preview, index) in newImagePreviews" :key="preview" class="preview" :src="preview" :alt="`Xem trước ảnh mới ${index + 1}`" />
+                </div>
+              </fieldset>
             </div>
             <div class="actions"><a href="#/devices">Hủy</a><button type="submit" :disabled="busy || optionsLoading || !!optionsError || suggesting">{{ busy ? 'Đang kiểm tra…' : 'Xác nhận' }}</button></div>
           </form>
@@ -313,7 +375,9 @@ async function submit() {
               <dt>Tên thiết bị</dt><dd>{{ form.name.trim() }}</dd>
               <dt>Mô tả</dt><dd>{{ form.description.trim() || 'Không có mô tả' }}</dd>
               <dt>Tình trạng</dt><dd>{{ form.available_flag === '1' ? 'Không hỏng' : 'Hỏng' }}</dd>
-              <dt>Ảnh mới</dt><dd>{{ newImagePreview ? 'Đã chọn ảnh mới (sẽ thay thế ảnh hiện tại)' : 'Giữ ảnh hiện tại' }}</dd>
+              <dt>Thay đổi ảnh</dt><dd>Giữ {{ retainedImages.length }} ảnh; xóa {{ deletedImageIds.length }} ảnh; thêm {{ newImages.length }} ảnh; tổng cuối {{ finalImageCount }} ảnh</dd>
+              <dt>Ảnh giữ lại</dt><dd>{{ retainedImages.map(image => `Ảnh ${image.sort_order}`).join(', ') || 'Không có' }}</dd>
+              <dt>Ảnh mới (thêm cuối)</dt><dd>{{ newImages.map(file => file.name).join(', ') || 'Không có' }}</dd>
             </dl>
             <template #actions><button class="secondary" type="button" :disabled="busy" @click="edit()">Sửa lại</button><button type="button" :disabled="busy" @click="submit">{{ busy ? 'Đang cập nhật…' : 'Cập nhật' }}</button></template>
           </AppDialog>
@@ -338,7 +402,10 @@ async function submit() {
 h1 { color: #164e83; font-size: clamp(24px, 3vw, 30px); }
 h2 { font-size: 20px; color: #214d78; }
 .panel { padding: clamp(18px, 4vw, 32px); border: 1px solid #d8e3ef; border-radius: 12px; background: white; }
-.fields { display: grid; gap: 1rem; }
+.fields { display: grid; gap: 1rem; min-width: 0; }
+.fields > *, fieldset, input, select, textarea { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.flag-row { flex-wrap: wrap; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #2674bf; outline-offset: 3px; }
 .form-row, .fields > div { display: flex; flex-direction: column; gap: 4px; }
 input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #b9cde1; border-radius: 7px; color: #17324d; background: white; font: inherit; }
 .flag-row { display: flex; gap: 20px; align-items: center; }
@@ -363,6 +430,11 @@ dd { margin: 0 0 .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .panel > ol li span { display: block; }
 .flag-row input { width: auto; }
 .image-row { flex-wrap: wrap; }
+fieldset { border: 1px solid #d8e3ef; border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+fieldset legend { padding: 0 6px; font-weight: 700; color: #214d78; }
+.image-row button.secondary { margin: 0; min-height: 44px; border: 1px solid #b9cde1; border-radius: 8px; background: white; color: #214d78; }
+.new-image-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.new-image-list .preview { width: 120px; height: 90px; border: 1px solid #d8e3ef; border-radius: 8px; }
 @media (max-width: 600px) { .page { padding: 0; margin: 0 auto; } .actions > * { flex: 1 1 100%; } }
 .success { color: #10745a; background: #e4f7ef; padding: 10px 14px; border-radius: 6px; margin: 1rem 0; }
 </style>

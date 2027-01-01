@@ -1,5 +1,7 @@
 # T5-C03 — NC No18: Popup trả và nhiều ảnh khi trả
 
+> **Đối chiếu B02 — 01/01/2027 UTC+7:** [#63/PR79](<t5-b02-device-multi-image-edit.md>) nay **In Progress, chưa merge/Completed**, [dependency đã ghi/gỡ blocked](https://github.com/Nanromii/team_16_no_1/issues/63#issuecomment-8272541494). #41 Closed/PR56 merged; #62 Closed/PR73 approved/merged main `db79eeb`; ô acceptance cuối body #62 còn stale không phải thiếu gate kỹ thuật B01. Các câu #63 còn blocked/thiếu smoke ở audit30/12 mục8–9 là snapshot khi đó, không phải trạng thái01/01; không sửa số test/checklist C03 hoặc bịa smoke B01/B02 mới.
+
 ## 1. Trạng thái, nguồn và phạm vi
 
 **30/12/2026 UTC+7 — Completed: A review COMMENTED đã xử lý; PR76 merged main703efc4/#66Closed, CI exact HEAD/main SUCCESS2/2 và smoke mới29loan unit+70outcome+36return-popup PASS. Xem mục9; full regression trước merge giữ đúng source/ngày.**

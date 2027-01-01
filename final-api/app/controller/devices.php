@@ -142,25 +142,32 @@ class DeviceController
         if (!in_array($step, ['validate', 'update'], true)) {
             throw new ApiException(422, 'Bước sửa không hợp lệ.', ['step' => 'Hãy chọn validate hoặc update.']);
         }
-        [$data, $file] = $this->validateForm($input, false);
-        $this->model->validateWrite($data, $id);
+        [$data, $filePayload, $deleteImageIds] = $this->validateForm($input, false);
+        $legacyReplacement = ($filePayload['field'] ?? null) === 'image';
+        if ($legacyReplacement && $deleteImageIds !== []) {
+            throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                'delete_image_ids' => 'Không kết hợp ảnh thay thế cũ với danh sách xóa ảnh.',
+            ]);
+        }
+        $this->model->validateWrite($data, $id, $deleteImageIds, $filePayload['count'] ?? 0, $legacyReplacement);
         if ($step === 'validate') {
             json_response(true, 'Thông tin hợp lệ.', ['valid' => true]);
         }
-        $item = $this->model->update($id, $data, $file);
+        $item = $this->model->updateMany($id, $data, $filePayload['files'] ?? [], $filePayload['field'] ?? null, $deleteImageIds);
         json_response(true, 'Bạn đã cập nhật thành công thiết bị.', $item);
     }
 
     private function validatePostFields(array $input, bool $create): void
     {
         $errors = [];
-        foreach (array_diff(array_keys($input), ['step', 'code', 'device_type_id', 'name', 'description', 'available_flag']) as $field) {
+        foreach (array_diff(array_keys($input), ['step', 'code', 'device_type_id', 'name', 'description', 'available_flag', 'delete_image_ids']) as $field) {
             $errors[$field] = 'Không gửi trường ngoài hợp đồng; ID chỉ nằm trong query.';
         }
-        $allowedFiles = $create ? ['image', 'images'] : ['image'];
-        $unexpectedMessage = $create
-            ? 'Chỉ gửi ảnh trong trường image hoặc images[].'
-            : 'Chỉ gửi một ảnh trong trường image.';
+        if ($create && array_key_exists('delete_image_ids', $input)) {
+            $errors['delete_image_ids'] = 'Danh sách xóa ảnh chỉ được gửi khi sửa thiết bị.';
+        }
+        $allowedFiles = ['image', 'images'];
+        $unexpectedMessage = 'Chỉ gửi ảnh trong trường image hoặc images[].';
         foreach (array_diff(array_keys($_FILES), $allowedFiles) as $field) {
             $errors[$field] = $unexpectedMessage;
         }
@@ -177,32 +184,69 @@ class DeviceController
     {
         $errors = [];
         $data = [];
+        $deleteImageIds = [];
         try {
             $data = $this->validateFields($input, $create);
         } catch (ApiException $error) {
             if ($error->status !== 422) throw $error;
             $errors = $error->errors;
         }
-        $fileResult = null;
+        if (!$create) {
+            if (array_key_exists('delete_image_ids', $input)) {
+                $rawIds = $input['delete_image_ids'];
+                if (!is_array($rawIds) || !array_is_list($rawIds) || $rawIds === []) {
+                    $errors['delete_image_ids'] = 'Danh sách ID ảnh xóa phải là mảng ID hợp lệ.';
+                } else {
+                    $seen = [];
+                    foreach ($rawIds as $rawId) {
+                        if (!is_string($rawId) || !preg_match('/^[1-9][0-9]*$/D', $rawId)
+                            || filter_var($rawId, FILTER_VALIDATE_INT) === false
+                            || (int) $rawId > 4294967295) {
+                            $errors['delete_image_ids'] = 'Danh sách ID ảnh xóa chứa ID không hợp lệ.';
+                            break;
+                        }
+                        $id = (int) $rawId;
+                        if (isset($seen[$id])) {
+                            $errors['delete_image_ids'] = 'Danh sách ID ảnh xóa không được trùng.';
+                            break;
+                        }
+                        $seen[$id] = true;
+                        $deleteImageIds[] = $id;
+                    }
+                }
+            }
+        }
+        $fileResult = $create ? null : ['field' => null, 'files' => [], 'count' => 0];
         try {
             if ($create) {
                 $fileResult = $this->extractCreateImages();
-            } elseif (!array_key_exists('image', $_FILES)) {
-                // Keep the existing primary image when editing without a file.
-            } elseif (!is_array($_FILES['image'])) {
-                throw upload_field_error('image', 'Tệp tải lên không hợp lệ.');
-            } elseif (($_FILES['image']['error'] ?? null) === UPLOAD_ERR_NO_FILE) {
-                // A native empty file input means keep the existing image.
             } else {
-                upload_validate_image_file($_FILES['image'], 'image', 'device');
-                $fileResult = $_FILES['image'];
+                $hasSingle = array_key_exists('image', $_FILES);
+                $hasMulti = array_key_exists('images', $_FILES);
+                if ($hasSingle && $hasMulti) {
+                    throw upload_field_error('images', 'Chỉ gửi một trong hai trường image hoặc images[].');
+                }
+                if ($hasSingle) {
+                    if (!is_array($_FILES['image'])) {
+                        throw upload_field_error('image', 'Tệp tải lên không hợp lệ.');
+                    }
+                    if (($_FILES['image']['error'] ?? null) === UPLOAD_ERR_NO_FILE) {
+                        // Native empty file input means keep existing images.
+                    } else {
+                        upload_validate_image_file($_FILES['image'], 'image', 'device');
+                        $fileResult = ['field' => 'image', 'files' => [$_FILES['image']], 'count' => 1];
+                    }
+                } elseif ($hasMulti) {
+                    $extracted = $this->extractUpdateImages();
+                    $fileResult = $extracted;
+                }
             }
         } catch (ApiException $error) {
             if ($error->status !== 422) throw $error;
             $errors = array_merge($errors, $error->errors);
         }
         if ($errors !== []) throw new ApiException(422, 'Thông tin không hợp lệ.', $errors);
-        return [$data, $fileResult];
+        return $create ? [$data, $fileResult] : [$data, $fileResult, $deleteImageIds];
     }
 
     /**
@@ -289,6 +333,74 @@ class DeviceController
         }
 
         return ['field' => 'images', 'files' => $files];
+    }
+
+    private function extractUpdateImages(): array
+    {
+        $raw = $_FILES['images'] ?? null;
+        $requiredKeys = ['name', 'type', 'tmp_name', 'error', 'size'];
+        if (!is_array($raw)) {
+            throw upload_field_error('images', 'Tệp tải lên không hợp lệ.');
+        }
+        foreach ($requiredKeys as $key) {
+            if (!array_key_exists($key, $raw) || !is_array($raw[$key]) || !array_is_list($raw[$key])) {
+                throw upload_field_error('images', 'Hãy gửi danh sách ảnh hợp lệ qua trường images[].');
+            }
+        }
+        $count = count($raw['name']);
+        foreach ($requiredKeys as $key) {
+            if (count($raw[$key]) !== $count) {
+                throw upload_field_error('images', 'Danh sách ảnh tải lên không đồng nhất.');
+            }
+        }
+        if ($count < 1 || $count > DeviceModel::MAX_CREATE_IMAGES) {
+            throw upload_field_error('images', 'Hãy gửi từ 1 đến ' . DeviceModel::MAX_CREATE_IMAGES . ' ô ảnh hợp lệ.');
+        }
+        // Only a native, single empty input means no new images. Reject malformed
+        // slots even when every error value claims UPLOAD_ERR_NO_FILE.
+        $allEmpty = true;
+        foreach ($raw['error'] as $slotError) {
+            if ($slotError !== UPLOAD_ERR_NO_FILE) {
+                $allEmpty = false;
+                break;
+            }
+        }
+        if ($allEmpty) {
+            if ($count !== 1 || $raw['name'][0] !== '' || $raw['tmp_name'][0] !== ''
+                || $raw['type'][0] !== '' || $raw['size'][0] !== 0) {
+                throw upload_field_error('images', 'Ô ảnh trống không hợp lệ.');
+            }
+            return ['field' => null, 'files' => [], 'count' => 0];
+        }
+
+        $files = [];
+        for ($index = 0; $index < $count; ++$index) {
+            $name = $raw['name'][$index];
+            $type = $raw['type'][$index];
+            $tmpName = $raw['tmp_name'][$index];
+            $error = $raw['error'][$index];
+            $size = $raw['size'][$index];
+            if (!is_string($name) || !is_string($type) || !is_string($tmpName) || !is_int($error) || !is_int($size)) {
+                throw upload_field_error('images', 'Ảnh thứ ' . ($index + 1) . ': Tệp tải lên không hợp lệ.');
+            }
+            $single = [
+                'name' => $name,
+                'type' => $type,
+                'tmp_name' => $tmpName,
+                'error' => $error,
+                'size' => $size,
+            ];
+            try {
+                upload_validate_image_file($single, 'images', 'device');
+            } catch (ApiException $uploadError) {
+                if ($uploadError->status === 422 && isset($uploadError->errors['images'])) {
+                    throw upload_field_error('images', 'Ảnh thứ ' . ($index + 1) . ': ' . $uploadError->errors['images']);
+                }
+                throw $uploadError;
+            }
+            $files[] = $single;
+        }
+        return ['field' => 'images', 'files' => $files, 'count' => count($files)];
     }
 
     private function validateFields(array $input, bool $create): array
