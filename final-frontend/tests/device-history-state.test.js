@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createDeviceState } from '../src/composables/deviceState.js'
-import { createHistoryState } from '../src/composables/historyState.js'
+import { buildHistoryCsvUrl, createHistoryState } from '../src/composables/historyState.js'
 import { ApiError } from '../src/services/api.js'
 const response = (items = [], page = 1, total = items.length, size = 10) => ({ data: { items, pagination: { page, per_page: size, total, total_pages: Math.max(1, Math.ceil(total / size)) } } })
 const denied = () => new ApiError('Forbidden', { status: 403, errors: {} })
@@ -98,6 +98,20 @@ test('No11 checkbox all -> overdue -> all sends only string 1 when checked', asy
   const calls = []; const state = createHistoryState({ api: { get: (_, query) => { calls.push(query); return response() } } })
   await state.search(); state.draftFilters.overdue = '1'; await state.search(); state.draftFilters.overdue = ''; await state.search()
   assert.deepEqual(calls.map(q => q.overdue), [undefined, '1', undefined])
+})
+
+test('No11 CSV URL uses applied filters only and encodes UTF-8 values', async () => {
+  const state = createHistoryState({ api: { get: (_, query) => response([], 1, 0, query.per_page) } })
+  state.draftFilters.device_q = 'Máy & 100%'
+  state.draftFilters.borrower_q = 'Người + tên'
+  state.draftFilters.overdue = '1'
+  await state.search()
+  state.draftFilters.device_q = 'draft only'
+  const url = new URL(buildHistoryCsvUrl('http://127.0.0.1:8000/app/controller/', state.appliedFilters.value))
+  assert.equal(url.pathname, '/app/controller/history_csv.php')
+  assert.equal(url.searchParams.get('device_q'), 'Máy & 100%')
+  assert.equal(url.searchParams.get('borrower_q'), 'Người + tên')
+  assert.equal(url.searchParams.get('overdue'), '1')
 })
 
 test('No11 403 clears data, blocks later requests and pending response after unmount', async () => {

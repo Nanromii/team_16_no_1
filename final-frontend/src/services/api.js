@@ -98,11 +98,71 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = globalThis
     return envelope
   }
 
+  async function download(endpoint, query = {}) {
+    if (!/^[a-z][a-z0-9_]*\.php$/.test(endpoint)) {
+      throw new TypeError('Endpoint phải là tên tệp .php; truyền query riêng.')
+    }
+    if (!isObject(query)) throw new TypeError('Query phải là object.')
+    const url = new URL(`${baseUrl.replace(/\/+$/, '')}/${endpoint}`)
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined || value === null || value === '') continue
+      if (typeof value !== 'string' && (typeof value !== 'number' || !Number.isFinite(value))) {
+        throw new TypeError('Query chỉ nhận chuỗi, số hữu hạn hoặc flag dùng 0/1.')
+      }
+      url.searchParams.append(key, String(value))
+    }
+
+    let response
+    try {
+      response = await fetchImpl(url.toString(), {
+        method: 'GET',
+        credentials: 'include',
+        headers: new Headers({ Accept: 'text/csv' }),
+      })
+    } catch {
+      throw new ApiError('Không thể kết nối tới API.', { kind: 'network' })
+    }
+
+    const contentType = response.headers.get('content-type') || ''
+    if (!response.ok) {
+      let envelope
+      try {
+        envelope = await response.json()
+      } catch {
+        throw new ApiError('Không thể tải tệp CSV.', {
+          status: response.status, kind: 'response',
+        })
+      }
+      throw new ApiError(typeof envelope?.message === 'string'
+        ? envelope.message
+        : 'Không thể tải tệp CSV.', {
+        status: response.status,
+        code: typeof envelope?.code === 'number' ? envelope.code : response.status,
+        data: envelope?.data ?? null,
+        errors: isObject(envelope?.errors) ? envelope.errors : {},
+        kind: 'http',
+      })
+    }
+    if (!/^text\/csv(?:;|$)/i.test(contentType.trim())) {
+      throw new ApiError('Máy chủ không trả tệp CSV hợp lệ.', {
+        status: response.status, kind: 'response',
+      })
+    }
+
+    const disposition = response.headers.get('content-disposition') || ''
+    const match = /(?:^|;)\s*filename="([^"]+)"/i.exec(disposition)
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] || 'borrow_history.csv',
+    }
+  }
+
   return {
     get: (endpoint, query) => request('GET', endpoint, undefined, query),
     post: (endpoint, body = {}, query) => request('POST', endpoint, body, query),
     put: (endpoint, body, query) => request('PUT', endpoint, body, query),
     delete: (endpoint, query) => request('DELETE', endpoint, undefined, query),
+    download,
     refreshSession,
   }
 }

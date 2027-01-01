@@ -1,6 +1,15 @@
 import { computed, reactive, ref } from 'vue'
 import { ApiError } from '../services/api.js'
 
+export function buildHistoryCsvUrl(apiBaseUrl, filters) {
+  const url = new URL(`${String(apiBaseUrl).replace(/\/+$/, '')}/history_csv.php`)
+  for (const key of ['device_q', 'borrower_q', 'overdue']) {
+    const value = filters?.[key]
+    if (typeof value === 'string' && value !== '') url.searchParams.set(key, value)
+  }
+  return url.toString()
+}
+
 export function createHistoryState({ api, storage, storageKey = 'no11.search.v1', routeOverdue = null }) {
   let saved
   try { saved = JSON.parse(storage?.getItem(storageKey) || 'null') } catch { /* Optional preferences. */ }
@@ -14,6 +23,7 @@ export function createHistoryState({ api, storage, storageKey = 'no11.search.v1'
     applied = { device_q: '', borrower_q: '', overdue: routeOverdue === '1' ? '1' : '' }
   }
   const draftFilters = reactive({ ...applied })
+  const appliedFilters = ref({ ...applied })
   const items = ref([])
   const loading = ref(false)
   const error = ref('')
@@ -66,6 +76,7 @@ export function createHistoryState({ api, storage, storageKey = 'no11.search.v1'
       }
 
       applied = filters
+      appliedFilters.value = { ...filters }
       items.value = data.items
       pagination.total = result.total
       pagination.total_pages = result.total_pages
@@ -129,6 +140,7 @@ export function createHistoryState({ api, storage, storageKey = 'no11.search.v1'
     search,
     changePerPage,
     goToPage,
+    appliedFilters,
     dispose,
   }
 }

@@ -52,6 +52,39 @@ test('import và tạo client không fetch; GET announcement không cần sessio
   assert.equal(calls[0].headers.has('Content-Type'), false)
 })
 
+test('download CSV dùng credentials, kiểm content-type/attachment và không biến JSON lỗi thành file', async () => {
+  const csv = new Response('\uFEFFSTT,Mã thiết bị\n', {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=UTF-8',
+      'Content-Disposition': 'attachment; filename="borrow_history_20270101_120000.csv"',
+    },
+  })
+  const { client, calls } = harness([csv])
+  const result = await client.download('history_csv.php', {
+    device_q: 'Máy & 100%',
+    borrower_q: 'Người + tên',
+    overdue: '1',
+  })
+  assert.equal(result.filename, 'borrow_history_20270101_120000.csv')
+  assert.equal(await result.blob.text(), 'STT,Mã thiết bị\n')
+  const url = new URL(calls[0].url)
+  assert.equal(url.pathname, '/app/controller/history_csv.php')
+  assert.equal(url.searchParams.get('device_q'), 'Máy & 100%')
+  assert.equal(calls[0].credentials, 'include')
+  assert.equal(calls[0].headers.get('Accept'), 'text/csv')
+
+  const denied = harness([
+    jsonResponse(null, 403, 'Phiên admin không còn quyền truy cập.', { session: 'Hết phiên.' }),
+  ])
+  await assert.rejects(denied.client.download('history_csv.php'), (error) => {
+    checkError(error, 403)
+    assert.equal(error.kind, 'http')
+    assert.equal(error.message, 'Phiên admin không còn quyền truy cập.')
+    return true
+  })
+})
+
 test('base URL môi trường và query UTF-8, số, flag 0/1, mảng PHP; không tự đổi snake_case', async () => {
   const { client, calls } = harness([jsonResponse(announcementPage)], 'http://127.0.0.1:9000/app/controller/')
   await client.get('devices.php', {
