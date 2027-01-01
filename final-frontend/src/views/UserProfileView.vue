@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import api from '../services/api.js'
 import { syncSession } from '../services/authSession.js'
 import { buildUserAvatarUrl } from '../utils/navigation.js'
@@ -74,6 +74,12 @@ async function handleProfileSubmit() {
     avatarInput.value.value = ''
   }
 }
+
+// Clearing reactive state must also release the browser's native FileList on
+// 403, unknown outcomes and session-sync failures (not only profile submit).
+watch(avatarFile, (file) => {
+  if (!file && avatarInput.value) avatarInput.value.value = ''
+}, { flush: 'sync' })
 
 onMounted(() => {
   loadProfile()

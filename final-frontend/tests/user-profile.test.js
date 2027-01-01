@@ -378,12 +378,17 @@ test('uncertain password outcomes and malformed success cannot be unlocked by a 
         },
       },
       onSessionRefresh: async () => { refreshes += 1; return { authenticated: true, role: 'user' } },
+      createPreviewUrl: () => 'blob:unknown-draft',
+      revokePreviewUrl: () => {},
     })
     await state.loadProfile()
+    state.selectAvatarFile(new File(['x'], 'draft.png', { type: 'image/png' }))
     fillPasswords(state)
     await state.submitPasswordChange()
     assert.equal(state.passwordUncertain.value, true)
     assert.equal(state.passwordForm.password, '')
+    assert.equal(state.avatarFile.value, null)
+    assert.equal(state.avatarPreviewUrl.value, '')
     await state.loadProfile()
     assert.equal(state.passwordUncertain.value, true)
     fillPasswords(state)

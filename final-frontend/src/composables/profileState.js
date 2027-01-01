@@ -375,6 +375,7 @@ export function createProfileState({
       if (isUncertainWriteError(error)) {
         passwordUncertain.value = true
         clearPasswordInputs()
+        clearAvatarSelection()
         passwordError.value = 'Không thể xác nhận kết quả đổi mật khẩu (mất kết nối hoặc lỗi máy chủ). Vui lòng tải lại trang hoặc kiểm tra đăng nhập trước khi thử lại.'
         return
       }

@@ -1,6 +1,8 @@
 # T4-B03 — Đăng ký và sửa thiết bị (No9/No10)
 
 > **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
+>
+> **No10 NC — 01/01/2027 UTC+7:** [T5-B02 #63/PR79](<t5-b02-device-multi-image-edit.md>) **In Progress, chưa merge/Completed**; mở rộng thêm/xóa riêng ảnh và giữ BB của hồ sơ này. #41 Closed/PR56 merged; #62 Closed/PR73 approved/merged `db79eeb`; body #62 có ô acceptance cũ chưa tick, không gọi thiếu gate kỹ thuật hoặc suy có smoke mới. Contract hiện hành PR79 ở checkpoint B02; mọi kết quả T4 phía dưới giữ nguyên.
 
 > **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
 

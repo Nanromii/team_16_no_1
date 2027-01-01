@@ -137,7 +137,7 @@ Toàn bộ ảnh chụp sử dụng tài khoản thử nghiệm giả (`demo.no1
 5. Bổ sung test classroom-only shared-avatar, lỗi lưu tệp, COMMIT đã ghi nhưng mất ACK (hồ sơ và mật khẩu), cleanup/unlink sau commit lỗi vẫn `200`. Test unknown có nhãn injection; không tự nhận crash máy/DB+filesystem atomic.
 6. Đồng bộ README, PROGRESS, DB guide, setup, API contract/client, auth, upload, Header, handoff và banner checkpoint T4. Giữ lịch sử/nguồn yêu cầu và các ô tổng T5 chưa tick. B feedback là PR comment, `reviews=[]`, không GitHub APPROVED.
 
-### Matrix chạy mới trước đồng bộ main
+### Matrix chạy mới và chạy lại sau đồng bộ main `bd66fb1`
 
 Môi trường **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32**. DB mới `no1_t5_a01_audit` trên instance loopback riêng port3377, không3306; API/session/upload copy riêng và schema/seed chỉ nạp vào DB disposable. Không gửi SMTP, không sửa config/runtime/CI toàn máy.
 
@@ -147,12 +147,12 @@ Môi trường **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32**. DB mới
 | No15 CLI/HTTP/PDO + PHP-CGI413 | đủ nhánh, không skip HTTP/CGI, cleanup | **87/87 PASS** |
 | Auth / Login / Upload | không hồi quy shared helpers | **46/46 + 54/54 + 48/48 PASS** |
 | A02 quản lý user/reset / A03 đăng ký/kích hoạt | HTTP/DB isolated, không SMTP live | **101/101 + 92/92 PASS** |
-| Node unit / production build | đúng runtime pin, không skip | **187/187 PASS**, build **84 modules** |
-| [Browser suite No15](<../../final-frontend/tests/user-profile.browser.mjs>) Vue→PHP→DB | own email, validate/accessibility/Tab, upload/File cleanup, Header/login-time/F5, mobile360, wrong current, Unicode32, cross-form disable, rotated CSRF next-write, unknown/no-replay, logout-draft | **22/22 PASS**, Chromium cache local, không pageerror. Lost-response test gọi PHP thật commit rồi fault-inject abort response; không gọi là mạng rớt tự nhiên |
+| Node unit / production build | đúng runtime pin, không skip | Trước sync **187/187 PASS**; sau sync main/PR79 **207/207 PASS**, build **84 modules** |
+| [Browser suite No15](<../../final-frontend/tests/user-profile.browser.mjs>) Vue→PHP→DB | own email, validate/accessibility/Tab, upload/File cleanup, Header/login-time/F5, mobile360, wrong current, Unicode32, cross-form disable, rotated CSRF next-write, unknown/no-replay, logout-draft | Trước sync **22/22 PASS**; sau sync và bổ sung kiểm native FileList **23/23 PASS**, Chromium cache local, không pageerror. Lost-response test gọi PHP thật commit rồi fault-inject abort response; không gọi là mạng rớt tự nhiên |
 | Guard thiếu isolation config | fail trước ghi | **PASS** |
 
 Browser fixture do người chạy sở hữu, riêng tài khoản `@example.invalid`; suite không in cookie/token/password/payload. Provision trên DB disposable, đặt `NO1_PROFILE_FIXTURE` JSON `{email,password}` trong environment, `NO1_PLAYWRIGHT_MODULE` tới Playwright có sẵn, `NO1_CHROME_PATH` tới Chromium cache tương thích; chạy `node final-frontend/tests/user-profile.browser.mjs` khi API copy port8000 và Vue port5173 cùng127.0.0.1. Không thêm dependency/lockfile. Sau chạy phải dọn user/avatar fixture và dừng server/DB thử. 10 ảnh mục5 là ảnh lịch sử30/12; audit mới dùng assertion trình duyệt tái lập, không sửa ảnh để giả evidence mới.
 
 ### Gate còn mở
 
-PR77 chưa merge; issue59 OPEN. Không tự giả review mới hoặc tick Completed. PR có xung đột với main sau PR79; đồng bộ main và ghi kết quả chạy lại cuối trong comment PR/issue gắn exact SHA. CI runtime pin trong workflow hiện có: PHP8.6.0/Node26.14.0, không đổi workflow. CI HEAD cũ không thay CI HEAD mới; merge/smoke main/Closed thuộc bước nghiệm thu sau, ngoài yêu cầu push PR lần này.
+PR77 chưa merge; issue59 OPEN. Không tự giả review mới hoặc tick Completed. Đã đồng bộ main `bd66fb1` (PR79/T5-B02), giải quyết conflict docs giữ cả hai phạm vi; API contract B02 mục17, No15 mục18. Đã chạy lại sau sync: PHP lint76, No15 87, Auth46, Login54, Upload48, A02 101, A03 92, Node207, build84 và browser23 PASS. Watch reactive File state xóa cả native FileList khi auth lost/unknown/session-sync lỗi, không chỉ sau submit hồ sơ. Kết quả cuối và exact SHA/CI ghi trong comment PR/issue sau push. CI runtime pin trong workflow hiện có: PHP8.6.0/Node26.14.0, không đổi workflow. CI HEAD cũ không thay CI HEAD mới; merge/smoke main/Closed thuộc bước nghiệm thu sau, ngoài yêu cầu push PR lần này.
