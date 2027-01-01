@@ -99,7 +99,7 @@ export function formatLoginTimestamp(loggedInAt) {
 
 /*
  * Return dropdown items for the header account menu according to role.
- * Admin only receives Logout; User receives Profile placeholder (T5) and Logout.
+ * Admin only receives Logout; User receives My Profile (No15) and Logout.
  */
 export function getAccountMenuItems(role) {
     if (role === 'user') {
@@ -108,8 +108,7 @@ export function getAccountMenuItems(role) {
                 key: 'profile',
                 label: 'Hồ sơ cá nhân',
                 hash: '#/user/profile',
-                implemented: false,
-                statusLabel: 'T5 — Chưa triển khai',
+                implemented: true,
             },
             {
                 key: 'logout',
@@ -264,8 +263,8 @@ export function getUserMenuGroups() {
                 {
                     label: 'Hồ sơ cá nhân',
                     hash: '#/user/profile',
-                    implemented: false,
-                    statusLabel: 'T5 — Chưa triển khai',
+                    implemented: true,
+                    statusLabel: 'Đã sẵn sàng (T5 — No15)',
                 },
             ],
         },

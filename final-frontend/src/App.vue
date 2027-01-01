@@ -33,11 +33,11 @@ import DeviceEditView from './views/DeviceEditView.vue'
 import HistoryListView from './views/HistoryListView.vue'
 import ForgotPasswordView from './views/ForgotPasswordView.vue'
 import LoginView from './views/LoginView.vue'
-import PlaceholderFeatureView from './views/PlaceholderFeatureView.vue'
 import RegisterView from './views/RegisterView.vue'
 import UserHomeView from './views/UserHomeView.vue'
 import UserDeviceListView from './views/UserDeviceListView.vue'
 import UserListView from './views/UserListView.vue'
+import UserProfileView from './views/UserProfileView.vue'
 
 const hash = ref(window.location.hash)
 const notice = ref('')
@@ -294,13 +294,10 @@ onUnmounted(() => {
       <UserDeviceListView v-if="hash === '#/user/devices'" :key="accountKey" :notice="loanNotice" />
       <LoanActionView v-else-if="loanRoute" :key="`${accountKey}:${hash}`" :action="loanRoute.action" :id="loanRoute.id"
         @complete="finishLoan" @cancel="finishLoan()" />
-      <PlaceholderFeatureView
+      <UserProfileView
         v-else-if="hash === '#/user/profile'"
-        title="Hồ sơ cá nhân"
-        stage="Giai đoạn T5 — Chưa triển khai"
-        description="Màn hình hồ sơ cá nhân của người dùng (No15) thuộc giai đoạn T5. Hiện chỉ giữ vị trí điều hướng và không gọi máy chủ."
-        back-hash="#/user"
-        back-label="Quay lại trang chủ người dùng"
+        :key="accountKey"
+        @auth-lost="refreshAndGuard(true)"
         @navigate="handleNavigate"
       />
       <UserHomeView
