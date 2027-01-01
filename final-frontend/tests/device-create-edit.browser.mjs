@@ -151,15 +151,15 @@ try {
   // 7. Sửa lại retains normalized text draft and File
   await page.getByRole('button', { name: 'Sửa lại', exact: true }).click()
   check(await page.locator('#name').inputValue() === 'NO9 Updated Name', 'Sửa lại retains normalized text draft')
-  check(await page.locator('#new_image').evaluate(el => el.files.length === 1) && await page.locator('img[alt="Xem trước ảnh mới"]').isVisible(), 'Sửa lại retains File and preview')
+  check(await page.locator('#new_image').evaluate(el => el.files.length === 1) && await page.locator('img[alt="Xem trước ảnh mới 1"]').isVisible(), 'Sửa lại retains File and preview')
 
-  // 8. Confirm update - commits text and replacement image
+  // 8. Confirm update - commits text and appends an image (no implicit replacement)
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()
   await page.getByRole('dialog', { name: 'Xác nhận cập nhật thiết bị', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Cập nhật', exact: true }).click()
   await page.locator('.success').waitFor()
   const savedA = await device(devA.id)
-  check(savedA.name === 'NO9 Updated Name' && savedA.description === 'NO9 updated description' && savedA.available_flag === 0 && savedA.image.file_name !== devA.image.file_name, 'real update commits text and replacement avatar')
+  check(savedA.name === 'NO9 Updated Name' && savedA.description === 'NO9 updated description' && savedA.available_flag === 0 && savedA.image.file_name === devA.image.file_name && savedA.images.length === devA.images.length + 1 && savedA.images.at(-1).sort_order === Math.max(...devA.images.map(image => image.sort_order)) + 1, 'real update commits text and appends image while retaining the primary thumbnail')
   await screenshot('no9-desktop.png')
 
   // 9. No-op update (identical values) succeeds and keeps image
@@ -181,7 +181,7 @@ try {
   await page.locator('#code:enabled').waitFor()
   check(await page.locator('#name').inputValue() === savedA.name && await page.locator('#new_image').evaluate(el => el.files.length === 0), 'refresh reloads DB state, not text/File draft')
 
-  // 10b. Edit with a new image commits text and replacement image atomically.
+  // 10b. Edit with a new image commits text and appended image atomically.
   const beforeUpdateSnapshot = await device(devA.id)
   await page.locator('#name').fill('NO9 Image Updated')
   await page.locator('#new_image').setInputFiles(fixture)
@@ -190,7 +190,7 @@ try {
   await page.getByRole('button', { name: 'Cập nhật', exact: true }).click()
   await page.locator('.success').waitFor()
   const afterImageUpdate = await device(devA.id)
-  check(afterImageUpdate.name === 'NO9 Image Updated' && afterImageUpdate.image.file_name !== beforeUpdateSnapshot.image.file_name, 'update commits text and replacement image together')
+  check(afterImageUpdate.name === 'NO9 Image Updated' && afterImageUpdate.image.file_name === beforeUpdateSnapshot.image.file_name && afterImageUpdate.images.length === beforeUpdateSnapshot.images.length + 1, 'update commits text and appended image together without deleting retained images')
 
   // 11. Cancel sends no POST and changes no DB data
   await go(`#/devices/edit?id=${devA.id}`)

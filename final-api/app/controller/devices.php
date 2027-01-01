@@ -143,7 +143,13 @@ class DeviceController
             throw new ApiException(422, 'Bước sửa không hợp lệ.', ['step' => 'Hãy chọn validate hoặc update.']);
         }
         [$data, $filePayload, $deleteImageIds] = $this->validateForm($input, false);
-        $this->model->validateWrite($data, $id, $deleteImageIds, $filePayload['count'] ?? 0);
+        $legacyReplacement = ($filePayload['field'] ?? null) === 'image';
+        if ($legacyReplacement && $deleteImageIds !== []) {
+            throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                'delete_image_ids' => 'Không kết hợp ảnh thay thế cũ với danh sách xóa ảnh.',
+            ]);
+        }
+        $this->model->validateWrite($data, $id, $deleteImageIds, $filePayload['count'] ?? 0, $legacyReplacement);
         if ($step === 'validate') {
             json_response(true, 'Thông tin hợp lệ.', ['valid' => true]);
         }
@@ -160,10 +166,8 @@ class DeviceController
         if ($create && array_key_exists('delete_image_ids', $input)) {
             $errors['delete_image_ids'] = 'Danh sách xóa ảnh chỉ được gửi khi sửa thiết bị.';
         }
-        $allowedFiles = $create ? ['image', 'images'] : ['image', 'images'];
-        $unexpectedMessage = $create
-            ? 'Chỉ gửi ảnh trong trường image hoặc images[].'
-            : 'Chỉ gửi ảnh trong trường image hoặc images[].';
+        $allowedFiles = ['image', 'images'];
+        $unexpectedMessage = 'Chỉ gửi ảnh trong trường image hoặc images[].';
         foreach (array_diff(array_keys($_FILES), $allowedFiles) as $field) {
             $errors[$field] = $unexpectedMessage;
         }
@@ -349,9 +353,11 @@ class DeviceController
                 throw upload_field_error('images', 'Danh sách ảnh tải lên không đồng nhất.');
             }
         }
-        if ($count < 1) {
-            return ['field' => null, 'files' => [], 'count' => 0];
+        if ($count < 1 || $count > DeviceModel::MAX_CREATE_IMAGES) {
+            throw upload_field_error('images', 'Hãy gửi từ 1 đến ' . DeviceModel::MAX_CREATE_IMAGES . ' ô ảnh hợp lệ.');
         }
+        // Only a native, single empty input means no new images. Reject malformed
+        // slots even when every error value claims UPLOAD_ERR_NO_FILE.
         $allEmpty = true;
         foreach ($raw['error'] as $slotError) {
             if ($slotError !== UPLOAD_ERR_NO_FILE) {
@@ -360,10 +366,11 @@ class DeviceController
             }
         }
         if ($allEmpty) {
+            if ($count !== 1 || $raw['name'][0] !== '' || $raw['tmp_name'][0] !== ''
+                || $raw['type'][0] !== '' || $raw['size'][0] !== 0) {
+                throw upload_field_error('images', 'Ô ảnh trống không hợp lệ.');
+            }
             return ['field' => null, 'files' => [], 'count' => 0];
-        }
-        if ($count > DeviceModel::MAX_CREATE_IMAGES) {
-            throw upload_field_error('images', 'Chỉ được chọn tối đa ' . DeviceModel::MAX_CREATE_IMAGES . ' ảnh thiết bị.');
         }
 
         $files = [];

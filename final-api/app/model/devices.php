@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Admin devices: list/detail/delete and transactional create (1–10 images) / edit (primary image).
+ * Admin devices: list/detail/delete and transactional create/edit (1–10 images).
  * loan_status is derived from the open (unreturned) transaction, never a stored column.
  * Thumbnail image is fetched via LIMIT-1 subqueries so a device row is never multiplied.
  * Detail/create/update also return the ordered images[] collection (sort_order ASC, id ASC).
@@ -45,28 +45,21 @@ class DeviceModel
     }
 
     /** Preview only. A successful validate never grants permission to a later write. */
-    public function validateWrite(array $data, ?int $id = null, array $deleteImageIds = [], int $newImageCount = 0): void
+    public function validateWrite(array $data, ?int $id = null, array $deleteImageIds = [], int $newImageCount = 0, bool $replacePrimary = false): void
     {
         if ($id !== null) {
             $item = $this->find($id);
             if ($item === null) throw new ApiException(404, 'Không tìm thấy thiết bị.');
             if ($item['loan_status'] !== 'free') throw self::writeConflict();
-            if ($deleteImageIds !== []) {
-                $placeholders = implode(',', array_fill(0, count($deleteImageIds), '?'));
-                $stmt = $this->db->prepare("SELECT id FROM device_images
-                    WHERE device_id = ? AND id IN ($placeholders)");
-                $stmt->execute(array_merge([$id], $deleteImageIds));
-                $owned = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-                if (count($owned) !== count(array_unique($deleteImageIds))
-                    || array_diff($deleteImageIds, $owned) !== []) {
-                    throw new ApiException(422, 'Thông tin ảnh không hợp lệ.', [
-                        'delete_image_ids' => 'Danh sách xóa chứa ID giả hoặc không thuộc thiết bị đang sửa.',
-                    ]);
-                }
-            }
-            $existingCount = count($item['images'] ?? []);
+            // Count persisted rows, not the sanitized public projection (which can omit
+            // unsafe historical basenames). Preview is read-only; final write rechecks.
+            $stmt = $this->db->prepare('SELECT id FROM device_images WHERE device_id = :id');
+            $stmt->execute(['id' => $id]);
+            $owned = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            self::requireOwnedImageIds($deleteImageIds, $owned);
+            $existingCount = count($owned);
             $retainedCount = $existingCount - count($deleteImageIds);
-            $finalCount = $retainedCount + $newImageCount;
+            $finalCount = $replacePrimary ? max(1, $existingCount) : $retainedCount + $newImageCount;
             if ($finalCount < 1 || $finalCount > self::MAX_CREATE_IMAGES) {
                 throw new ApiException(422, 'Thông tin không hợp lệ.', [
                     'images' => 'Thiết bị phải giữ hoặc thêm tổng cộng từ 1 đến 10 ảnh.',
@@ -132,9 +125,7 @@ class DeviceModel
 
     private function write(array $data, ?int $id, ?array $file, array $createFiles = [], string $fileField = 'images', array $deleteImageIds = []): array
     {
-        if ($id !== null && $createFiles !== []) {
-            // Multi-image edits are handled by updateMany(); keep createMany separate.
-        }
+        $creating = $id === null;
         $sourceId = null;
         if ($id !== null) {
             // Hint outside the transaction; do not take a device lock before parents.
@@ -192,7 +183,7 @@ class DeviceModel
                 }
                 $this->db->prepare('UPDATE devices SET ' . implode(', ', $fields) . ' WHERE id = :id')->execute($params);
             }
-            if ($id !== null && ($createFiles !== [] || $deleteImageIds !== [])) {
+            if (!$creating && $file === null) {
                 $existing = $this->db->prepare(
                     'SELECT id, file_name, sort_order FROM device_images
                      WHERE device_id = :id ORDER BY sort_order ASC, id ASC FOR UPDATE'
@@ -200,29 +191,19 @@ class DeviceModel
                 $existing->execute(['id' => $id]);
                 $existingRows = $existing->fetchAll(PDO::FETCH_ASSOC);
 
-                $uniqueDeleteIds = array_values(array_unique($deleteImageIds));
-                if (count($uniqueDeleteIds) !== count($deleteImageIds)) {
-                    throw new ApiException(422, 'Thông tin không hợp lệ.', [
-                        'delete_image_ids' => 'Danh sách ID ảnh xóa không được trùng.',
-                    ]);
-                }
                 $ownedIds = array_map(fn (array $row): int => (int) $row['id'], $existingRows);
-                foreach ($deleteImageIds as $deleteId) {
-                    if (!is_int($deleteId) || $deleteId < 1 || !in_array($deleteId, $ownedIds, true)) {
-                        throw new ApiException(422, 'Thông tin ảnh không hợp lệ.', [
-                            'delete_image_ids' => 'Danh sách xóa chứa ID giả hoặc không thuộc thiết bị đang sửa.',
-                        ]);
-                    }
-                }
+                self::requireOwnedImageIds($deleteImageIds, $ownedIds);
 
                 $deleteSet = array_fill_keys($deleteImageIds, true);
                 $retainedCount = 0;
                 $maxSortOrder = 0;
                 foreach ($existingRows as $row) {
                     $rowId = (int) $row['id'];
+                    // Append after the ORIGINAL maximum, even when that row is
+                    // deleted. Never renumber retained images or reuse their order.
+                    $maxSortOrder = max($maxSortOrder, (int) $row['sort_order']);
                     if (isset($deleteSet[$rowId])) continue;
                     ++$retainedCount;
-                    $maxSortOrder = max($maxSortOrder, (int) $row['sort_order']);
                 }
                 $finalCount = $retainedCount + count($createFiles);
                 if ($finalCount < 1 || $finalCount > self::MAX_CREATE_IMAGES) {
@@ -243,6 +224,11 @@ class DeviceModel
                     }
                 }
 
+                if ($maxSortOrder + count($createFiles) > 65535) {
+                    throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                        'images' => 'Không còn vị trí thứ tự để thêm ảnh; hãy liên hệ quản trị viên.',
+                    ]);
+                }
                 $sortOrder = $maxSortOrder + 1;
                 $insertImage = $this->db->prepare(
                     'INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:id, :filename, :sort_order)'
@@ -292,9 +278,15 @@ class DeviceModel
                 }
             } elseif ($file !== null) {
                 $images = $this->db->prepare('SELECT id, file_name FROM device_images WHERE device_id = :id
-                    ORDER BY sort_order, id LIMIT 1 FOR UPDATE');
+                    ORDER BY sort_order, id FOR UPDATE');
                 $images->execute(['id' => $id]);
-                $primaryImage = $images->fetch(PDO::FETCH_ASSOC);
+                $imageRows = $images->fetchAll(PDO::FETCH_ASSOC);
+                if (count($imageRows) > self::MAX_CREATE_IMAGES) {
+                    throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                        'images' => 'Thiết bị phải giữ hoặc thêm tổng cộng từ 1 đến 10 ảnh.',
+                    ]);
+                }
+                $primaryImage = $imageRows[0] ?? false;
                 $filename = upload_save_image($file, 'image', 'device');
                 $newImages[] = $filename;
                 if ($primaryImage === false) {
@@ -368,6 +360,25 @@ class DeviceModel
             }
         }
         return $item;
+    }
+
+    private static function requireOwnedImageIds(array $deleteImageIds, array $ownedIds): void
+    {
+        if (!array_is_list($deleteImageIds)) {
+            throw new ApiException(422, 'Thông tin ảnh không hợp lệ.', [
+                'delete_image_ids' => 'Danh sách ID ảnh xóa phải là mảng ID hợp lệ.',
+            ]);
+        }
+        $seen = [];
+        foreach ($deleteImageIds as $deleteId) {
+            if (!is_int($deleteId) || $deleteId < 1 || $deleteId > 4294967295
+                || isset($seen[$deleteId]) || !in_array($deleteId, $ownedIds, true)) {
+                throw new ApiException(422, 'Thông tin ảnh không hợp lệ.', [
+                    'delete_image_ids' => 'ID ảnh xóa không hợp lệ, bị trùng hoặc không thuộc thiết bị đang sửa.',
+                ]);
+            }
+            $seen[$deleteId] = true;
+        }
     }
 
     private static function invalidType(): ApiException

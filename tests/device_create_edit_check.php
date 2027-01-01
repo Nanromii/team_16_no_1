@@ -350,7 +350,9 @@ try {
             readonly_request(curl_request($admin, $query, ['name'=>'Đ', 'description'=>'D'] + $input, $gif), 200);
             foreach (['jpg','jpeg'] as $format)
                 readonly_request(curl_request($admin, $query, ['name'=>'Đ', 'description'=>'D'] + $input, image_fixture($format)), 200);
-            if ($edit) readonly_request(curl_request($admin, $query, $input), 200);
+            // This deliberately raw legacy fixture has zero image rows. B02 must
+            // enforce final1..10 even on a no-file validate, not bless final0.
+            if ($edit) readonly_request(curl_request($admin, $query, $input), 422, 'images');
         }
     }
     foreach (['', '0', '-1', '01', '1.5', '1e0', '4294967296', ['1']] as $id)

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Real HTTP/PDO T5-B01 multi-image create acceptance suite (CLI only).
+ * Real HTTP/PDO T5-B01 create + issue63/PR79 multi-image edit acceptance suite (CLI only).
  * Usage: php tests/device_multi_image_check.php <DISPOSABLE_API_ROOT>
  * Env: NO1_TEST_DSN / USER / PASS (final_course_t4_b03 or final_course_t4_b02),
  *      NO1_TEST_BASE_URL=http://127.0.0.1:8000/app/controller/devices.php
@@ -178,6 +178,50 @@ function readonly_check(CurlHandle $ch, int $status, ?string $field = null, ?str
     return $res;
 }
 
+/** One real HTTP worker blocked by PDO proves final writes re-check the post-preview state. */
+function blocked_image_edit(callable $request, callable $changeWhileBlocked, int $typeId): void
+{
+    global $pdo;
+    $multi = curl_multi_init();
+    $ch = null; $running = 0;
+    $pump = static function () use ($multi, &$running): void {
+        do { $code = curl_multi_exec($multi, $running); } while ($code === CURLM_CALL_MULTI_PERFORM);
+        check($code === CURLM_OK, 'Image race curl_multi transport');
+    };
+    $pdo->beginTransaction();
+    try {
+        $pdo->query('SELECT id FROM device_types WHERE id=' . $typeId . ' FOR UPDATE')->fetchAll();
+        $baseline = array_map('intval', $pdo->query('SHOW FULL PROCESSLIST')->fetchAll(PDO::FETCH_COLUMN));
+        $database = $pdo->query('SELECT DATABASE()')->fetchColumn();
+        $ch = $request(); curl_multi_add_handle($multi, $ch);
+        $deadline = microtime(true) + 8; $seen = false;
+        do {
+            $pump();
+            foreach ($pdo->query('SHOW FULL PROCESSLIST')->fetchAll(PDO::FETCH_ASSOC) as $process) {
+                if (!in_array((int) $process['Id'], $baseline, true) && $process['db'] === $database
+                    && preg_match('/device_types.*FOR\\s+UPDATE/is', $process['Info'] ?? '')
+                    && (int) $process['Time'] >= 1) { $seen = true; break; }
+            }
+            if ($seen) break;
+            if ($running) curl_multi_select($multi, 0.02);
+        } while ($running && microtime(true) < $deadline);
+        check($seen, 'Real HTTP edit passed preview and is waiting on parent FOR UPDATE');
+        $changeWhileBlocked();
+        $pdo->commit();
+        $beforeFinal = data_snapshot();
+        do { $pump(); if ($running) curl_multi_select($multi, 0.02); } while ($running);
+        check(curl_errno($ch) === 0, 'Blocked image edit completed without transport error');
+        $json = response($ch, curl_multi_getcontent($ch));
+        check($json->code === 422 && isset($json->errors->images), 'Final under-lock image count rejects stale preview');
+        check(data_snapshot() === $beforeFinal, 'Rejected stale final write changed neither current DB nor files');
+    } finally {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        do { $pump(); if ($running) curl_multi_select($multi, 0.02); } while ($running);
+        if ($ch !== null) curl_multi_remove_handle($multi, $ch);
+        curl_multi_close($multi);
+    }
+}
+
 require_once __DIR__ . '/b02_test_common.php';
 $apiRoot = realpath($argv[1] ?? '') ?: throw new RuntimeException('Pass disposable API root.');
 $pdo = b02_database($apiRoot);
@@ -312,7 +356,7 @@ try {
         $fields('C001', 'update') + ['delete_image_ids' => [$added->images[3]->id, $added->images[4]->id]],
         []
     ), 200);
-    check(count($deleted->images) === 3 && $deleted->images === $created3->images,
+    check(count($deleted->images) === 3 && $deleted->images == $created3->images,
         'delete_image_ids[] removes only selected IDs and restores original rows');
     readonly_check(curl_request(
         $admin,
@@ -357,8 +401,8 @@ try {
     ), 200);
     check(count($restoredPrimary->images) === 1
         && $restoredPrimary->image == $restoredPrimary->images[0]
-        && $restoredPrimary->images[0]->sort_order === 1,
-        'Add plus delete leaves one image as the primary');
+        && $restoredPrimary->images[0]->sort_order === 4,
+        'Delete-all plus one appends at original max+1 (4), never renumbers to 1');
     $normalized = expect_json(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), [$png, $gif]), 200);
     check(count($normalized->images) === 3, 'Reset edit fixture back to three images');
     readonly_check(curl_request(
@@ -434,6 +478,179 @@ try {
     $list10 = expect_json(curl_request($admin, ['q' => $created10->code], [], [], 'GET'), 200);
     check($list10->pagination->total === 1, '10-image device counted once');
 
+    // 8b. Edit permissions, strict deletion shape/ownership, and validation are read-only.
+    $editQuery = ['id' => (string) $created10->id];
+    foreach (['validate', 'update'] as $step) {
+        foreach ([[], $user, ['cookie' => $admin['cookie']], ['cookie' => $admin['cookie'], 'token' => str_repeat('a', 64)]] as $s) {
+            readonly_check(curl_request($s, $editQuery, $fields('T010', $step)
+                + ['delete_image_ids' => [$created10->images[0]->id]], [$png]), 403);
+        }
+        foreach ([
+            '1', '', ['0'], ['-1'], ['01'], ['+1'], ['1.0'], ['1e1'], [' 1'],
+            ['4294967296'], [str_repeat('9', 30)], ['abc'],
+            [$created10->images[0]->id, $created10->images[0]->id],
+            [$createdSingle->images[0]->id], ['4294967295'],
+            [1 => $created10->images[0]->id], ['bad' => $created10->images[0]->id],
+        ] as $badDeleteIds) {
+            readonly_check(curl_request($admin, $editQuery, $fields('T010', $step)
+                + ['delete_image_ids' => $badDeleteIds], [$png]), 422, 'delete_image_ids');
+        }
+        // A nested ID cannot be represented by curl_request's intentionally flat fields helper.
+        readonly_check(curl_request($admin, $editQuery, $fields('T010', $step)
+            + ['delete_image_ids[0][nested]' => (string) $created10->images[0]->id], [$png]), 422, 'delete_image_ids');
+        readonly_check(curl_request($admin, $editQuery, $fields('T010', $step)
+            + ['delete_image_ids' => array_column($created10->images, 'id')]), 422, 'images');
+        // Count retained rows PLUS uploads, not just the number of newly uploaded files.
+        readonly_check(curl_request($admin, $editQuery, $fields('T010', $step)
+            + ['delete_image_ids' => [$created10->images[0]->id]], [$png, $gif]), 422, 'images');
+        readonly_check(curl_request($admin, $editQuery, $fields('T010', $step)
+            + ['delete_image_ids' => [$created10->images[0]->id]], [$png], 'POST', 'devices.php', 'image'), 422, 'delete_image_ids');
+        readonly_check(curl_request($admin, $editQuery, $fields('T010', $step), [$png, image_fixture('fake')]), 422, 'images', 'Ảnh thứ 2:');
+        $preview10 = readonly_check(curl_request($admin, $editQuery, $fields('T010', 'validate')
+            + ['delete_image_ids' => [$created10->images[0]->id, $created10->images[9]->id]], [$png, $gif]), 200);
+        check($preview10->valid === true, 'Retained8+new2=10 preview is read-only');
+        foreach ([['images[bad]'], ['images[2]'], ['images[0][nested]'], array_fill(0, 11, 'images[]')] as $emptySlots) {
+            $emptyUpdate = '';
+            foreach ($fields('T010', $step) as $key => $value) $emptyUpdate .= $makePart($key, $value);
+            foreach ($emptySlots as $slot) {
+                $emptyUpdate .= "--$boundary\r\nContent-Disposition: form-data; name=\"$slot\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n";
+            }
+            $emptyUpdate .= "--$boundary--\r\n";
+            readonly_check(raw_request($admin, $editQuery, $emptyUpdate, "multipart/form-data; boundary=$boundary"), 422, 'images');
+        }
+        foreach (['images[]', 'image'] as $slot) {
+            $nativeEmpty = '';
+            foreach ($fields('T010', $step) as $key => $value) $nativeEmpty .= $makePart($key, $value);
+            $nativeEmpty .= "--$boundary\r\nContent-Disposition: form-data; name=\"$slot\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n--$boundary--\r\n";
+            readonly_check(raw_request($admin, $editQuery, $nativeEmpty, "multipart/form-data; boundary=$boundary"), 200);
+        }
+    }
+    $noop10 = readonly_check(curl_request($admin, $editQuery, $fields('T010', 'update')), 200);
+    check($noop10->images == $created10->images, 'No-op update preserves all image IDs, filenames and sort orders');
+    // A legacy replacement at the 10-row boundary is NOT an 11th appended image.
+    readonly_check(curl_request($admin, $editQuery, $fields('T010', 'validate'), [$gif], 'POST', 'devices.php', 'image'), 200);
+    $legacy10 = expect_json(curl_request($admin, $editQuery, $fields('T010', 'update'), [$gif], 'POST', 'devices.php', 'image'), 200);
+    check(count($legacy10->images) === 10 && $legacy10->images[0]->id === $created10->images[0]->id
+        && $legacy10->images[0]->sort_order === 1 && $legacy10->images[0]->file_name !== $created10->images[0]->file_name
+        && array_slice($legacy10->images, 1) == array_slice($created10->images, 1), 'Legacy replace at10 preserves row identity, order and all nine secondary images');
+    clearstatcache();
+    check(!is_file("$apiRoot/web/device/{$created10->images[0]->file_name}"), 'Legacy replacement cleans unreferenced old file');
+
+    // The cap is based on physical DB rows, even when one malformed stored basename is hidden by public projection.
+    $hiddenId = $legacy10->images[9]->id;
+    $pdo->prepare('UPDATE device_images SET file_name=? WHERE id=?')->execute(['../unsafe.png', $hiddenId]);
+    try {
+        foreach (['validate', 'update'] as $step) {
+            readonly_check(curl_request($admin, $editQuery, $fields('T010', $step), [$png]), 422, 'images');
+        }
+    } finally {
+        $pdo->prepare('UPDATE device_images SET file_name=? WHERE id=?')->execute([$legacy10->images[9]->file_name, $hiddenId]);
+    }
+    $boundary10 = expect_json(curl_request($admin, $editQuery, $fields('T010', 'update')
+        + ['delete_image_ids' => [$legacy10->images[0]->id, $legacy10->images[9]->id]], [$png, $gif]), 200);
+    check(count($boundary10->images) === 10 && array_column($boundary10->images, 'sort_order') === [2,3,4,5,6,7,8,9,11,12]
+        && array_slice($boundary10->images, 0, 8) == array_slice($legacy10->images, 1, 8), 'Retained8+new2=10 preserves survivors and appends after ORIGINAL max10');
+    check(array_map(fn ($i) => pathinfo($i->file_name, PATHINFO_EXTENSION), array_slice($boundary10->images, -2)) === ['png', 'gif'], 'Edit append preserves selected upload order');
+
+    // Legacy rows without any image can be repaired by single-image replacement (final count1).
+    $pdo->prepare('INSERT INTO devices(code,device_type_id,name,description,available_flag) VALUES(?,?,?,?,1)')
+        ->execute([$type['code'] . 'LG00', $type['id'], "$tag LG00", "$tag desc LG00"]);
+    $legacyEmptyId = (int) $pdo->lastInsertId(); $ownedDevices[] = $legacyEmptyId;
+    readonly_check(curl_request($admin, ['id' => (string) $legacyEmptyId], $fields('LG00', 'validate'), [$png], 'POST', 'devices.php', 'image'), 200);
+    $legacyRepair = expect_json(curl_request($admin, ['id' => (string) $legacyEmptyId], $fields('LG00', 'update'), [$png], 'POST', 'devices.php', 'image'), 200);
+    check(count($legacyRepair->images) === 1 && $legacyRepair->images[0]->sort_order === 1,
+        'Legacy replacement repairs an existing image-less device to final1');
+
+    // 8c. Sparse/high deleted orders, shared-basename reference checks, and stale-tab delete IDs.
+    $sparse = expect_json(curl_request($admin, [], $fields('SP01'), [$png, $jpg, $gif]), 201);
+    $ownedDevices[] = $sparse->id;
+    // Move highest first so the unique(device_id,sort_order) constraint never
+    // sees the first row temporarily colliding with the original second row.
+    foreach ([2 => 900, 1 => 41, 0 => 2] as $index => $order) {
+        $pdo->prepare('UPDATE device_images SET sort_order=? WHERE id=?')->execute([$order, $sparse->images[$index]->id]);
+    }
+    $sparseQuery = ['id' => (string) $sparse->id];
+    $sparseResult = expect_json(curl_request($admin, $sparseQuery, $fields('SP01', 'update')
+        + ['delete_image_ids' => [$sparse->images[2]->id]], [$gif, $png]), 200);
+    check(array_column($sparseResult->images, 'sort_order') === [2,41,901,902]
+        && array_column(array_slice($sparseResult->images, 0, 2), 'id') === array_column(array_slice($sparse->images, 0, 2), 'id'), 'Deleting max900 still appends at901,902 and never compacts survivors');
+    $sharedName = $sparseResult->images[0]->file_name;
+    $pdo->prepare('INSERT INTO device_images(device_id,file_name,sort_order) VALUES(?,?,?)')->execute([$createdSingle->id, $sharedName, 2]);
+    $sharedId = (int) $pdo->lastInsertId();
+    $deleteShared = ['delete_image_ids' => [$sparseResult->images[0]->id]];
+    readonly_check(curl_request($admin, $sparseQuery, $fields('SP01', 'validate') + $deleteShared), 200);
+    $sharedRemoved = expect_json(curl_request($admin, $sparseQuery, $fields('SP01', 'update') + $deleteShared), 200);
+    clearstatcache();
+    check(is_file("$apiRoot/web/device/$sharedName"), 'Postcommit deletion keeps basename referenced by another device');
+    foreach (['validate', 'update'] as $step) {
+        readonly_check(curl_request($admin, $sparseQuery, $fields('SP01', $step) + $deleteShared, [$png]), 422, 'delete_image_ids');
+    }
+    expect_json(curl_request($admin, ['id' => (string) $createdSingle->id], $fields('S001', 'update')
+        + ['delete_image_ids' => [$sharedId]]), 200);
+    clearstatcache();
+    check(!is_file("$apiRoot/web/device/$sharedName"), 'Deleting final shared-basename reference cleans the file');
+
+    // A successful preview never reserves count or authorizes a later stale final write.
+    readonly_check(curl_request($admin, $editQuery, $fields('T010', 'validate')
+        + ['delete_image_ids' => [$boundary10->images[0]->id]], [$png]), 200);
+    expect_json(curl_request($admin, $editQuery, $fields('T010', 'update')
+        + ['delete_image_ids' => [$boundary10->images[0]->id]], [$gif]), 200);
+    readonly_check(curl_request($admin, $editQuery, $fields('T010', 'update')
+        + ['delete_image_ids' => [$boundary10->images[0]->id]], [$png]), 422, 'delete_image_ids');
+
+    // Exhausting SMALLINT sort_order must reject atomically, never silently compact/renumber.
+    $orderLimit = $sharedRemoved->images[count($sharedRemoved->images) - 1];
+    $pdo->prepare('UPDATE device_images SET sort_order=65535 WHERE id=?')->execute([$orderLimit->id]);
+    try {
+        readonly_check(curl_request($admin, $sparseQuery, $fields('SP01', 'update')
+            + ['delete_image_ids' => [$orderLimit->id]], [$png]), 422, 'images');
+    } finally {
+        $pdo->prepare('UPDATE device_images SET sort_order=? WHERE id=?')->execute([$orderLimit->sort_order, $orderLimit->id]);
+    }
+
+    // Deterministic concurrency without needing two HTTP servers: PDO owns the parent-lock barrier.
+    // Final write must see a changed image count, not reuse the successful unlocked preview.
+    $singleRows = $pdo->query('SELECT * FROM device_images WHERE device_id=' . (int) $createdSingle->id . ' ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+    try {
+        blocked_image_edit(
+            fn () => curl_request($admin, ['id' => (string) $createdSingle->id], $fields('S001', 'update'), [$png]),
+            function () use ($pdo, $createdSingle, $singleRows): void {
+                for ($order = 2; $order <= 10; ++$order) {
+                    $pdo->prepare('INSERT INTO device_images(device_id,file_name,sort_order) VALUES(?,?,?)')
+                        ->execute([$createdSingle->id, $singleRows[0]['file_name'], $order]);
+                }
+            }, $type['id']
+        );
+    } finally {
+        $pdo->prepare('DELETE FROM device_images WHERE device_id=? AND id<>?')->execute([$createdSingle->id, $singleRows[0]['id']]);
+    }
+    try {
+        blocked_image_edit(
+            fn () => curl_request($admin, ['id' => (string) $createdSingle->id], $fields('S001', 'update')),
+            fn () => $pdo->prepare('DELETE FROM device_images WHERE device_id=?')->execute([$createdSingle->id]),
+            $type['id']
+        );
+    } finally {
+        $pdo->prepare('INSERT INTO device_images(id,device_id,file_name,sort_order) VALUES(?,?,?,?)')
+            ->execute([$singleRows[0]['id'], $createdSingle->id, $singleRows[0]['file_name'], $singleRows[0]['sort_order']]);
+    }
+
+    // 8d. DB failure AFTER deleting old rows and saving new uploads restores DB and all old bytes.
+    $editTrigger = 't5edit_' . bin2hex(random_bytes(5));
+    $triggers[] = $editTrigger;
+    $pdo->exec("CREATE TRIGGER `$editTrigger` BEFORE INSERT ON device_images FOR EACH ROW BEGIN
+        IF NEW.device_id = " . (int) $sparse->id . " AND NEW.sort_order = 904 THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'isolated edit fault after delete and two saves';
+        END IF;
+    END");
+    try {
+        readonly_check(curl_request($admin, $sparseQuery, $fields('SP01', 'update')
+            + ['delete_image_ids' => [$sharedRemoved->images[0]->id]], [$png, $jpg]), 500);
+    } finally {
+        $pdo->exec("DROP TRIGGER `$editTrigger`");
+        $triggers = array_values(array_filter($triggers, fn ($t) => $t !== $editTrigger));
+    }
+
     // 9. DB fault on 3rd image INSERT rolls back device + image rows #1/#2 AND cleans ALL moved files.
     $trigger = 't5b01_' . bin2hex(random_bytes(5));
     $triggers[] = $trigger;
@@ -484,6 +701,12 @@ try {
         $created20m = expect_json(curl_request($admin, [], $fields('M020'), $exactFiles), 201);
         $ownedDevices[] = $created20m->id;
         check(count($created20m->images) === 10 && array_column($created20m->images, 'sort_order') === range(1, 10), '10x2MiB multipart create succeeded');
+        readonly_check(curl_request($admin, ['id' => (string) $created20m->id], $fields('M020', 'validate')
+            + ['delete_image_ids' => array_column($created20m->images, 'id')], $exactFiles), 200);
+        $edited20m = expect_json(curl_request($admin, ['id' => (string) $created20m->id], $fields('M020', 'update')
+            + ['delete_image_ids' => array_column($created20m->images, 'id')], $exactFiles), 200);
+        check(count($edited20m->images) === 10 && array_column($edited20m->images, 'sort_order') === range(11, 20),
+            '10x2MiB multipart replacement appends after original max10');
     } else {
         $skipped[] = '10x2MiB (NO1_CHECK_10X2M=1)';
         echo "NOT RUN: optional 10x2MiB (set NO1_CHECK_10X2M=1 with post_max_size>=24M).\n";
@@ -494,6 +717,8 @@ try {
         $limit = (int) (getenv('NO1_TEST_POST_LIMIT_BYTES') ?: 24 * 1024 * 1024);
         check($limit > 0 && $limit <= 64 * 1024 * 1024, 'Bounded post limit');
         readonly_check(raw_request($admin, [], str_repeat('x', $limit + 1), 'multipart/form-data; boundary=T5B01Large'), 413);
+        readonly_check(raw_request($admin, ['id' => (string) $createdSingle->id], str_repeat('x', $limit + 1),
+            'multipart/form-data; boundary=T5B02Large'), 413);
     } else {
         $skipped[] = 'JSON413 (NO1_CHECK_413=1)';
         echo "NOT RUN: optional 413 (set NO1_CHECK_413=1 with server post limit).\n";
@@ -540,5 +765,5 @@ if ($failure !== null) throw $failure;
 if ($skipped !== []) {
     echo "PASS (PARTIAL — NOT RUN: " . implode(', ', $skipped) . "): $checks checks; enable both flags for full acceptance.\n";
 } else {
-    echo "PASS: $checks checks; T5-B01 multi-image create, ordering, 10x2MiB, JSON413, rollback cleanup, backward compatibility verified.\n";
+    echo "PASS: $checks checks; T5-B01/B02 create/edit, owned deletions, locked counts, ordering, 10x2MiB, JSON413, rollback cleanup, backward compatibility verified.\n";
 }

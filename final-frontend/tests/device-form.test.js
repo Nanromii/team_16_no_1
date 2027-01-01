@@ -21,7 +21,11 @@ async function mount(edit = false, overrides = {}, props = { id: 1 }) {
       calls.push(['post', endpoint, body, query])
       if (body.get('step') === 'validate') return { code: 200, data: { valid: true } }
       const sentCount = body.getAll('images[]').length || (body.get('image') ? 1 : 0)
-      const returnedImages = Array.from({ length: Math.max(1, sentCount) }, (_, idx) => ({ id: idx + 1, file_name: `img-${idx + 1}.png`, sort_order: idx + 1 }))
+      const original = edit ? item(props.id).images : []
+      const deleted = body.getAll('delete_image_ids[]').map(Number)
+      const retained = original.filter(image => !deleted.includes(image.id))
+      const maxOrder = Math.max(0, ...original.map(image => image.sort_order))
+      const returnedImages = [...retained, ...Array.from({ length: sentCount }, (_, idx) => ({ id: 100 + idx, file_name: `img-${idx + 1}.png`, sort_order: maxOrder + idx + 1 }))]
       return { code: edit ? 200 : 201, data: { ...item(props.id || 1), code: body.get('code'), name: body.get('name'), description: body.get('description'), device_type_id: Number(body.get('device_type_id')), available_flag: Number(body.get('available_flag')), image: returnedImages[0], images: returnedImages } }
     },
     ...overrides,
@@ -236,5 +240,5 @@ test('invalid edit id does not read device/options', async () => {
 test('edit requires description and validates image size/type locally', async () => {
   const { state: s, calls, unmount } = await mount(true)
   s.form.description = ''; s.onNewImageChange({ target: { files: [new File(['bad'], 'bad.txt', { type: 'text/plain' })] } }); await s.submit()
-  assert.ok(s.errors.value.description); assert.ok(s.errors.value.image); assert.equal(calls.filter(c => c[0] === 'post').length, 0); unmount()
+  assert.ok(s.errors.value.description); assert.ok(s.errors.value.images); assert.equal(calls.filter(c => c[0] === 'post').length, 0); unmount()
 })
