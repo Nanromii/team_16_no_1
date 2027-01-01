@@ -298,23 +298,100 @@ try {
     $expectedUserKeys = ['code', 'current_transaction_id', 'description', 'device_type', 'id', 'image', 'is_mine', 'loan_status', 'name'];
     check($userKeys === $expectedUserKeys, 'User projection keeps strict allowlist');
 
-    // 6. Update rejects images[] (B02 out of scope), preserves all 3 rows on no-file update, replaces only primary on single image update.
-    readonly_check(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), [$png, $gif]), 422, 'images');
+    // 6. NC B02: no-file edit preserves rows; images[] appends, delete_image_ids[] removes individually.
+    readonly_check(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'validate'), [$png, $gif]), 200);
     $noFileEdit = expect_json(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), []), 200);
     check($noFileEdit->images == $created3->images, 'Edit without file preserves all 3 images and order');
+    $added = expect_json(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), [$png, $gif]), 200);
+    check(count($added->images) === 5
+        && array_column($added->images, 'sort_order') === [1, 2, 3, 4, 5],
+        'Update images[] appends in selected order');
+    $deleted = expect_json(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [$added->images[3]->id, $added->images[4]->id]],
+        []
+    ), 200);
+    check(count($deleted->images) === 3 && $deleted->images === $created3->images,
+        'delete_image_ids[] removes only selected IDs and restores original rows');
+    readonly_check(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [$created3->images[0]->id, $created3->images[0]->id]],
+        []
+    ), 422, 'delete_image_ids');
+    readonly_check(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => ['0']],
+        []
+    ), 422, 'delete_image_ids');
+    readonly_check(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [4294967295]],
+        []
+    ), 422, 'delete_image_ids');
+    readonly_check(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [999999999]],
+        []
+    ), 422, 'delete_image_ids');
+
+    $deletedPrimary = expect_json(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [$created3->images[0]->id]],
+        []
+    ), 200);
+    check($deletedPrimary->image->id === $deletedPrimary->images[0]->id
+        && $deletedPrimary->images[0] == $created3->images[1]
+        && $deletedPrimary->images[1] == $created3->images[2],
+        'Deleting primary promotes the remaining first image');
+    $restoredPrimary = expect_json(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [$deletedPrimary->images[0]->id, $deletedPrimary->images[1]->id]],
+        [$jpg]
+    ), 200);
+    check(count($restoredPrimary->images) === 1
+        && $restoredPrimary->image == $restoredPrimary->images[0]
+        && $restoredPrimary->images[0]->sort_order === 1,
+        'Add plus delete leaves one image as the primary');
+    $normalized = expect_json(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), [$png, $gif]), 200);
+    check(count($normalized->images) === 3, 'Reset edit fixture back to three images');
+    readonly_check(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [$normalized->images[0]->id, $normalized->images[1]->id, $normalized->images[2]->id]],
+        []
+    ), 422, 'images');
+    readonly_check(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update'),
+        array_fill(0, 11, $png)
+    ), 422, 'images');
     $replacePrimary = expect_json(curl_request($admin, ['id' => (string) $created3->id], $fields('C001', 'update'), [$jpeg], 'POST', 'devices.php', 'image'), 200);
     check(count($replacePrimary->images) === 3
-        && $replacePrimary->images[0]->id === $created3->images[0]->id
-        && $replacePrimary->images[0]->file_name !== $created3->images[0]->file_name
-        && $replacePrimary->images[1] == $created3->images[1]
-        && $replacePrimary->images[2] == $created3->images[2], 'Single-image edit replaces only primary row and preserves secondary rows');
+        && $replacePrimary->images[0]->id === $normalized->images[0]->id
+        && $replacePrimary->images[0]->file_name !== $normalized->images[0]->file_name
+        && $replacePrimary->images[1] == $normalized->images[1]
+        && $replacePrimary->images[2] == $normalized->images[2], 'Single-image edit replaces only primary row and preserves secondary rows');
     clearstatcache();
-    check(!is_file("$apiRoot/web/device/{$created3->images[0]->file_name}"), 'Replaced old primary file cleaned up');
+    check(!is_file("$apiRoot/web/device/{$normalized->images[0]->file_name}"), 'Replaced old primary file cleaned up');
 
     // 7. Backward-compatible single-image create via `image`.
     $createdSingle = expect_json(curl_request($admin, [], $fields('S001'), [$png], 'POST', 'devices.php', 'image'), 201);
     $ownedDevices[] = $createdSingle->id;
     check(count($createdSingle->images) === 1 && $createdSingle->image == $createdSingle->images[0], 'Legacy single image field creates 1 row');
+    readonly_check(curl_request(
+        $admin,
+        ['id' => (string) $created3->id],
+        $fields('C001', 'update') + ['delete_image_ids' => [$createdSingle->images[0]->id]],
+        []
+    ), 422, 'delete_image_ids');
 
     // 7b. Create with 2 images including one exact 2 MiB boundary image (default mandatory check).
     $exact2m = image_fixture('exact', 'exact2m');

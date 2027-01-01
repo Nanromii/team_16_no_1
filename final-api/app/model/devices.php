@@ -45,12 +45,33 @@ class DeviceModel
     }
 
     /** Preview only. A successful validate never grants permission to a later write. */
-    public function validateWrite(array $data, ?int $id = null): void
+    public function validateWrite(array $data, ?int $id = null, array $deleteImageIds = [], int $newImageCount = 0): void
     {
         if ($id !== null) {
             $item = $this->find($id);
             if ($item === null) throw new ApiException(404, 'Không tìm thấy thiết bị.');
             if ($item['loan_status'] !== 'free') throw self::writeConflict();
+            if ($deleteImageIds !== []) {
+                $placeholders = implode(',', array_fill(0, count($deleteImageIds), '?'));
+                $stmt = $this->db->prepare("SELECT id FROM device_images
+                    WHERE device_id = ? AND id IN ($placeholders)");
+                $stmt->execute(array_merge([$id], $deleteImageIds));
+                $owned = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+                if (count($owned) !== count(array_unique($deleteImageIds))
+                    || array_diff($deleteImageIds, $owned) !== []) {
+                    throw new ApiException(422, 'Thông tin ảnh không hợp lệ.', [
+                        'delete_image_ids' => 'Danh sách xóa chứa ID giả hoặc không thuộc thiết bị đang sửa.',
+                    ]);
+                }
+            }
+            $existingCount = count($item['images'] ?? []);
+            $retainedCount = $existingCount - count($deleteImageIds);
+            $finalCount = $retainedCount + $newImageCount;
+            if ($finalCount < 1 || $finalCount > self::MAX_CREATE_IMAGES) {
+                throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                    'images' => 'Thiết bị phải giữ hoặc thêm tổng cộng từ 1 đến 10 ảnh.',
+                ]);
+            }
         }
         $typeId = $data['device_type_id'] ?? $item['device_type_id'];
         $stmt = $this->db->prepare('SELECT code FROM device_types WHERE id = :id');
@@ -85,13 +106,34 @@ class DeviceModel
 
     public function update(int $id, array $data, ?array $file): array
     {
-        return $this->write($data, $id, $file);
+        return $this->updateMany($id, $data, $file === null ? [] : [$file], $file === null ? null : 'image', []);
     }
 
-    private function write(array $data, ?int $id, ?array $file, array $createFiles = [], string $fileField = 'images'): array
+    public function updateMany(int $id, array $data, array $files = [], ?string $fileField = null, array $deleteImageIds = []): array
+    {
+        if ($fileField === 'image') {
+            if (count($files) !== 1 || $deleteImageIds !== []) {
+                throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                    'images' => 'Không hỗ trợ kết hợp ảnh thay thế cũ với danh sách xóa ảnh mới.',
+                ]);
+            }
+            return $this->write($data, $id, $files[0]);
+        }
+        if ($files !== [] && $fileField !== 'images') {
+            throw new InvalidArgumentException('Invalid multi-image edit field.');
+        }
+        if (count($files) > self::MAX_CREATE_IMAGES) {
+            throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                'images' => 'Chỉ được chọn tối đa ' . self::MAX_CREATE_IMAGES . ' ảnh thiết bị.',
+            ]);
+        }
+        return $this->write($data, $id, null, $files, 'images', $deleteImageIds);
+    }
+
+    private function write(array $data, ?int $id, ?array $file, array $createFiles = [], string $fileField = 'images', array $deleteImageIds = []): array
     {
         if ($id !== null && $createFiles !== []) {
-            throw new InvalidArgumentException('Multi-image edit is out of scope for createMany().');
+            // Multi-image edits are handled by updateMany(); keep createMany separate.
         }
         $sourceId = null;
         if ($id !== null) {
@@ -150,7 +192,81 @@ class DeviceModel
                 }
                 $this->db->prepare('UPDATE devices SET ' . implode(', ', $fields) . ' WHERE id = :id')->execute($params);
             }
-            if ($createFiles !== []) {
+            if ($id !== null && ($createFiles !== [] || $deleteImageIds !== [])) {
+                $existing = $this->db->prepare(
+                    'SELECT id, file_name, sort_order FROM device_images
+                     WHERE device_id = :id ORDER BY sort_order ASC, id ASC FOR UPDATE'
+                );
+                $existing->execute(['id' => $id]);
+                $existingRows = $existing->fetchAll(PDO::FETCH_ASSOC);
+
+                $uniqueDeleteIds = array_values(array_unique($deleteImageIds));
+                if (count($uniqueDeleteIds) !== count($deleteImageIds)) {
+                    throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                        'delete_image_ids' => 'Danh sách ID ảnh xóa không được trùng.',
+                    ]);
+                }
+                $ownedIds = array_map(fn (array $row): int => (int) $row['id'], $existingRows);
+                foreach ($deleteImageIds as $deleteId) {
+                    if (!is_int($deleteId) || $deleteId < 1 || !in_array($deleteId, $ownedIds, true)) {
+                        throw new ApiException(422, 'Thông tin ảnh không hợp lệ.', [
+                            'delete_image_ids' => 'Danh sách xóa chứa ID giả hoặc không thuộc thiết bị đang sửa.',
+                        ]);
+                    }
+                }
+
+                $deleteSet = array_fill_keys($deleteImageIds, true);
+                $retainedCount = 0;
+                $maxSortOrder = 0;
+                foreach ($existingRows as $row) {
+                    $rowId = (int) $row['id'];
+                    if (isset($deleteSet[$rowId])) continue;
+                    ++$retainedCount;
+                    $maxSortOrder = max($maxSortOrder, (int) $row['sort_order']);
+                }
+                $finalCount = $retainedCount + count($createFiles);
+                if ($finalCount < 1 || $finalCount > self::MAX_CREATE_IMAGES) {
+                    throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                        'images' => 'Thiết bị phải giữ hoặc thêm tổng cộng từ 1 đến 10 ảnh.',
+                    ]);
+                }
+
+                if ($deleteImageIds !== []) {
+                    $placeholders = implode(',', array_fill(0, count($deleteImageIds), '?'));
+                    $delete = $this->db->prepare("DELETE FROM device_images
+                        WHERE device_id = ? AND id IN ($placeholders)");
+                    $delete->execute(array_merge([$id], $deleteImageIds));
+                    foreach ($existingRows as $row) {
+                        if (isset($deleteSet[(int) $row['id']])) {
+                            $oldImages[] = (string) $row['file_name'];
+                        }
+                    }
+                }
+
+                $sortOrder = $maxSortOrder + 1;
+                $insertImage = $this->db->prepare(
+                    'INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:id, :filename, :sort_order)'
+                );
+                foreach ($createFiles as $index => $upload) {
+                    try {
+                        $saved = upload_save_image($upload, 'images', 'device');
+                    } catch (ApiException $uploadError) {
+                        if ($uploadError->status === 422 && isset($uploadError->errors['images'])) {
+                            throw new ApiException(422, 'Thông tin không hợp lệ.', [
+                                'images' => 'Ảnh thứ ' . ($index + 1) . ': ' . $uploadError->errors['images'],
+                            ]);
+                        }
+                        throw $uploadError;
+                    }
+                    $newImages[] = $saved;
+                    $insertImage->execute([
+                        'id' => $id,
+                        'filename' => $saved,
+                        'sort_order' => $sortOrder,
+                    ]);
+                    ++$sortOrder;
+                }
+            } elseif ($createFiles !== []) {
                 $sortOrder = 1;
                 $insertImage = $this->db->prepare(
                     'INSERT INTO device_images (device_id, file_name, sort_order) VALUES (:id, :filename, :sort_order)'
