@@ -95,6 +95,20 @@ Các giá trị được chốt theo **suite/phase hoàn tất**, không cộng 
 
 **Phase loans1 PASS đủ5suites**, exit0, final seed counts/105hash/0trigger PASS; tagged popup và BB loan fixture được dọn, private services dừng trước overview.
 
+| Phase overview1 hoàn tất | Expected | Actual mới02/01 |
+|---|---|---|
+| Dashboard HTTP/PDO |4counts/oldest5/snapshot/UTC+7/zero/role/privacy/limits | **202 PASS** |
+| Overview browser |Real device→borrow→AdminKPI/Historyfilter→return→counts,403/refresh/desktop/mobile | **34 PASS**; malformed/zero/transport có nhãn |
+
+**Overview1 PASS đủ2suites**, exit0, fixture records/files removed và counts/105hash/0trigger PASS; [ảnh overview mới đã nhìn](<assets/t5-all01/overview-desktop.png>) hiển thị4cards/oldest5/UTC+7 đúng fixture, không suy A review mới.
+
+| Phase reminder1 hoàn tất | Expected | Actual mới02/01 |
+|---|---|---|
+| Reminder PDO/process/TCP |Window/ownership/races/idempotence/journal/unknownDATA/marker | **65 PASS**, loopback/doubles **không inbox Internet** |
+| CLI/HTTP |Default dry-run/flags/exit64/safety/allowlist/HTTP404/UTC+7log | **15 PASS**, loopbackSMTP only |
+
+**Reminder1 PASS2suites**, exit0, final DB0rows/0trigger/105seedhash PASS; fixture cleanup complete. Không bật cron/scheduler/gửi thật và không đổi tình trạng thiếu live acceptance #67.
+
 Account/catalog boundaries run8 đã kiểm seed counts/**105hash**/0triggers, dịch vụ finally dừng trước phase tiếp. Logs private trong `no1-t5-all01-20270102-run8`, source app main99ed16d + C01 test-only wait fix; không gọi số B03DB fixture trong No7 là endpoint-to-endpoint device acceptance. Harness còn hỗ trợ `-Phase accounts|catalog|devices|device-search|loans|overview|reminder` (mặc địnhall), mỗi phase tạo datadir mới và chỉ báo tên phase, không tự retry/skip hoặc dùng phase PASS thay full-run.
 
 ## 5. Lượt chưa đạt và giới hạn
@@ -103,8 +117,8 @@ Account/catalog boundaries run8 đã kiểm seed counts/**105hash**/0triggers, d
 - Run2 dừng C03-create vì thiếu worker hardcoded18002; account/profile/seed/search trước đó PASS, không tính run2 là full PASS. Bổ sung listener đúng suite, không sửa test bỏ race.
 - Run3 dừng C01-edit vì thiếu worker hardcoded18000; account/create/search trước đó PASS, không gọi suite edit PASS hoặc bỏ barrier. Harness bổ sung18000 (CGI cũng dùng cho loan races).
 - Run4 dừng trước HTTP phòng vì XAMPP đã compile MPM WinNT, không có mod_mpm_winnt.so; bỏ LoadModule thừa, không đổi Apache toàn máy. Run5 CGI create-room422 vì SAPI không có upload temp ghi được; thêm upload_tmp_dir/sys_temp_dir riêng. Console Apache không là serviceApache2.4 nên lệnh -k shutdown sai; đã kiểm PID/config và dừng đúng2httpd/Vite/DB run5, sửa finally dừng owned process tree và vẫn cleanup DB khi stop API lỗi. Run6 dừng trước DB vì tracked export không có thư mục web/device: tạo directory trước cài105fixtures.
-- Run7 C01 race thỉnh thoảng timeout quan sát lock trên host Windows bận dù run4/5 cùng test đã PASS644; tăng worker wait5→20s và quan sát4→15s, **giữ nguyên kiểm actual InnoDB wait**, không sleep giả/skip/retry assertion. Đây là sửa test-only, application không đổi; phải rerun suite sau sửa trước PASS.
-- Devices1: No2/No3 PASS nhưng No4CGI gửi12MiB dưới post32M nên422 thay413; sửa **test-only** cho payload đọc `NO1_TEST_POST_LIMIT_BYTES` (giữ default12MiB của suite độc lập). Devices2 phải chạy lại với32M+1, không hạ server limit làm hỏng NC multi-image.
+- Run7 C01 race timeout quan sát lock trên host Windows bận dù run4/5 cùng test đã PASS644; tăng worker wait5→20s và quan sát4→15s, **giữ nguyên kiểm actual InnoDB wait**, không sleep giả/skip/retry assertion. Đây là sửa test-only, application không đổi; run8 đã rerun644PASS sau sửa.
+- Devices1: No2/No3 PASS nhưng No4CGI gửi12MiB dưới post32M nên422 thay413; sửa **test-only** cho payload đọc `NO1_TEST_POST_LIMIT_BYTES` (giữ default12MiB của suite độc lập). Devices2 đã chạy lại32M+1/230No4PASS, không hạ server limit làm hỏng NC multi-image.
 - Mọi run dùng datadir mới và giữ log ngoài Git. Không xóa log thất bại để giả không có lỗi; final harness có nested finally dừng private API/frontend/DB, xác minh ownedPID/config/cổng trước kết luận cleanup.
 - Đã nhìn ảnh mới devices2: [No3 hoàn tất desktop1280×720](<assets/t5-all01/classroom-created-desktop.png>), [No4mobile375×1184](<assets/t5-all01/classroom-edit-mobile.png>), [No9/10mobile375×1721](<assets/t5-all01/device-edit-mobile.png>), không lộ secret; form/ảnh/nút hiển thị trong viewport. Đây là visual review của điều phối, không phải reviewer A/B approve.
 - Chưa Oracle MySQL/OS crash/physical lost COMMIT ACK/Excel thực/load lớn/máy A-B mới; fault doubles/Playwright network injection không chứng minh physical failure. DB+FS/SMTP+DB không atomic/exactly-once.
