@@ -80,3 +80,8 @@ ALL01 browser mới26/12: No8/No11 **28 PASS**, gồm real filter/ảnh hai phas
 ## Liên thông C03 — nhiều ảnh trả30/12/2026
 
 [C03](<t5-c03-return-popup-multi-image.md>) ghi1–5ảnh phase2 đã merge PR76/main703efc4, không sửa History model/API. Phase1/phase2 đều chọn ảnh đầu sort_order,id;10ảnh vẫn1transaction/row/count. HTTP556 và real popup roundtrip36 kiểm returned_date/alias/counters trước/sau trả; History135 rerun riêng PASS. **CSV #64 chưa triển khai/test**, B cần tránh JOIN nhiều ảnh nhân dòng khi làm; không nhận B đã review C03. A đã review COMMENTED đồng ý merge; góp ý đã xử lý, PR76 merged/main703efc4/CI HEAD+main SUCCESS/smoke29unit+70outcome+36return-popup/#66Closed; C03 Completed.
+
+
+## T5-B03 — bổ sung CSV02/01/2027, không thay kết quả T4
+
+Các câu CSV chưa làm trong snapshot C02/C03 ở trên đúng tại30/12. Hiện CSV đã triển khai trên [PR80 OPEN](https://github.com/Nanromii/team_16_no_1/pull/80)/#64 In Progress. Dùng cùng filters()/SQL/sort, **draft export theo No11**, list vẫn applied; count phase đúng và1transaction/row. [Matrix/test mới/checklist](<t5-b03-history-csv.md>) tách khỏi135/28 lịch sử; không suy merge/Completed từ test hoặc thay nghiệm thu No11 BB đã xong.

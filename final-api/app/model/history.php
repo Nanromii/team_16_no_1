@@ -24,6 +24,8 @@ class HistoryModel
         d.code AS device_code, d.name AS device_name,
         u.email AS user_email, u.name AS user_name,
         c.id AS classroom_id, c.name AS classroom_name, c.building AS classroom_building,
+        (SELECT COUNT(*) FROM transaction_images ti WHERE ti.transaction_id = t.id AND ti.type = 1) AS borrow_image_count,
+        (SELECT COUNT(*) FROM transaction_images ti WHERE ti.transaction_id = t.id AND ti.type = 2) AS return_image_count,
         (SELECT id FROM transaction_images ti WHERE ti.transaction_id = t.id AND ti.type = 1
             ORDER BY ti.sort_order ASC, ti.id ASC LIMIT 1) AS borrow_image_id,
         (SELECT file_name FROM transaction_images ti WHERE ti.transaction_id = t.id AND ti.type = 1
@@ -73,6 +75,38 @@ class HistoryModel
         $statement->execute();
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : $this->normalize($row);
+    }
+
+    /**
+     * Stream every matching history row in the same filter and sort contract
+     * as the paginated list. No LIMIT/OFFSET is added to the export query.
+     */
+    public function exportRows(string $deviceQ, string $borrowerQ, ?bool $overdue): iterable
+    {
+        [$where, $params] = $this->conditions($deviceQ, $borrowerQ, $overdue);
+        // Execute eagerly so SQL errors remain JSON, before any CSV headers/body.
+        // An unbuffered cursor bounds PDO memory as well as PHP row processing.
+        $buffered = $this->db->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
+        $this->db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+        try {
+            $statement = $this->db->prepare(self::SELECT . ' ' . self::BASE . $where
+                . ' ORDER BY t.id DESC');
+            $statement->execute($params);
+        } catch (Throwable $error) {
+            $this->db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
+            throw $error;
+        }
+
+        return (function () use ($statement, $buffered): Generator {
+            try {
+                while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
+                    yield $this->normalize($row);
+                }
+            } finally {
+                $statement->closeCursor();
+                $this->db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
+            }
+        })();
     }
 
     private function conditions(string $deviceQ, string $borrowerQ, ?bool $overdue): array
@@ -145,6 +179,8 @@ class HistoryModel
             'return_note' => $row['return_note'] === null ? null : (string) $row['return_note'],
             'borrow_image' => $this->imageOrNull($row['borrow_image_id'] ?? null, $row['borrow_image_file_name'] ?? null, $row['borrow_image_sort_order'] ?? null),
             'return_image' => $this->imageOrNull($row['return_image_id'] ?? null, $row['return_image_file_name'] ?? null, $row['return_image_sort_order'] ?? null),
+            'borrow_image_count' => (int) ($row['borrow_image_count'] ?? 0),
+            'return_image_count' => (int) ($row['return_image_count'] ?? 0),
             'is_overdue' => $isOverdue,
         ];
     }

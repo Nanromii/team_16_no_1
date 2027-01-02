@@ -52,6 +52,67 @@ test('import và tạo client không fetch; GET announcement không cần sessio
   assert.equal(calls[0].headers.has('Content-Type'), false)
 })
 
+test('download CSV dùng credentials, kiểm content-type/attachment và không biến JSON lỗi thành file', async () => {
+  const csv = new Response('\uFEFFSTT,Mã thiết bị\n', {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=UTF-8',
+      'Content-Disposition': 'attachment; filename="borrow_history_20270101_120000.csv"',
+    },
+  })
+  const { client, calls } = harness([csv])
+  const result = await client.download('history_csv.php', {
+    device_q: 'Máy & 100%',
+    borrower_q: 'Người + tên',
+    overdue: '1',
+  })
+  assert.equal(result.filename, 'borrow_history_20270101_120000.csv')
+  assert.equal(await result.blob.text(), 'STT,Mã thiết bị\n')
+  const url = new URL(calls[0].url)
+  assert.equal(url.pathname, '/app/controller/history_csv.php')
+  assert.equal(url.searchParams.get('device_q'), 'Máy & 100%')
+  assert.equal(calls[0].credentials, 'include')
+  assert.equal(calls[0].headers.get('Accept'), 'text/csv')
+
+  const denied = harness([
+    jsonResponse(null, 403, 'Phiên admin không còn quyền truy cập.', { session: 'Hết phiên.' }),
+  ])
+  await assert.rejects(denied.client.download('history_csv.php'), (error) => {
+    checkError(error, 403)
+    assert.equal(error.kind, 'http')
+    assert.equal(error.message, 'Phiên admin không còn quyền truy cập.')
+    return true
+  })
+})
+
+test('CSV rejects HTML/JSON successes, missing/unsafe attachment metadata and interrupted bodies', async () => {
+  for (const [contentType, disposition] of [
+    ['application/json', 'attachment; filename="borrow_history_20270102_120000.csv"'],
+    ['text/html', ''], ['text/csv', ''],
+    ['text/csv', 'inline; filename="borrow_history_20270102_120000.csv"'],
+    ['text/csv', 'attachment; filename="../secret.csv"'],
+  ]) {
+    const { client } = harness([new Response('body', { headers: {
+      'Content-Type': contentType, 'Content-Disposition': disposition,
+    } })])
+    await assert.rejects(client.download('history_csv.php'), e => checkError(e, 200, 'response'))
+  }
+  const { client } = harness([new TypeError('network'), new Response('<html>Error</html>', { status: 500 })])
+  await assert.rejects(client.download('history_csv.php'), e => checkError(e, 0, 'network'))
+  await assert.rejects(client.download('history_csv.php'), e => checkError(e, 500, 'response'))
+  const broken = new Response('csv', { headers: { 'Content-Type': 'text/csv',
+    'Content-Disposition': 'attachment; filename="borrow_history_20270102_120000.csv"' } })
+  broken.blob = async () => { throw new TypeError('interrupted') }
+  await assert.rejects(harness([broken]).client.download('history_csv.php'), e => checkError(e, 0, 'network'))
+})
+
+test('CSV validates endpoint/query before fetch and omits only empty filters', async () => {
+  const { client, calls } = harness([])
+  for (const endpoint of ['../secret.php', 'history_csv.php?page=1']) await assert.rejects(client.download(endpoint), TypeError)
+  for (const query of [null, [], { q: {} }, { overdue: true }, { q: Infinity }]) await assert.rejects(client.download('history_csv.php', query), TypeError)
+  assert.equal(calls.length, 0)
+})
+
 test('base URL môi trường và query UTF-8, số, flag 0/1, mảng PHP; không tự đổi snake_case', async () => {
   const { client, calls } = harness([jsonResponse(announcementPage)], 'http://127.0.0.1:9000/app/controller/')
   await client.get('devices.php', {
