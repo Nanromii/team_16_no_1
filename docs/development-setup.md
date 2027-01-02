@@ -1,6 +1,6 @@
 # Thiết lập môi trường phát triển
 
-> **Hiện trạng 02/01/2027 (UTC+7):** toàn bộ feature BB đã có trên main, gồm No15 qua PR77/main `1dfcb7f`/#59 Closed và Tổng quan qua PR70/#60 Closed. T5-ALL01 #69 đang kiểm chứng tích hợp/hồ sơ, **chưa Completed** trước review/CI/merge/smoke/Closed. CSV PR80 đã merged main `99ed16d`/#64 Closed; không còn PR77/80 OPEN. NC còn thiếu batch #61 và live inbox #67 (Closed thủ công không đủ nghiệm thu). Viewer #68 đã triển khai trên PR83, đang bổ sung review/test/docs; chưa merge/main smoke/Closed, không Completed. [Ma trận trạng thái, kết quả mới và giới hạn](<checkpoints/t5-final-acceptance.md>). Nghiệm thu sau toàn bộ NC theo [T5-ALL02 #81](https://github.com/Nanromii/team_16_no_1/issues/81), không chặn BB.
+> **Hiện trạng 02/01/2027 (UTC+7):** toàn bộ feature BB đã có trên main, gồm No15 qua PR77/main `1dfcb7f`/#59 Closed và Tổng quan qua PR70/#60 Closed. T5-ALL01 #69 đang kiểm chứng tích hợp/hồ sơ, **chưa Completed** trước review/CI/merge/smoke/Closed. CSV PR80 đã merged main `99ed16d`/#64 Closed; không còn PR77/80 OPEN. Batch #61 đã triển khai trên [PR84](https://github.com/Nanromii/team_16_no_1/pull/84), In Progress review/test/docs, chưa merge/smoke main/Closed; live inbox #67 vẫn thiếu (Closed thủ công không đủ nghiệm thu). Viewer PR83 đã merge main `ad473d7`, #68 Closed; không nhận smoke mới của viewer trong lượt batch này. [Ma trận trạng thái, kết quả mới và giới hạn](<checkpoints/t5-final-acceptance.md>). Nghiệm thu sau toàn bộ NC theo [T5-ALL02 #81](https://github.com/Nanromii/team_16_no_1/issues/81), không chặn BB.
 
 > **T5-B01 — 30/12/2026:** profile NC post24M/max_file_uploads20/Apache32M dưới đây đã kiểm bằng PHP8.6CGI:10×2MiB thành công, quá24M trả JSON413. [Matrix/lệnh/cleanup](<checkpoints/t5-b01-device-multi-image-create.md>); giữ profile BB12M riêng, không thay XAMPP hay mốc runtime. B01 đã merge PR73/main `db79eeb` / #62 Closed.
 
@@ -197,6 +197,10 @@ php -c $phpIni tests/loan_outcome_check.php
 ```
 
 Test component compile/mount Vue custom renderer với API/session mock, outcome là PDO injection + owned files; không nhận là browser/DB disconnect thật. Lệnh495HTTP/6CGI/30popup/28BB và guard/cleanup nằm ở checkpoint mục3; không tự khởi động lại dịch vụ hoặc tái sử dụng DB chứa dữ liệu cần giữ. Full regression khi ALL01 đủ gate là lượt mới riêng, không dùng các con số C02 thay nghiệm thu toàn T5.
+
+## T5-A02 — kiểm batch xóa user cách ly
+
+[PR84](https://github.com/Nanromii/team_16_no_1/pull/84) In Progress, không migration/seed/runtime/dependency mới. [Runbook](<inactive-user-cleanup.md>) hướng dẫn CLI/log/exit và cron phút0 mỗi giờ/Task Scheduler **tham khảo, không tự bật**. [Harness](<../tests/inactive_user_cleanup_run.ps1>) nhận PHP8.6.0 + MariaDB binaries ngoài repo, tạo datadir mới trên loopback khác3306, DB `final_course_t5_a02_test`, API-copy/avatar/log/session riêng; fail-if-exists, không DROP/import đè. Test kiểm config copy/DSN trùng database/hostname/port/datadir và source identity trước mọi writer; negative mismatch/name guard phải không đổi checksum seed. Race dùng subprocess+observed InnoDB lock wait (cần quyền PROCESS **chỉ instance test**), không coi hai request tuần tự là concurrency. [Lệnh/kết quả/cleanup/giới hạn](<checkpoints/t5-a02-inactive-user-cleanup.md>); Node26.14.0 unit/build riêng, không gọi CI thay test nghiệp vụ.
 
 ## T5-C04 — chạy batch và kiểm thử riêng
 
