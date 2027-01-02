@@ -1,71 +1,108 @@
 # T5-B03 — NC No11: Export CSV toàn bộ lịch sử
 
-## 1. Trạng thái
+## 1. Trạng thái và nguồn
 
-**In Progress — chưa Completed.** Issue [#64](https://github.com/Nanromii/team_16_no_1/issues/64), branch `feat/t5-b03-history-csv`. Tiên quyết BB/seed/auth/History đã có; PR, CI, smoke main, reviewer và Issue Closed chưa kết luận.
+**In Progress, chưa Completed — 02/01/2027 UTC+7.** [Issue #64](https://github.com/Nanromii/team_16_no_1/issues/64), owner B `Snowyn-856`, reviewer C `Nanromii`; [PR #80 OPEN](https://github.com/Nanromii/team_16_no_1/pull/80), đúng branch `feat/t5-b03-history-csv`, base main `1dfcb7ff07b283c755f01be688e27a22180f41ba`. Không merge/đóng issue hoặc nghiệm thu ALL01 thay yêu cầu audit+push.
 
-Base source quan sát ngày 02/01/2027 UTC+7: `1dfcb7ff07b283c755f01be688e27a22180f41ba`. Các thay đổi trong working tree chưa tạo commit/PR nên không coi đã merge hoặc đã có trên main.
+- Bản gốc PR: `dd7d1e9482f3c9e9131cce2867c06d620c427702`; [CI53178799062](https://github.com/Nanromii/team_16_no_1/actions/runs/53178799062) PHP lint/Frontend build SUCCESS. PR body ban đầu trống, chưa link Closes; issue vẫn ghi Ready/chưa triển khai. CI cũ không chứng nhận HEAD sửa mới.
+- Source audit/test mới: **`6563f9730ba4e54920f78540dd04c85d05dedcd4`**, commit `fix(history): align CSV exports with specification and session lifecycle`. Docs tiếp theo không đổi code/test. Runtime thực PHP **8.6.0**, Node **26.14.0**, Vue **3.5.47**, Vite **8.4.1**, MariaDB **10.4.32**; không cài/thay runtime toàn máy/lockfile/CI.
+- Tiên quyết #41/T4 và BB B đã merge/Closed có hồ sơ trước khi B03; NC không thay BB hoặc chặn nghiệm thu BB/#69.
 
-## 2. Contract
+## 2. Đối chiếu yêu cầu và bổ sung
 
-- `GET /app/controller/history_csv.php` chỉ Admin; guest/User/phiên hết hạn trả `403` JSON.
-- Query allowlist chỉ `device_q`, `borrower_q`, `overdue`; ngoài danh sách hoặc filter lỗi trả `422` JSON.
-- Không nhận `page`/`per_page`; query dùng đúng điều kiện và `ORDER BY t.id DESC` của History.
-- Xuất toàn bộ row khớp SQL, không giới hạn 10/20 và không nhân row khi có nhiều ảnh.
-- Đầu ra: BOM UTF-8, `text/csv; charset=UTF-8`, `Content-Disposition: attachment`, tên `borrow_history_YYYYmmdd_His.csv`.
-- 13 cột: STT, mã thiết bị, tên thiết bị, email người mượn, tên người mượn, phòng học, bắt đầu dự kiến, kết thúc dự kiến, thời điểm trả, ghi chú mượn, ghi chú trả, số ảnh mượn, số ảnh trả.
-- Ngày: `Y-m-d H:i` UTC+7; chưa trả để trống.
-- Nước ngoài ô do người dùng kiểm soát bắt đầu bằng ký tự formula sau whitespace/control được tiền tố apostrophe bằng xử lý server. `fputcsv` vẫn đảm nhiệm dấu phẩy, quote và newline.
+Nguồn ưu tiên: [phân công No11 NC](<../requirements/assigne_list.md#L48-L92>) → [đặc tả No11 §2.1](<../requirements/No1_muon_tra_thiet_bi.md#L1069-L1082>) → [contract CSV](<../api-contract.md#19-t5-b03-64--nc-no11-csv-pr80-open>), issue64 §7/11–13.
 
-## 3. Thực hiện
+| Thiếu trong PR gốc | Xử lý trong audit |
+|---|---|
+| Export dùng applied, trái câu “bộ lọc đang nhập” của đặc tả; test chỉ helper URL không phải nút tải | Export snapshot **draft tại lúc bấm**, không tự Search/thay page/total/storage; paging/reload vẫn applied. Xóa helper URL không dùng, test đường tải thật/state |
+| Vue không đọc Content-Disposition qua CORS nên fallback tên không timestamp | Chỉ endpoint CSV expose header; client bắt buộc attachment filename đúng mẫu, không fallback tệp sai |
+| Export403 chỉ hiện lỗi, giữ dữ liệu Admin; late response vẫn tải sau rời phiên/route | Dùng cùng đường clear rows/count/invalidate pending GET + retry-session; identity/logout/dispose chặn save; busy single-flight |
+| Generator nhưng PDO vẫn buffer cả result | PDO unbuffered, execute trước headers, cursor/option phục hồi; đóng write-lock phiên sau guard để không chặn logout |
+| Tên4 cột rút gọn không đúng nguyên văn spec; revoke URL ngay sau click | 13 header đúng spec, revoke trễ và cleanup khi click lỗi; giữ fputcsv/UTF-8/BOM/injection |
+| Docs stale/PR body trống/issue Ready | Đồng bộ guides/checklist có bằng chứng và PR liên kết issue; không giả review APPROVED hoặc merge/main smoke |
 
-- [HistoryModel](<../../final-api/app/model/history.php>) thêm export stream; statement execute trước khi headers CSV và generator chỉ lấy từng row.
-- [HistoryController](<../../final-api/app/controller/history.php>) thêm endpoint export, validation dùng chung `filters()`, định dạng ngày UTC+7 và `csvSafe()`.
-- [history_csv.php](<../../final-api/app/controller/history_csv.php>) chỉ gọi `GET` + guard Admin.
-- [HistoryListView](<../../final-frontend/src/views/HistoryListView.vue>) nút Export và tải bằng `api.download()`; không điều hướng thẳng tới URL nên 403/500 không tạo blob giả.
-- [api.js](<../../final-frontend/src/services/api.js>) GET download dùng cookie `credentials: include`, kiểm `text/csv` và `Content-Disposition` trước tải browser.
+### Hợp đồng tóm tắt
 
-## 4. Matrix expected / actual
+- `GET /app/controller/history_csv.php`, Admin hoạt động; guest/User/admin vô hiệu/logout403 JSON. Query chỉ `device_q,borrower_q,overdue`; cùng validation/SQL/sort History, không `page,per_page,id`. Field sai/thừa422, method405; SQL failure trước output500 JSON không attachment.
+- Tất cả row khớp `ORDER BY t.id DESC`, STT1..N, không limit10/20/nhân row bởi ảnh;0row vẫn header. 13 cột đúng spec, UTC+7 `Y-m-d H:i`, chưa trả/note trả trống, count phase đúng.
+- CSV attachment tên `borrow_history_YYYYmmdd_His.csv`, UTF-8 BOM, no-store/nosniff. `fputcsv` comma/double-quote/escape rỗng; text `=+-@` sau Unicode whitespace/control/BOM được thêm apostrophe, giữ tiếng Việt/CRLF/quote.
+- Client include cookie/không GET CSRF/retry hoặc điều hướng trực tiếp. CSV metadata sai/HTML/JSON/network body ngắt không tạo download;403 xóa protected rows, lỗi khác giữ list và cho retry chủ động. Export dùng draft, không thay applied list và dashboard route.
 
-| Ca | Expected | Actual |
+## 3. Matrix expected / actual — lượt mới02/01
+
+| Ca / bằng chứng | Expected | Actual |
 |---|---|---|
-| Filter/all/combined/overdue | Điều kiện SQL giống History, DESC ID, không giới hạn trang | Cần chạy suite HTTP disposable DB |
-| >20 rows | Số dòng dữ liệu khớp COUNT SQL | PASS — suite disposable DB 48 checks |
-| 1/nhiều ảnh | Một transaction/row; count phase đúng | PASS — borrow=3/return=2 không nhân row |
-| Header/BOM/13cột | BOM + 13 header + tên file/datetime | PASS — suite HTTP kiểm header, filename, UTC+7 |
-| Injection | `=+-@` và whitespace/control không thành công thức | PASS — suite CSV và reflection kiểm `= + - @`, tab/CRLF/NBSP |
-| Quyền/error | Guest/User/logout 403; POST405; filter422; lỗi không thành CSV | PASS — HTTP 403/405/422 JSON, không CSV |
-| Frontend | Applied filters, no draft leak, download success/error, 403 không blob | PASS — 42 unit frontend/API; browser thật chưa chạy |
+| [CSV HTTP/PDO](<../../tests/history_csv_check.php>) | >20/all/device name+code/borrower/combined/overdue0+1/literal wildcards, DESC/STT/count khớp SQL/list,0row | **77/77 PASS**, 25transaction fixture +21seed, all rows/order khớp SQL; count ảnh3/2 và1/0, không nhân dòng |
+| CSV serialization/security | BOM/13header/timestamp filename/ngày chính xác UTC+7; chưa trả trống; comma/quote/CRLF/Vietnamese roundtrip; =+-@ sau tab/CRLF/NBSP/NUL/BOM/Unicode separator | **PASS trong77**; date so sánh DATE_FORMAT DB, fgetcsv escape rỗng parse đúng một cell multiline. Tất cả user-controlled text đi csvSafe; không lấy test reflection làm Excel thật |
+| Auth/error HTTP | Guest/User/admin disabled/logout403, POST405, query arrays/overlong/unknown/page/per_page/id422; SQL fault500 không BOM/attachment | **PASS trong77**; DDL rename bảng ảnh trên disposable DB tạo SQL failure **trước stream**, restore trong finally; không gọi là physical disconnect |
+| Backend regression No11 | Không đổi list/detail/filters/per-page/first-image/overdue/role/errors | [History suite](<../../tests/history_check.php>) **135/135 PASS** mới, chạy sau CSV cleanup, không lấy số lịch sử thay rerun |
+| Unit frontend đầy đủ | Draft snapshot vs applied paging; double-click;403 clears + late list; identity/dispose/late download; retry; metadata/HTML/JSON/body/network; delayed URL cleanup | **220/220 PASS**, không skip; [state tests](<../../final-frontend/tests/device-history-state.test.js>), [client tests](<../../final-frontend/tests/api.test.js>), [URL tests](<../../final-frontend/tests/save-download.test.js>). Node mocks, không browser/DB fault thật |
+| [Browser Chrome](<../../final-frontend/tests/history-csv.browser.mjs>) | Login/cookie/API thật, tải tệp đúng server filename qua CORS/BOM;21row cả size10/20; draft+Enter/0row; dashboard overdue/F5; mobile390; forbidden+late lifecycle | **31/31 PASS** mới. 422/500 và held late response là route injection có nhãn; logout403 thật, User guard thật,0Vue runtime errors. Không nhận mock là DB/network failure thật |
+| PHP syntax / Vite production | Đúng runtime pin, không hạ version hoặc thêm dependency export | **79 PHP files PASS**, **build85modules PASS** (Vue3.5.47); repo không có npm lint/typecheck scripts, không nhận đã chạy chúng |
+| Cleanup/identity | API PHP hash khớp source trừ private db config; DB/files/session riêng, restore fixture | DB mới **port43380**, `final_course_t4_b03`, API-copy ngoài Git; sau77+135+browser: **24devices/21transactions/40images/0triggers**, không còn fixture CSV. Không đụng3306/DB cần giữ |
 
-## 5. Lệnh tái lập
+Ảnh fixture đã mở đối chiếu, không secret/cookie/token/email thật: [mobile](<assets/t5-b03/history-csv-mobile.png>) · [desktop với lỗi500 được inject có nhãn](<assets/t5-b03/history-csv-desktop.png>). Không coi screenshot đơn lẻ là bằng chứng tải tệp; browser suite đọc bytes từ download thực.
 
-```powershell
-& "$xampp\php\php.exe" -l final-api/app/model/history.php
-& "$xampp\php\php.exe" -l final-api/app/controller/history.php
-& "$xampp\php\php.exe" -l final-api/app/controller/history_csv.php
-& "$xampp\php\php.exe" -l tests/history_csv_check.php
+## 4. Tái lập an toàn
 
-$runtime='C:\Users\Admin\.copilot\session-state\e39821d4-22e8-4d3e-94f7-45ffecb229cc\files\node-runtime\node-v26.14.0-win-x64'
-$env:PATH=$runtime+';'+$env:PATH
-Set-Location final-frontend
-node --test tests/device-history-state.test.js tests/api.test.js
-npm.cmd run build
-```
-
-Suite nghiệp vụ:
+Chọn PHP8.6.0/Node26.14.0 đã kiểm version, `$php`, `$phpIni`, `$apiCopy` là cấu hình **ngoài Git**. Tạo instance MariaDB mới trên cổng riêng khác3306, schema→seed, fixture ảnh từ hướng dẫn DB. API copy toàn app phải hash-khớp source trừ db.php trỏ **đúng cùng DB/DSN**; web/device và web/borrow phải directory thật, không junction/symlink. Dùng tên DB allowlist `final_course_t4_b03` hoặc `final_course_t4_b02`, không DB làm việc. Private ini bật PDO/pdo_mysql/mbstring/curl/fileinfo/intl, UTC+7, session path riêng. Không sửa starter config hoặc runtime toàn máy.
 
 ```powershell
-$env:NO1_TEST_DSN='mysql:host=127.0.0.1;port=3306;dbname=final_course_t4_b03;charset=utf8mb4'
+# Gốc repo; thay port/root/credentials local bằng môi trường disposable của bạn.
+$env:NO1_TEST_DSN='mysql:host=127.0.0.1;port=43380;dbname=final_course_t4_b03;charset=utf8mb4'
 $env:NO1_TEST_USER='root'
-$env:NO1_TEST_PASS=''
+$env:NO1_TEST_PASS='' # Chỉ seed local; secret thật nhập qua môi trường riêng, không log/commit.
 $env:NO1_TEST_BASE_URL='http://127.0.0.1:8000/app/controller/devices.php'
-& "$xampp\php\php.exe" tests/history_csv_check.php <DISPOSABLE_API_ROOT>
+& $php -c $phpIni -S 127.0.0.1:8000 -t $apiCopy # Terminal riêng; không restart dịch vụ người khác.
+# Terminal test: writers chạy tuần tự và kiểm exit code trước suite tiếp theo.
+& $php -c $phpIni tests/history_csv_check.php $apiCopy
+& $php -c $phpIni tests/history_check.php $apiCopy
+# PHP lint trên toàn app/tests/database, không quét runtime/worktrees.
+git ls-files '*.php' | ForEach-Object { & $php -c $phpIni -l $_ }
+
+# Node26.14.0 trong PATH terminal hiện tại; từ gốc repo.
+node --test final-frontend/tests/*.test.js
+npm.cmd --prefix final-frontend run build
+npm.cmd --prefix final-frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-## 6. Checklist
+Browser suite dùng seed nguyên vẹn21transactions, không chạy đồng thời writer. `NO1_PLAYWRIGHT_MODULE` là đường dẫn `playwright/index.mjs` của tooling ngoài repo, Chrome đã có; **không thêm dependency production/lockfile**. `NO1_BROWSER_URL` mặc định Vue5173, API8000 theo client; không đổi starter CORS chỉ để thử.
 
-- [x] Endpoint/model/UI cơ bản đã triển khai.
-- [x] Suite disposable DB/API hoàn chỉnh đã chạy thật: 48 checks PASS.
-- [ ] Matrix browser desktop/mobile/keyboard có bằng chứng.
-- [ ] Contract/docs/checklist đồng bộ ở HEAD cuối.
-- [ ] PR/CI/reviewer/merge/smoke main/Issue Closed đạt.
+```powershell
+$env:NO1_PLAYWRIGHT_MODULE='<EXTERNAL_PLAYWRIGHT_INDEX_MJS>'
+$env:NO1_SCREENSHOTS='<PRIVATE_SCREENSHOT_DIRECTORY>' # Tùy chọn; chỉ fixture đã duyệt mới commit.
+node final-frontend/tests/history-csv.browser.mjs
+```
+
+CSV fixture dùng finally restore seed user/admin và xóa đúng owned devices/transactions/images; nếu suite bị kill, kiểm lại fixture/DB schema trước chạy tiếp, không nhận cleanup thành công tự động. Dừng **chỉ** các server của lượt audit; tắt DB bằng mysqladmin trên đúng port riêng. Không commit runtime/log/DBdump/session/cookie/private config.
+
+## 5. Checklist theo issue64
+
+### Triển khai (§11)
+
+- [x] Admin endpoint + Export No11; filters/sort/full result/overdue; draft/applied được chốt theo đặc tả.
+- [x] Timestamp filename, headers, UTF-8 BOM/fputcsv/comma/escaping.
+- [x] Đủ13 cột đúng tên/thứ tự, ngày UTC+7/chưa trả trống/header-only.
+- [x] Chống injection mọi user-controlled text, Unicode/control prefixes; không mất tiếng Việt.
+- [x] Không nhân row/count, PDO unbuffered; guards/session/error không fake download, không secret.
+- [x] Docs/contract/checklist toàn dự án liên quan được đồng bộ, không nhận Completed từ push/CI.
+
+### Kiểm thử (§12)
+
+- [x] >20/filter/all/combined/overdue/order/count SQL/0row/1+nhiều ảnh.
+- [x] BOM/13header/dates/filename/UTF-8/comma/quote/CRLF/=+-@/control. CSV bytes/parser đã kiểm; **chưa mở Excel thực**.
+- [x] Guest/User/disabled admin/logout/error không CSV giả; browser download và History/dashboard preset regression.
+- [x] Runtime pin/lint/build/regression; API/DB/files/session riêng; cleanup fixture, không secrets/dumps/runtime vào Git.
+
+### Nghiệm thu (§13) — không tick giả gate chưa xảy ra
+
+- [x] Phạm vi tính năng/matrix/source/lệnh/desktop/mobile/keyboard có bằng chứng phù hợp. Batch không áp dụng No11 CSV.
+- [ ] Reviewer đúng người phản hồi đủ và mọi góp ý của reviewer đã giải quyết; không tự nhận GitHub APPROVED. Audit do agent theo yêu cầu chủ repo không thay review cá nhân mới.
+- [ ] PR liên kết `Closes #64` và required PHP lint/Frontend build **HEAD cuối** xanh; CI cũ không chứng nhận commit sửa mới.
+- [ ] PR merged main, CI/smoke bản ghép và #64 Closed trước ghi Completed. Không làm merge/close trong yêu cầu audit+commit+push này.
+
+## 6. Docs audit và giới hạn
+
+Validator mới: **47 Markdown tracked, 1399 local targets, 80 line anchors, 0failure**; `git diff --check` PASS. Không nhận đã kiểm link ngoài hoặc mọi heading lịch sử từ validator file/line targets. Đã đối chiếu Markdown tracked, các tham chiếu CSV/T5-B03/#64/No11 và checklist tiến độ; cập nhật README/PROGRESS, API contract/client, auth/shell/upload/setup/team handoff, DB guide, đầu nối History/T4 và project-completion. Requirements MD/HTML/phân công/đề gốc giữ nguyên; snapshot T2/T4/C02/C03/B02 có ngày/SHA **không rewrite số test hoặc checkbox lịch sử**, thêm nguồn hiện hành để không hiểu CSV vẫn chưa làm. Không nghiệm thu No15/NC khác/C04 inbox/ALL01 #69 thay scope.
+
+Giới hạn rõ: chưa Oracle MySQL/Excel thực/benchmark export rất lớn/physical network disconnect/OS crash, không test mới trên máy A/B. Server stream một row/lần nhưng browser Blob vẫn memory toàn tệp. Lỗi SQL trước output đã test JSON500; lỗi fetch/network sau output không thể đổi CSV đã gửi thành JSON nguyên tử, không hứa resume/complete trong disconnect. Test prefix là bytes/parser/reflection, không nhận đã mở spreadsheet thực. C04 không bật lịch/gửi SMTP. CI chỉ lint/build, không thay business tests hoặc merge/main smoke.
