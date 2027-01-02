@@ -1,5 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { authSession } from '../services/authSession.js'
+import { lockDialogScroll, restoreDialogFocus } from '../utils/dialogScrollLock.js'
 
 const props = defineProps({
   src: { type: String, default: '' },
@@ -15,13 +17,14 @@ const opened = ref(false)
 const loading = ref(true)
 const failed = ref(false)
 let previousFocus = null
-let previousOverflow = ''
+let releaseScroll = null
+let revision = 0
+let disposed = false
+const identity = () => `${authSession.authenticated}:${authSession.role}:${authSession.account?.id}:${authSession.account?.logged_in_at}`
 
-watch(() => props.src, () => {
-  loading.value = true
-  failed.value = false
-  if (opened.value) close()
-})
+watch(() => props.src, close, { flush: 'sync' })
+// Invalidate even if the new identity has the same avatar filename and route.
+watch(identity, close, { flush: 'sync' })
 
 function trapFocus(event) {
   if (event.key !== 'Tab') return
@@ -45,24 +48,30 @@ function trapFocus(event) {
 }
 
 async function open() {
-  if (!props.src) return
+  if (!props.src || opened.value || disposed) return
+  const ticket = ++revision
   previousFocus = document.activeElement
-  previousOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
+  releaseScroll = lockDialogScroll()
   loading.value = true
   failed.value = false
   opened.value = true
   await nextTick()
+  if (disposed || ticket !== revision || !opened.value) return
   dialog.value?.showModal()
   dialog.value?.querySelector('.image-viewer-close')?.focus()
 }
 
 function close() {
+  revision++
   if (!opened.value) return
+  // Remove the protected resource immediately, before Vue's next render.
+  dialog.value?.querySelector('img')?.removeAttribute('src')
   dialog.value?.close()
   opened.value = false
-  document.body.style.overflow = previousOverflow
-  if (previousFocus?.isConnected) previousFocus.focus()
+  releaseScroll?.()
+  releaseScroll = null
+  restoreDialogFocus(previousFocus)
+  previousFocus = null
   emit('close')
 }
 
@@ -77,11 +86,8 @@ function markFailed() {
 }
 
 onBeforeUnmount(() => {
-  if (opened.value) {
-    dialog.value?.close()
-    document.body.style.overflow = previousOverflow
-    if (previousFocus?.isConnected) previousFocus.focus()
-  }
+  disposed = true
+  close()
   window.removeEventListener('hashchange', closeOnRouteChange)
 })
 

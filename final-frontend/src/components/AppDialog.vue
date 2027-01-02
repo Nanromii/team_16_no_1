@@ -1,10 +1,11 @@
 <script setup>
 import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { lockDialogScroll, restoreDialogFocus } from '../utils/dialogScrollLock.js'
 const props = defineProps({ title: String, busy: Boolean, kind: { type: String, default: 'info' } })
 const emit = defineEmits(['close'])
 const dialog = ref(null)
 let previousFocus
-let previousOverflow
+let releaseScroll
 function close() { if (!props.busy) emit('close') }
 function trapFocus(event) {
   if (event.key !== 'Tab') return
@@ -20,14 +21,13 @@ function trapFocus(event) {
 }
 onMounted(() => {
   previousFocus = document.activeElement
-  previousOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
+  releaseScroll = lockDialogScroll()
   dialog.value.showModal()
 })
 onBeforeUnmount(() => {
   dialog.value?.close()
-  document.body.style.overflow = previousOverflow
-  if (previousFocus?.isConnected) previousFocus.focus()
+  releaseScroll?.()
+  restoreDialogFocus(previousFocus)
 })
 </script>
 
