@@ -38,7 +38,7 @@
 | [#65](https://github.com/Nanromii/team_16_no_1/issues/65) /C1 | PR71/main8680a90, Closed/Completed | Popup mượn1–5ảnh, [C02](<t5-c02-borrow-popup-multi-image.md>); review A COMMENTED đã xử lý/CI/smoke. |
 | [#66](https://github.com/Nanromii/team_16_no_1/issues/66) /C1 | PR76/main703efc4, Closed/Completed | Popup trả1–5ảnh/type2, [C03](<t5-c03-return-popup-multi-image.md>); review A COMMENTED đã xử lý/CI/smoke. |
 | [#67](https://github.com/Nanromii/team_16_no_1/issues/67) /C2 | PR72/main0005cb6, Closed thủ công | **Chưa đủ live acceptance**, không Completed vận hành. Socket/injection/CLI không là receipt Internet; [runbook](<../overdue-reminder.md>). Không scheduler/live SMTP mới. |
-| [#68](https://github.com/Nanromii/team_16_no_1/issues/68) /0 | OPEN, chưa triển khai | Viewer ảnh lớn **ngoài release**; không suy từ popup mượn/trả là đã làm viewer. |
+| [#68](https://github.com/Nanromii/team_16_no_1/issues/68) /0 | OPEN/In Progress, [PR83](https://github.com/Nanromii/team_16_no_1/pull/83), chưa merge | Viewer đã triển khai riêng; [wiring/matrix/review/test](<t5-sh01-image-viewer.md>). Baseline ALL01 không có viewer; kết quả mới SH01 không sửa số regression ALL01 lịch sử. Chờ final CI/merge/main smoke/Closed, không Completed. |
 | [#81](https://github.com/Nanromii/team_16_no_1/issues/81) /0 | OPEN/Blocked, [kế hoạch mới](<t5-full-project-acceptance-plan.md>) | Nghiệm thu sau đủ9gate #69/#61–68. Native dependencies đã thêm, checklist/test/merge/Closed phải đối chiếu riêng; không hard-dependency ngược của BB. |
 
 ## 4. Kiểm chứng mới trên baseline tích hợp
