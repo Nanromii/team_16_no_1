@@ -7,7 +7,7 @@
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
 - **Completed:** PR77 merged main `1dfcb7f`, #59 Closed; CI final HEAD `f9bc2bc` và main [53094297130](https://github.com/Nanromii/team_16_no_1/actions/runs/53094297130) SUCCESS2/2; smoke exact-main **87 profile +207 unit/build84 PASS** theo [bằng chứng hậu merge No15](https://github.com/Nanromii/team_16_no_1/issues/59#issuecomment-8275446133). B góp ý qua PR comment, đã xử lý whitespace và xác nhận runtime; không có submitted review/APPROVED mới.
 
-> Các mục có ngày/SHA cũ bên dưới giữ kết quả đúng lượt, không phải trạng thái mới. #69 đã bắt đầu sau xác minh gate; #61/#68 chưa triển khai.
+> Các mục có ngày/SHA cũ bên dưới giữ kết quả đúng lượt, không phải trạng thái mới. #69 đã bắt đầu sau xác minh gate; #61 hiện triển khai riêng trên [PR84](https://github.com/Nanromii/team_16_no_1/pull/84), [test/review/checklist batch](<t5-a02-inactive-user-cleanup.md>); #68 có hồ sơ riêng PR83. Không suy Completed từ gate đủ.
 
 ## 1. Phạm vi triển khai và giới hạn
 
@@ -29,7 +29,7 @@
 
 - Không cho phép đổi `email` hoặc chỉnh sửa `status`, `reset_requested`, `id`.
 - Không tạo hồ sơ Admin hay sửa quyền Admin.
-- Không triển khai cron / tính năng nâng cao (`#61` `T5-A02`, `#68` `T5-SH01`, `#69` `T5-ALL01` giữ nguyên trạng thái `blocked`).
+- Snapshot phạm vi No15 ban đầu: không triển khai cron / nâng cao #61/#68 hoặc nghiệm thu #69 trong PR77. Trạng thái blocked tại thời điểm đó không còn hiện hành; xem banner đầu hồ sơ và checkpoint từng issue, không rewrite test No15 lịch sử.
 - Không sửa `database/schema.sql`, `database/seed.sql`, `final-api/app/common/db.php`, `final-api/app/common/api.php`, lockfile hay workflow CI.
 
 ## 2. Quyết định kỹ thuật & chính sách đã chốt

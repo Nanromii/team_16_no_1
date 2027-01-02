@@ -31,14 +31,14 @@
 
 | Issue / điểm | Code/main/Closed | Kết luận đúng phạm vi |
 |---|---|---|
-| [#61](https://github.com/Nanromii/team_16_no_1/issues/61) /A1 | OPEN, chưa triển khai | Batch xóa user chưa kích hoạt>24h **ngoài release**. Tiên quyết A đã đạt, không tự nhận feature done hoặc bật lịch. |
+| [#61](https://github.com/Nanromii/team_16_no_1/issues/61) /A1 | OPEN/In Progress, [PR84](https://github.com/Nanromii/team_16_no_1/pull/84), chưa merge | Batch CLI xóa status0>24h đã triển khai; [review/test/outcome/guard/races](<t5-a02-inactive-user-cleanup.md>). Không nằm trong baseline regression ALL01 lịch sử; chờ final CI/review B/merge/smoke/Closed, không Completed hoặc bật lịch. |
 | [#62](https://github.com/Nanromii/team_16_no_1/issues/62) /B1 | PR73/main db79eeb, Closed; C APPROVED eb66c96 | Tạo1–10ảnh có [hồ sơ](<t5-b01-device-multi-image-create.md>). Rerun tích hợp mới mục4, không claim smoke tại SHA cũ. |
 | [#63](https://github.com/Nanromii/team_16_no_1/issues/63) /B1 | PR79/main bd66fb1, Closed; reviews=[] | Sửa/xóa riêng ảnh đã main; audit/test ở [B02](<t5-b02-device-multi-image-edit.md>), không tự bịa formal review hoặc smoke cũ. |
 | [#64](https://github.com/Nanromii/team_16_no_1/issues/64) /B1 | PR80/main99ed16d, Closed; reviews=[] | CSV draft/all/13cột/BOM/CORS đã main; [B03](<t5-b03-history-csv.md>), chưa Excel thực/large-load. |
 | [#65](https://github.com/Nanromii/team_16_no_1/issues/65) /C1 | PR71/main8680a90, Closed/Completed | Popup mượn1–5ảnh, [C02](<t5-c02-borrow-popup-multi-image.md>); review A COMMENTED đã xử lý/CI/smoke. |
 | [#66](https://github.com/Nanromii/team_16_no_1/issues/66) /C1 | PR76/main703efc4, Closed/Completed | Popup trả1–5ảnh/type2, [C03](<t5-c03-return-popup-multi-image.md>); review A COMMENTED đã xử lý/CI/smoke. |
 | [#67](https://github.com/Nanromii/team_16_no_1/issues/67) /C2 | PR72/main0005cb6, Closed thủ công | **Chưa đủ live acceptance**, không Completed vận hành. Socket/injection/CLI không là receipt Internet; [runbook](<../overdue-reminder.md>). Không scheduler/live SMTP mới. |
-| [#68](https://github.com/Nanromii/team_16_no_1/issues/68) /0 | OPEN/In Progress, [PR83](https://github.com/Nanromii/team_16_no_1/pull/83), chưa merge | Viewer đã triển khai riêng; [wiring/matrix/review/test](<t5-sh01-image-viewer.md>). Baseline ALL01 không có viewer; kết quả mới SH01 không sửa số regression ALL01 lịch sử. Chờ final CI/merge/main smoke/Closed, không Completed. |
+| [#68](https://github.com/Nanromii/team_16_no_1/issues/68) /0 | [PR83](https://github.com/Nanromii/team_16_no_1/pull/83) MERGED main ad473d7, #68 CLOSED | [Wiring/matrix/review/test](<t5-sh01-image-viewer.md>). Xác minh GitHub trong lượt PR84, không nhận smoke viewer mới; baseline ALL01 lịch sử không có viewer, không rewrite số regression ALL01. |
 | [#81](https://github.com/Nanromii/team_16_no_1/issues/81) /0 | OPEN/Blocked, [kế hoạch mới](<t5-full-project-acceptance-plan.md>) | Nghiệm thu sau đủ9gate #69/#61–68. Native dependencies đã thêm, checklist/test/merge/Closed phải đối chiếu riêng; không hard-dependency ngược của BB. |
 
 ## 4. Kiểm chứng mới trên baseline tích hợp

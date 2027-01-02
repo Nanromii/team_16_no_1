@@ -13,11 +13,11 @@ Mỗi dependency phải có **checklist đủ + test có nguồn + PR merged mai
 | Phạm vi | Issue | Tại lúc lập |
 |---|---|---|
 | BB acceptance + hồ sơ | #69 | Đang thực hiện, chưa merge/Closed |
-| A batch xóa user>24h | #61 | OPEN/chưa triển khai |
+| A batch xóa user>24h | #61 | Lúc lập chưa triển khai; hiện [PR84](https://github.com/Nanromii/team_16_no_1/pull/84) OPEN/In Progress, [checkpoint](<t5-a02-inactive-user-cleanup.md>); chưa merge/smoke main/Closed, chưa đủ gate ALL02 |
 | B tạo ảnh / sửa ảnh / CSV | #62/#63/#64 | Code đã main/Closed; smoke/review/checklist cụ thể theo checkpoint, không chỉ tick từ Closed |
 | C popup mượn/trả | #65/#66 | Completed có nguồn riêng, cần hồi quy bản cuối |
 | C batch reminder | #67 | Code đã main/Closed thủ công; **thiếu live inbox acceptance**, không đủ gate ALL02 |
-| Viewer ảnh lớn | #68 | Lúc lập chưa triển khai; cập nhật02/01: [PR83](https://github.com/Nanromii/team_16_no_1/pull/83) In Progress, [matrix riêng](<t5-sh01-image-viewer.md>); chưa merge/main smoke/Closed, chưa đủ gate ALL02 |
+| Viewer ảnh lớn | #68 | Lúc lập chưa triển khai; hiện [PR83](https://github.com/Nanromii/team_16_no_1/pull/83) MERGED main ad473d7/#68 CLOSED; [matrix riêng](<t5-sh01-image-viewer.md>). Không nhận smoke mới trong lượt PR84; ALL02 còn các gate khác |
 
 ## 3. Phụ trách, nhánh và review
 

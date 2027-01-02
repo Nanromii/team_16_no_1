@@ -23,7 +23,7 @@ Thay `<duong-dan-...>` bằng đường dẫn thực tế trên máy vận hành
 | Exit code | Ý nghĩa |
 |---|---|
 | `0` | Hoàn tất (`deleted N users`, kể cả `N = 0`). Nếu có tệp ảnh chưa xóa được sau khi DB đã commit, nhật ký ghi kèm `(avatar_cleanup_pending=K)` và `error_log()`. |
-| `1` | Lỗi DB / khóa chồng lấn (`overlap_lock_busy`) / lỗi ràng buộc FK / lỗi ghi log / không xác nhận được `COMMIT`; ghi dòng `ERROR reason=... outcome=...` và `error_log()`. |
+| `1` | Lỗi DB / khóa chồng lấn (`overlap_lock_busy`) / FK / log / refcheck sau commit / không xác nhận được `COMMIT`; ghi `ERROR reason=... outcome=... deleted_count=N` vào log nếu còn ghi được, luôn có STDERR/error_log. `outcome=committed` nghĩa DB đã xóa, **không replay để sửa log/ảnh**. |
 | `64` | Sai tham số dòng lệnh; xem `--help`. |
 
 ## 3. Nhật ký và chính sách bảo mật
@@ -31,15 +31,23 @@ Thay `<duong-dan-...>` bằng đường dẫn thực tế trên máy vận hành
 - Tệp log cố định tại `final-api/batch/log/delete_inactive_users.log` (đã được `.gitignore` loại trừ qua `*.log`; thư mục `final-api/batch/log/` có sẵn [.htaccess](<../final-api/batch/log/.htaccess>) chặn truy cập web trên Apache; với Nginx cần cấu hình `location ^~ /batch/ { deny all; }`).
 - Định dạng dòng log (UTC+7):
   - Thành công: `Y-m-d H:i:s  deleted N users`
-  - Lỗi: `Y-m-d H:i:s  ERROR reason=<ma_ly_do> outcome=<rolled_back|unknown|not_started|aborted>`
+  - Lỗi: `Y-m-d H:i:s  ERROR reason=<ma_ly_do> outcome=<rolled_back|unknown|committed|not_started|aborted> deleted_count=N`
 - Không ghi email, mật khẩu, `activation_token`, thông tin kết nối DB hay bí mật vào tệp log hoặc `error_log()`.
 
 ## 4. Đồng bộ concurrency, dọn avatar và đối soát lỗi
 
-- **Chống chạy chồng lấn:** lấy khóa phiên MySQL `GET_LOCK('no1_delete_inactive_users:' + sha1(DATABASE()), 0)`, giải phóng best-effort trong `finally`.
+- **Chống chạy chồng lấn:** lấy khóa phiên MySQL `GET_LOCK('no1_delete_inactive_users:' + substr(sha1(DATABASE()), 0, 32), 0)` (58 ký tự, không vượt giới hạn64 của MySQL), giải phóng best-effort trong `finally`.
 - **Phối hợp kích hoạt/đăng ký lại T4:** phiên dùng `READ COMMITTED` + `SELECT id, avatar ... ORDER BY id ASC FOR UPDATE` rồi xóa từng ID với điều kiện lặp lại `WHERE id = :id AND status = 0 AND created < NOW() - INTERVAL 1 DAY`. Tài khoản vừa được kích hoạt (`status = 1`) hoặc vừa đăng ký lại (`created` mới) không bao giờ bị xóa nhầm; khóa ngoại `fk_transactions_user` không bao giờ bị tắt.
 - **Dọn ảnh đại diện sau commit xác nhận:** chỉ xóa tệp khớp đúng 32 ký tự hex (`.jpg`/`.jpeg`/`.png`/`.gif`) sau khi DB `COMMIT` thành công và kiểm tra chéo không còn tham chiếu ở cả `users` và `classrooms` (bảo vệ ảnh mẫu `seed-*.png` và ảnh dùng chung).
-- **Trạng thái `outcome=unknown`:** nếu mất xác nhận `COMMIT`, batch ghi `ERROR reason=commit_failed outcome=unknown reconcile_required`, **không báo rollback giả** và **không xóa tệp ảnh** để người vận hành đối soát DB trước khi chạy lại.
+- **Trạng thái `outcome=unknown`:** nếu mất xác nhận `COMMIT`, batch ghi `ERROR reason=commit_failed outcome=unknown deleted_count=0 reconcile_required`, **không báo rollback giả** và **không xóa tệp ảnh** để người vận hành đối soát DB trước khi chạy lại.
+
+### Đối soát vận hành
+
+- Log được mở kiểm tra trước khi nạp DB: không ghi được ngay từ đầu thì dừng trước DELETE. Disk/permission vẫn có thể đổi sau đó; khi log không ghi được, xem STDERR/PHP error log của process, không suy từ thiếu success line rằng DB rollback.
+- `outcome=committed deleted_count=N` với `post_commit_cleanup_failed` hoặc `log_write_failed`: DB đã xác nhận commit. Đối chiếu DB/backup và refcheck **cả users/classrooms** trước dọn ảnh thủ công; không chạy lại để hy vọng khôi phục danh sách avatar đã mất khỏi DB. `avatar_cleanup_pending=K` là nợ file sau commit, không là batch rollback.
+- `outcome=unknown deleted_count=0`: số0 là số **chưa xác nhận**, không bằng chứng không xóa. Giữ ảnh, kiểm DB trên kết nối mới/backup và theo dõi lỗi trước khi chạy lại.
+- Refcheck rồi unlink không phải distributed transaction: endpoint hiện hành tạo basename ngẫu nhiên mới, không nhận basename ảnh cũ từ client. Không có đảm bảo chống writer SQL ngoài ứng dụng gán lại cùng basename giữa refcheck/unlink; cần ngừng writer ngoài ứng dụng khi đối soát. Không tuyên bố crash-safe/DB+FS atomic.
+- Lưu log private, giới hạn quyền đọc, rotation/retention theo vận hành local; không đưa scheduler XML/credentials/log vào Git. Apache phải cho phép `.htaccess` hoặc cấu hình deny tương đương; PHP built-in bỏ qua `.htaccess`, không expose log/dev server ra Internet.
 
 ## 5. Hướng dẫn cấu hình lịch chạy (tham khảo, không bật sẵn)
 
