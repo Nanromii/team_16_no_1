@@ -86,7 +86,16 @@ Các giá trị được chốt theo **suite/phase hoàn tất**, không cộng 
 
 **Phase devices2 PASS đủ17suites**, exit0, final check seed counts/**105hash**/0triggers PASS. Apache console owned parent/child/frontend/DB đã dừng trong finally; phase tiếp dùng datadir mới, không chạy writer cùng instance song song.
 
-Account/catalog boundaries run8 đã kiểm seed counts/**105hash**/0triggers, dịch vụ finally dừng trước phase tiếp. Logs private trong `no1-t5-all01-20270102-run8`, source app main99ed16d + C01 test-only wait fix; không gọi số B03DB fixture trong No7 là endpoint-to-endpoint device acceptance. Harness còn hỗ trợ `-Phase accounts|catalog|devices|loans|overview|reminder` (mặc địnhall), mỗi phase tạo datadir mới và chỉ báo tên phase, không tự retry/skip hoặc dùng phase PASS thay full-run.
+| Suite hoàn tất loans1 | Expected | Actual mới02/01 |
+|---|---|---|
+| No17/18 HTTP/DB/races | Hai User/hai workers/1winner/current max_hours+1s/trả hộ/lặp/parent writer lock/rollback | **556 PASS**, cleanup verified;2workers thực được quan sát cùng đợi FOR UPDATE qua PROCESSLIST |
+| CGI borrow/return |32MiB+1 JSON413 và per-file8M overflow422indexed/no mutation | **10 PASS**, actual Apache/PHP8.6CGI, không built-inHTML hoặc helper-only |
+| Popup mượn/trả NC browser |Focus trap/Escape/backdrop/File1–5/own-open/privacy/reload/unknown | **30 +36 PASS**; tagged fixture cleanup tại caller |
+| Route BB No17/18 browser |Real roundtrip1ảnh/User list/borrow/return/History/read-after-write/no replay | **28 PASS**, network/422/delayedGET/committedPOSTresponse injected có nhãn; transaction34 fixture được dọn đúng signature |
+
+**Phase loans1 PASS đủ5suites**, exit0, final seed counts/105hash/0trigger PASS; tagged popup và BB loan fixture được dọn, private services dừng trước overview.
+
+Account/catalog boundaries run8 đã kiểm seed counts/**105hash**/0triggers, dịch vụ finally dừng trước phase tiếp. Logs private trong `no1-t5-all01-20270102-run8`, source app main99ed16d + C01 test-only wait fix; không gọi số B03DB fixture trong No7 là endpoint-to-endpoint device acceptance. Harness còn hỗ trợ `-Phase accounts|catalog|devices|device-search|loans|overview|reminder` (mặc địnhall), mỗi phase tạo datadir mới và chỉ báo tên phase, không tự retry/skip hoặc dùng phase PASS thay full-run.
 
 ## 5. Lượt chưa đạt và giới hạn
 
@@ -128,7 +137,7 @@ Harness tự sinh output mới dưới TEMP; không truyền DB làm việc ho�
 - [ ] Ma trận full regression/CGI/browser/cleanup hoàn chỉnh, links và final lint/diff đã đối chiếu.
 - [x] Clone sạch local main99ed16d bằng `git clone --no-hardlinks --single-branch --branch main` vào thư mục mới: npm ci/220unit/build85/PHP79lint/105seedfixtures PASS, tracked Git sạch; không copy private config. Application tree không đổi trong PR này. Browser/DB automated của source tương ứng ghi riêng mục4; không suy buổi demo nhóm hoặc máy A/B.
 - [ ] Review chéo cuối A→C/B→A/C→B đã thực sự phản hồi/xử lý, không giả APPROVED.
-- [x] PR82 liên kết `Closes #69`, reviewer A request;3commit tách test/docs/báo cáo, đã push. CI [53271307971](https://github.com/Nanromii/team_16_no_1/actions/runs/53271307971) **SUCCESS2/2 trên5d8e69f**, không dùng thay HEAD sau cập nhật evidence.
+- [x] PR82 liên kết `Closes #69`, reviewer A request; commit tách test/docs/báo cáo/evidence, đã push. CI [53271307971](https://github.com/Nanromii/team_16_no_1/actions/runs/53271307971) **SUCCESS2/2 trên5d8e69f**, không dùng thay HEAD sau cập nhật evidence.
 - [ ] Required PHP lint/Frontend build SUCCESS đúng **final** HEAD sau mọi evidence/commit.
 - [ ] Merge theo quy trình, chạy smoke **exact merged-main mới**, CI main và #69 Closed rồi mới Completed.
 
