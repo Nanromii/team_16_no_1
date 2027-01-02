@@ -1,8 +1,8 @@
 # T4-C02 — No16: Tìm kiếm thiết bị phía User
 
-> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
+> **Hồ sơ lịch sử theo ngày/SHA bên dưới.** Nghiệm thu BB cộng dồn và trạng thái T5 mới xem [T5-ALL01](<t5-final-acceptance.md>), [PROGRESS](<../../PROGRESS.md>). No15/overview/CSV đã main; không suy test mới từ số liệu lịch sử, không rewrite checkbox/ảnh cũ. Nghiệm thu sau toàn NC theo [#81](https://github.com/Nanromii/team_16_no_1/issues/81).
 
-> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+> **C04 — cập nhật trạng thái02/01/2027:** PR72/main0005cb6 đã có code/CI/smoke65+15 ngày30/12; #67 Closed thủ công nhưng **live inbox chưa nghiệm thu**, không Completed hoặc bật lịch/gửi thật. [Nguồn](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
 
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
@@ -27,7 +27,7 @@
 
 [View No16](<../../final-frontend/src/views/UserDeviceListView.vue>) tại `#/user/devices`, Home/Header/guard chung, [state](<../../final-frontend/src/composables/userDeviceState.js>) tách draft/applied; chỉ lưu search preferences, không protected rows/account. Read luôn syncSession, request revision + identity + dispose chống stale; lỗi xóa rows/count/actions. Vượt cuối sửa tối đa một lần, tránh loop. [DeviceImage](<../../final-frontend/src/components/DeviceImage.vue>) basename allowlist, backend origin `/web/device/`, alt/kích thước/fallback, không popup NC.
 
-Rảnh có Mượn, của mình có Trả, người khác không có hành động; nút **disabled với ghi chú C03 chưa triển khai**, không route chết/POST/success giả. [Descriptor C03](<../../final-frontend/src/composables/userDeviceState.js>) borrow dùng device.id, return dùng own current_transaction_id. Event dự kiến `open-loan-action` chưa emit, route hành động chưa đăng ký. Chi tiết return state/reload/Hủy/server recheck ở [shell integration](<../home-shell-integration.md#6-t4-c02-39-—-no16-dưới-user-shell-đã-merge>) và [handoff](<../team-handoff.md#3-giao-thức-khóa-và-dữ-liệu-liên-thông>).
+Rảnh có Mượn, của mình có Trả, người khác không có hành động; nút **disabled với ghi chú C03 chưa triển khai**, không route chết/POST/success giả. [Descriptor C03](<../../final-frontend/src/composables/userDeviceState.js>) borrow dùng device.id, return dùng own current_transaction_id. Event dự kiến `open-loan-action` chưa emit, route hành động chưa đăng ký. Chi tiết return state/reload/Hủy/server recheck ở [shell integration](<../home-shell-integration.md#6-t4-c02-39--no16-dưới-user-shell-đã-merge>) và [handoff](<../team-handoff.md#3-giao-thức-khóa-và-dữ-liệu-liên-thông>).
 
 ## 3. Môi trường thực chạy và dựng lại an toàn
 

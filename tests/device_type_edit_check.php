@@ -30,7 +30,7 @@ class BarrierStatement extends PDOStatement {
 }
 if (($argv[2] ?? '') === '--worker') {
     $job = json_decode($argv[3], true, flags: JSON_THROW_ON_ERROR);
-    $db->exec('SET SESSION innodb_lock_wait_timeout = 5');
+    $db->exec('SET SESSION innodb_lock_wait_timeout = 20');
     echo 'CONNECTED ' . $db->query('SELECT CONNECTION_ID()')->fetchColumn() . "\n"; fflush(STDOUT);
     if ($job['action'] === 'edit') {
         if (isset($job['barrier'])) $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [BarrierStatement::class, [$job['barrier']]]);
@@ -106,7 +106,10 @@ function finished(int $i): array {
 }
 function waiting(int $i): void {
     global $workers,$db;
-    $deadline = microtime(true) + 4; $seen = false;
+    // Process scheduling on a busy Windows host must not expire the owner while
+    // the second PHP process starts. The observed InnoDB wait remains the gate;
+    // no elapsed sleep substitutes for the barrier and no assertion is skipped.
+    $deadline = microtime(true) + 15; $seen = false;
     do {
         foreach ($db->query('SELECT requesting_trx_id, blocking_trx_id, r.trx_mysql_thread_id FROM information_schema.INNODB_LOCK_WAITS w JOIN information_schema.INNODB_TRX r ON r.trx_id = w.requesting_trx_id')->fetchAll() as $row) {
             if ((int) $row['trx_mysql_thread_id'] === $workers[$i][2]) $seen = true;

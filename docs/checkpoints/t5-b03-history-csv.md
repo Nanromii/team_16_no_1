@@ -1,5 +1,7 @@
 # T5-B03 — NC No11: Export CSV toàn bộ lịch sử
 
+> **Hiện trạng02/01/2027:** PR80 merged main `99ed16d`, #64 Closed. Hồ sơ audit trước merge bên dưới giữ đúng ngày/SHA; không còn PR OPEN. Hồi quy mới trên source tích hợp và giới hạn nghiệm thu theo [T5-ALL01](<t5-final-acceptance.md>). Không tự nhận review độc lập hoặc smoke tại merge SHA cũ từ lượt test mới.
+
 ## 1. Trạng thái và nguồn
 
 **In Progress, chưa Completed — 02/01/2027 UTC+7.** [Issue #64](https://github.com/Nanromii/team_16_no_1/issues/64), owner B `Snowyn-856`, reviewer C `Nanromii`; [PR #80 OPEN](https://github.com/Nanromii/team_16_no_1/pull/80), đúng branch `feat/t5-b03-history-csv`, base main `1dfcb7ff07b283c755f01be688e27a22180f41ba`. Không merge/đóng issue hoặc nghiệm thu ALL01 thay yêu cầu audit+push.
@@ -10,7 +12,7 @@
 
 ## 2. Đối chiếu yêu cầu và bổ sung
 
-Nguồn ưu tiên: [phân công No11 NC](<../requirements/assigne_list.md#L48-L92>) → [đặc tả No11 §2.1](<../requirements/No1_muon_tra_thiet_bi.md#L1069-L1082>) → [contract CSV](<../api-contract.md#19-t5-b03-64--nc-no11-csv-pr80-open>), issue64 §7/11–13.
+Nguồn ưu tiên: [phân công No11 NC](<../requirements/assigne_list.md#L48-L92>) → [đặc tả No11 §2.1](<../requirements/No1_muon_tra_thiet_bi.md#L1069-L1082>) → [contract CSV](<../api-contract.md#19-t5-b03-64--nc-no11-csv-pr80-merged>), issue64 §7/11–13.
 
 | Thiếu trong PR gốc | Xử lý trong audit |
 |---|---|

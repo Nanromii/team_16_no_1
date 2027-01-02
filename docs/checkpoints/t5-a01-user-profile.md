@@ -5,7 +5,9 @@
 - **Nhánh:** `feat/t5-a01-user-profile` (tạo từ `main` `5251340`)
 - **Người phụ trách:** A — Hoàng Lê Tuấn (`@tuan-hoang-le`)
 - **Người review:** B — Vũ Thu Hằng (`@Snowyn-856`)
-- **Trạng thái hiện hành — audit 01/01/2027 UTC+7:** **In Progress**, [PR #77 OPEN](https://github.com/Nanromii/team_16_no_1/pull/77), [#59 OPEN](https://github.com/Nanromii/team_16_no_1/issues/59). B đã nhận xét qua PR conversation comment (không có submitted GitHub review/APPROVED): chưa thấy blocker chức năng, yêu cầu sửa whitespace và xác nhận runtime CI. Audit bổ sung đã sửa race giữa hai form, khóa unknown/session-sync và chuẩn hóa NFC fail-closed; xem mục7 cho kiểm chứng mới. Chưa merge, chưa có smoke main/Closed; không ghi Completed hoặc tự mở gate phụ thuộc.
+- **Completed:** PR77 merged main `1dfcb7f`, #59 Closed; CI final HEAD `f9bc2bc` và main [53094297130](https://github.com/Nanromii/team_16_no_1/actions/runs/53094297130) SUCCESS2/2; smoke exact-main **87 profile +207 unit/build84 PASS** theo [bằng chứng hậu merge No15](https://github.com/Nanromii/team_16_no_1/issues/59#issuecomment-8275446133). B góp ý qua PR comment, đã xử lý whitespace và xác nhận runtime; không có submitted review/APPROVED mới.
+
+> Các mục có ngày/SHA cũ bên dưới giữ kết quả đúng lượt, không phải trạng thái mới. #69 đã bắt đầu sau xác minh gate; #61/#68 chưa triển khai.
 
 ## 1. Phạm vi triển khai và giới hạn
 
@@ -121,8 +123,8 @@ Toàn bộ ảnh chụp sử dụng tài khoản thử nghiệm giả (`demo.no1
 - [x] Đã rà soát vệ sinh Git: không lọt bí mật, email/mật khẩu thật, tệp upload tạm hay đường dẫn máy cá nhân vào Git.
 - [x] PR77 từ đúng nhánh có `Closes #59`; B đã nhận xét qua PR comment, không giả submitted review/APPROVED. Whitespace được sửa bằng LF chỉ ở phần PHP mới, giữ phần starter cũ.
 - [x] Bổ sung code/test/docs cho race/unknown/session-sync, NFC và isolation; kết quả mới dưới mục7, không dùng số test lịch sử làm rerun.
-- [ ] Required CI xanh trên HEAD audit cuối (kiểm trên GitHub sau push).
-- [ ] Merge theo quy trình, CI/smoke main và xác minh #59 Closed; chưa Completed, không mở gate #61/#68/#69.
+- [x] Required CI final HEAD `f9bc2bc` SUCCESS2/2, run53091620815.
+- [x] PR77 merged main `1dfcb7f`, CI main53094297130 SUCCESS; smoke87profile/207unit/build84 và #59 Closed theo nguồn hậu merge.
 
 ## 7. Audit bổ sung 01/01/2027 (UTC+7) — PR77
 
@@ -153,6 +155,6 @@ Môi trường **PHP8.6.0 / Node26.14.0 / Vue3.5.47 / MariaDB10.4.32**. DB mới
 
 Browser fixture do người chạy sở hữu, riêng tài khoản `@example.invalid`; suite không in cookie/token/password/payload. Provision trên DB disposable, đặt `NO1_PROFILE_FIXTURE` JSON `{email,password}` trong environment, `NO1_PLAYWRIGHT_MODULE` tới Playwright có sẵn, `NO1_CHROME_PATH` tới Chromium cache tương thích; chạy `node final-frontend/tests/user-profile.browser.mjs` khi API copy port8000 và Vue port5173 cùng127.0.0.1. Không thêm dependency/lockfile. Sau chạy phải dọn user/avatar fixture và dừng server/DB thử. 10 ảnh mục5 là ảnh lịch sử30/12; audit mới dùng assertion trình duyệt tái lập, không sửa ảnh để giả evidence mới.
 
-### Gate còn mở
+### Snapshot trước merge — gate lúc audit01/01
 
 PR77 chưa merge; issue59 OPEN. Không tự giả review mới hoặc tick Completed. Đã đồng bộ main `bd66fb1` (PR79/T5-B02), giải quyết conflict docs giữ cả hai phạm vi; API contract B02 mục17, No15 mục18. Đã chạy lại sau sync: PHP lint76, No15 87, Auth46, Login54, Upload48, A02 101, A03 92, Node207, build84 và browser23 PASS. Watch reactive File state xóa cả native FileList khi auth lost/unknown/session-sync lỗi, không chỉ sau submit hồ sơ. Kết quả cuối và exact SHA/CI ghi trong comment PR/issue sau push. CI runtime pin trong workflow hiện có: PHP8.6.0/Node26.14.0, không đổi workflow. CI HEAD cũ không thay CI HEAD mới; merge/smoke main/Closed thuộc bước nghiệm thu sau, ngoài yêu cầu push PR lần này.

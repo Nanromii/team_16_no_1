@@ -1,8 +1,8 @@
 # T4-C03 — No17/No18: Mượn và trả thiết bị
 
-> **Hồ sơ theo ngày/SHA bên dưới.** Trạng thái hiện hành và các mốc T5 xem [PROGRESS](<../../PROGRESS.md>); không suy kết quả kiểm thử mới từ hồ sơ lịch sử.
+> **Hồ sơ lịch sử theo ngày/SHA bên dưới.** Nghiệm thu BB cộng dồn và trạng thái T5 mới xem [T5-ALL01](<t5-final-acceptance.md>), [PROGRESS](<../../PROGRESS.md>). No15/overview/CSV đã main; không suy test mới từ số liệu lịch sử, không rewrite checkbox/ảnh cũ. Nghiệm thu sau toàn NC theo [#81](https://github.com/Nanromii/team_16_no_1/issues/81).
 
-> **Đối chiếu C04 sau merge30/12:** PR72/main0005cb6 đã review/CI/smoke65+15 PASS; live inbox chưa nghiệm thu, #67 OPEN/In Progress, không bật lịch/gửi thật. [Nguồn/checklist hiện hành](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
+> **C04 — cập nhật trạng thái02/01/2027:** PR72/main0005cb6 đã có code/CI/smoke65+15 ngày30/12; #67 Closed thủ công nhưng **live inbox chưa nghiệm thu**, không Completed hoặc bật lịch/gửi thật. [Nguồn](<t5-c04-overdue-reminder.md>); không đổi kết quả lịch sử dưới đây.
 
 ## Snapshot hiện hành ALL01 — 26/12/2026 (UTC+7)
 
@@ -19,8 +19,8 @@ C03 writer/schema/khóa/ảnh không đổi. Tổng quan dùng `transactions.cre
 - Issue [#40](https://github.com/Nanromii/team_16_no_1/issues/40), owner **C — Nanromii**, reviewer **A — tuan-hoang-le**, giữ **A → C**. **In Progress**, không Completed. Chủ repo đã ủy quyền push/tạo PR lúc **20:43 UTC+7 ngày21/12**, đã mở [PR #47](https://github.com/Nanromii/team_16_no_1/pull/47) về main, có Closes #40 và links #38/#39. Giữ workflow thông báo/yêu cầu reviewer A sau CI xanh. Không tự merge/close, không auto-merge hoặc đổi CI/protection.
 - Ngày thực hiện **21/12/2026 (UTC+7)**. Đọc trực tiếp GitHub #13/#38/#39/#40, PR43/44/review/required CI và **native blocked_by**. #40 đã Ready/gỡ blocked trước bắt đầu; native status được chuyển **In progress** khi triển khai (không chỉ sửa chữ trong docs). Dependency trực tiếp **#13 + #39**, cả hai Closed. **Không C01/B02/B03**; phối hợp khóa không phải dependency mới.
 - Git fetch origin + main `--ff-only`, working tree sạch. Main **`19a954f07c2ff1fbdd026a2799d1c648e2829a99`** đã có C01 PR43 và C02 PR44 **`92efc8ff05e591797c32a6e53bae64031340594d`**. Tạo đúng branch **`feat/t4-c03-borrow-return`**. Worktree/branch khác giữ nguyên; không stash/reset/copy mã chưa merge. Không có CodeGraph index.
-- Thứ tự nguồn: [phân công BB/NC](<../requirements/assigne_list.md>) → [No17/No18](<../requirements/No1_muon_tra_thiet_bi.md#no17user-thiết-bị--mượn-popup>) → [contract](<../api-contract.md#11-t4-c03-40-—-mượn-và-trả>). **Hai trang/route riêng, một ảnh mỗi thao tác là BB**. Không popup/nhiều ảnh/xem ảnh lớn NC; không dashboard T5/email/cron/CSV/profile/Admin nghiệp vụ mới. Không sửa đặc tả nguồn để hợp thức hóa code.
-- [C01 checkpoint mục9](<t4-c01-device-type-edit.md#9-chốt-trạng-thái-sau-merge-và-bàn-giao-c03-—-21122026>), [C02 checkpoint mục9](<t4-c02-user-device-search.md#9-đồng-bộ-hiện-hành-39-và-bàn-giao-c03-—-21122026>) chốt trạng thái hiện hành/nguồn xác nhận chủ repo/review/CI/smoke. Những test20/12 là lịch sử riêng, không nhận đã chạy lại mọi máy A/B/C.
+- Thứ tự nguồn: [phân công BB/NC](<../requirements/assigne_list.md>) → [No17/No18](<../requirements/No1_muon_tra_thiet_bi.md#no17user-thiết-bị--mượn-popup>) → [contract](<../api-contract.md#11-t4-c03-40--mượn-và-trả>). **Hai trang/route riêng, một ảnh mỗi thao tác là BB**. Không popup/nhiều ảnh/xem ảnh lớn NC; không dashboard T5/email/cron/CSV/profile/Admin nghiệp vụ mới. Không sửa đặc tả nguồn để hợp thức hóa code.
+- [C01 checkpoint mục9](<t4-c01-device-type-edit.md#9-chốt-trạng-thái-sau-merge-và-bàn-giao-c03--21122026>), [C02 checkpoint mục9](<t4-c02-user-device-search.md#9-đồng-bộ-hiện-hành-39-và-bàn-giao-c03--21122026>) chốt trạng thái hiện hành/nguồn xác nhận chủ repo/review/CI/smoke. Những test20/12 là lịch sử riêng, không nhận đã chạy lại mọi máy A/B/C.
 
 ## 2. Phạm vi mã và tích hợp
 
