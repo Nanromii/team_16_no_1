@@ -3,7 +3,7 @@
 - **Issue:** [T5-A02 #61](https://github.com/Nanromii/team_16_no_1/issues/61), NC1 điểm khối lượng, không gate ngược BB.
 - **PR:** [#84](https://github.com/Nanromii/team_16_no_1/pull/84), `feat/t5-a02-inactive-user-cleanup` → `main`; baseline main `ad473d7`, commit triển khai A `16c5d1959a1e9fb4a97df07b2d6b1d5e247bffee`.
 - **Owner/reviewer:** A `@tuan-hoang-le` / B `@Snowyn-856`; review kỹ thuật điều phối theo yêu cầu chủ repo **không thay B/APPROVED**.
-- **Trạng thái:** **In Progress**. PR đã mở `Closes #61`; [CI baseline53313595379](https://github.com/Nanromii/team_16_no_1/actions/runs/53313595379) SUCCESS2/2 trên `16c5d19`. Không còn “chờ mở PR”. Required CI final HEAD sửa mới, review B, merge/main smoke/#61 Closed vẫn là gate riêng chưa hoàn tất.
+- **Trạng thái:** **In Progress**. PR đã mở `Closes #61`; [CI baseline53313595379](https://github.com/Nanromii/team_16_no_1/actions/runs/53313595379) SUCCESS2/2 trên `16c5d19`. Không còn “chờ mở PR”. [CI53318246513](https://github.com/Nanromii/team_16_no_1/actions/runs/53318246513) của HEAD sửa `81ec08d` đã SUCCESS2/2. Nếu thêm docs commit sau đó, CI mới phải kiểm riêng trên PR; review B, merge/main smoke/#61 Closed vẫn là gate riêng chưa hoàn tất.
 
 ## 1. Yêu cầu → implementation → kiểm chứng
 
@@ -70,7 +70,7 @@ Source baseline `16c5d19` + diff PR84 review đã chốt thành commit code/test
 | PHP lint | Mọi PHP tracked,0error | **83/83file PASS** PHP8.6.0 lượt cuối sau sửa suite; PowerShell harness parse PASS |
 | Frontend | Unit không fail/skip, build thành công trên Node26.14.0/Vue3.5.47 | **223/223 PASS**,0skip, Vite8.4.1 **88modules PASS** |
 | Markdown/diff | Không link local/fragment/range lỗi, whitespace sạch | **54 Markdown /1506 local targets/155fragments/0errors**, `git diff --check` PASS; chỉ kiểm links local, không URL ngoài |
-| GitHub final HEAD | PHP lint/Frontend build2/2 | Chờ push/CI HEAD sửa mới; không mượn baseline CI |
+| GitHub HEAD sửa | PHP lint/Frontend build2/2 | **81ec08d SUCCESS2/2 run53318246513**; docs follow-up sau đó cần CI riêng, kết quả chốt báo trên PR đúng SHA |
 
 Lượt harness run1 dừng do câu SQL trong **harness mới** thiếu dấu quote identifier (MariaDB1064), đã sửa tạo DB allowlist cố định không cần quote; instance finally shutdown. Không gọi app lỗi hoặc fullPASS; run2 tạo datadir mới và hai suite PASS. Run3 thêm fingerprint/fixture guards: hai suite PASS nhưng harness file-hash guard phát hiện thư mục device chưa được tạo trước Copy-Item, khiến đích là file thay vì thư mục. Sửa mkdir cho cả3nhóm, không bypass hash guard; run4 fresh **40batch +92A03 PASS**, seed users checksums/105fixture hashes/source identity PASS, instance shutdown. Run5 fresh chốt thêm MySQL lock-length assertion và FK rollback có DELETE trước lỗi; kết quả final dưới đây. Mọi lượt giữ diagnostics private, không reuse datadir.
 
@@ -85,7 +85,7 @@ Lượt harness run1 dừng do câu SQL trong **harness mới** thiếu dấu qu
 - [x] Isolated DB/API/files, negative guards, PHP/runtime/frontend và hồi quy T4-A03 có nguồn, phân biệt real/injected/historical.
 - [x] PR84 có `Closes #61`; review điều phối chia4comment +1comment MySQL và sửa tương ứng, **không thay B review A**.
 - [ ] Reviewer B thực sự phản hồi/xử lý; không tự nhận APPROVED.
-- [ ] Required CI **exact final HEAD sửa mới** SUCCESS2/2 (CI baseline đã xanh riêng).
+- [x] Required CI HEAD sửa `81ec08d` SUCCESS2/2 [run53318246513](https://github.com/Nanromii/team_16_no_1/actions/runs/53318246513); CI baseline xanh riêng. Docs follow-up không mượn CI này: kiểm final SHA và chốt trên PR trước bàn giao.
 - [ ] Merge main theo quy trình → smoke exact merged-main/CI main → #61 Closed rồi mới Completed.
 
 ## 6. Giới hạn và bàn giao
