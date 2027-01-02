@@ -2,7 +2,7 @@
 
 ## 1. Trạng thái, phạm vi và baseline
 
-**In Progress — 02/01/2027 UTC+7**, [issue #69](https://github.com/Nanromii/team_16_no_1/issues/69), C điều phối/A-B-C phối hợp, A review PR tích hợp. Không tự nhận review chéo cuối, buổi demo nhóm, nộp bài hoặc giảng viên nghiệm thu. [PR tích hợp #82](https://github.com/Nanromii/team_16_no_1/pull/82) đã mở draft và request A, chưa merge/chưa có smoke exact merged-main của PR này/Closed; **chưa Completed**.
+**In Progress — 02/01/2027 UTC+7**, [issue #69](https://github.com/Nanromii/team_16_no_1/issues/69), C điều phối/A-B-C phối hợp, A review PR tích hợp. Không tự nhận review chéo cuối, buổi demo nhóm, nộp bài hoặc giảng viên nghiệm thu. [PR tích hợp #82](https://github.com/Nanromii/team_16_no_1/pull/82) đã mở và request A, chưa merge/chưa có smoke exact merged-main của PR này/Closed; **chưa Completed**.
 
 - Git sạch trước thao tác; `git fetch origin --prune` → `git switch main` → `git pull --ff-only origin main` → **`test/t5-final-acceptance`** từ main **`99ed16d1305183bd6d4975379bf40f41ac66c81a`**. Không lấy nhánh chưa merge, không push thẳng/force-push main.
 - Tiên quyết #41/PR56, #59/PR77, #60/PR70 đã đủ checklist/test/merged/Closed. [No15 hậu merge](https://github.com/Nanromii/team_16_no_1/issues/59#issuecomment-8275446133) có87profile/207unit/build84, [CI main53094297130](https://github.com/Nanromii/team_16_no_1/actions/runs/53094297130) SUCCESS2/2. `blocked` của #69 đã gỡ [bằng comment](https://github.com/Nanromii/team_16_no_1/issues/69#issuecomment-8298554717), không phải Completed.
@@ -109,6 +109,8 @@ Các giá trị được chốt theo **suite/phase hoàn tất**, không cộng 
 
 **Reminder1 PASS2suites**, exit0, final DB0rows/0trigger/105seedhash PASS; fixture cleanup complete. Không bật cron/scheduler/gửi thật và không đổi tình trạng thiếu live acceptance #67.
 
+**No8 phase device-search1 PASS218checks**, exit0: real Admin list/filter/options/suggestion/delete/guard/history/cleanup trên final_course_t4_b03 riêng; counts/105hash/0trigger PASS. Sau cùng không còn listener43382/8000–8003/18000/18002/18074/18080/5173 hoặc processPHP/CGI/Apache/MariaDB mang outputrootT5. Final Markdown **51files/1437localtargets/155fragments/0errors**; negative validator bắt đúng missingfile/heading/linerange3lỗi rồi dọn probe. Guard3306 fail trước DB/output đã kiểm.
+
 Account/catalog boundaries run8 đã kiểm seed counts/**105hash**/0triggers, dịch vụ finally dừng trước phase tiếp. Logs private trong `no1-t5-all01-20270102-run8`, source app main99ed16d + C01 test-only wait fix; không gọi số B03DB fixture trong No7 là endpoint-to-endpoint device acceptance. Harness còn hỗ trợ `-Phase accounts|catalog|devices|device-search|loans|overview|reminder` (mặc địnhall), mỗi phase tạo datadir mới và chỉ báo tên phase, không tự retry/skip hoặc dùng phase PASS thay full-run.
 
 ## 5. Lượt chưa đạt và giới hạn
@@ -148,7 +150,7 @@ Harness tự sinh output mới dưới TEMP; không truyền DB làm việc ho�
 - [x] Đối chiếu feature BB đã main/#41/#59/#60 đủ gate; fetch/pull main và nhánh đúng quy ước.
 - [x] Ma trận27BB/8NC+viewer, trạng thái thật/giới hạn/bằng chứng; #81 tạo riêng sau nâng cao.
 - [x] [Báo cáo cuối kỳ](<../final-report.md>), [đóng góp A/B/C](<../contributions.md>), README/setup/DB/demo/contract/client/auth/upload/mail/shell/handoff đồng bộ; yêu cầu gốc giữ nguyên.
-- [ ] Ma trận full regression/CGI/browser/cleanup hoàn chỉnh, links và final lint/diff đã đối chiếu.
+- [x] Ma trận regression BB/NCđãmerge theo suite/phase ở mục4 hoàn chỉnh; CGI/browser/cleanup thực, không gọi là một uninterrupted full-all run. Final local80PHP lint/220unit/build85/PowerShell parse/Markdown links/diff PASS; xác minh không còn process/cổng test owned.
 - [x] Clone sạch local main99ed16d bằng `git clone --no-hardlinks --single-branch --branch main` vào thư mục mới: npm ci/220unit/build85/PHP79lint/105seedfixtures PASS, tracked Git sạch; không copy private config. Application tree không đổi trong PR này. Browser/DB automated của source tương ứng ghi riêng mục4; không suy buổi demo nhóm hoặc máy A/B.
 - [ ] Review chéo cuối A→C/B→A/C→B đã thực sự phản hồi/xử lý, không giả APPROVED.
 - [x] PR82 liên kết `Closes #69`, reviewer A request; commit tách test/docs/báo cáo/evidence, đã push. CI [53271307971](https://github.com/Nanromii/team_16_no_1/actions/runs/53271307971) **SUCCESS2/2 trên5d8e69f**, không dùng thay HEAD sau cập nhật evidence.
