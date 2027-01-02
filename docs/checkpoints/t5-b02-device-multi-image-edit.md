@@ -1,5 +1,7 @@
 # T5-B02 — NC No10: Thêm và xóa riêng từng ảnh thiết bị
 
+> **Hiện trạng02/01/2027:** PR79 merged main `bd66fb1`, #63 Closed. Hồ sơ audit trước merge bên dưới giữ đúng ngày/SHA; không còn PR OPEN. Hồi quy mới trên source tích hợp và giới hạn nghiệm thu theo [T5-ALL01](<t5-final-acceptance.md>). Không tự nhận review độc lập hoặc smoke tại merge SHA cũ từ lượt test mới.
+
 ## 1. Trạng thái và nguồn đối chiếu
 
 **01/01/2027 (UTC+7): In Progress — [Issue #63](https://github.com/Nanromii/team_16_no_1/issues/63) / [PR79](https://github.com/Nanromii/team_16_no_1/pull/79), chưa merge, chưa Completed.** Đã bổ sung implementation, hồi quy và hồ sơ theo yêu cầu chủ repo; kết quả mới, lệnh và giới hạn ở mục4. Không dùng CI thay kiểm thử nghiệp vụ.
@@ -9,7 +11,7 @@
 - Nguồn yêu cầu: [phân công BB/NC](<../requirements/assigne_list.md>) → [No10](<../requirements/No1_muon_tra_thiet_bi.md#no10admin-thiết-bị--sửa>) → [contract B02](<../api-contract.md#17-t5-b02-63--nc-no10-thêmxóa-riêng-ảnh-thiết-bị-pr79>). Giữ nguyên requirements/HTML và các kết quả T2/T4/B01/C02/C03 theo đúng ngày/SHA; không coi chúng là rerun B02.
 - Không schema/seed/starter/helper/auth/client/lockfile/runtime/CI/protection/XAMPP mới; không CSV #64, SH01, profile, SMTP/cron hoặc nghiệm thu toàn T5.
 
-## 2. Contract PR79 (không phải tuyên bố đã có trên main)
+## 2. Contract PR79 (đã merge main)
 
 ### Request, no-op và giới hạn
 

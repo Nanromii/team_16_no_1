@@ -685,10 +685,11 @@ try {
 
     // 16. Optional JSON 413 check (Apache + PHP CGI)
     if (getenv('NO1_CHECK_413') === '1') {
+        // Match the actual disposable SAPI profile; keep the legacy 12MiB default.
         $boundary = 'No4Boundary12345';
         $oversizedBody = '--' . $boundary . "\r\n"
             . 'Content-Disposition: form-data; name="step"' . "\r\n\r\nupdate\r\n--"
-            . $boundary . "--\r\n" . str_repeat('x', 12 * 1024 * 1024 + 1);
+            . $boundary . "--\r\n" . str_repeat('x', (int) (getenv('NO1_TEST_POST_LIMIT_BYTES') ?: 12 * 1024 * 1024) + 1);
         expect_json(
             raw_request($admin, ['id' => $roomA->id], $oversizedBody, "multipart/form-data; boundary=$boundary"),
             413

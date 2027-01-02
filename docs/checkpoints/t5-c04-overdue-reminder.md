@@ -11,7 +11,7 @@
 | Merge | [PR #72](https://github.com/Nanromii/team_16_no_1/pull/72) **MERGED 30/12/2026 16:59:51 UTC+7** vào main `0005cb62df5ec4c8c8ef8f479ef46e2892e78f28`; không bypass/force-push/auto-merge. Cây mã khớp bản PR đã test, giữ B01 từ main. |
 | CI main sau merge | Exact `0005cb6`: **PHP lint + Frontend build SUCCESS2/2**, [run52726307815](https://github.com/Nanromii/team_16_no_1/actions/runs/52726307815). Không lấy CI main thay CI HEAD PR. |
 | Smoke exact-main | Chạy lại trên `0005cb6`: **65/65 reminder PDO/process/TCP +15/15 CLI/HTTP PASS**; API-copy hash guard khớp source. DB thử43384 về0users/devices/transactions/types/classrooms,0trigger; instance riêng shutdown sạch. [Biên bản PR](https://github.com/Nanromii/team_16_no_1/pull/72#issuecomment-8217248825) / [issue](https://github.com/Nanromii/team_16_no_1/issues/67#issuecomment-8217249644). |
-| Nghiệm thu còn mở | [#67 **OPEN / In Progress**](https://github.com/Nanromii/team_16_no_1/issues/67). Live inbox reminder (subject/bảng/UTF-8/rerun) chưa chạy; SMTP/recipient cần owner cho phép. Merge code/test/runbook **không** là nghiệm thu gửi nhận thật/triển khai/bật lịch hoặc Completed. |
+| Nghiệm thu còn mở | [#67 **Closed thủ công / chưa đủ live acceptance**](https://github.com/Nanromii/team_16_no_1/issues/67). Live inbox reminder (subject/bảng/UTF-8/rerun) chưa chạy; SMTP/recipient cần owner cho phép. Merge code/test/runbook **không** là nghiệm thu gửi nhận thật/triển khai/bật lịch hoặc Completed. |
 
 ### Checklist hậu merge hiện hành
 

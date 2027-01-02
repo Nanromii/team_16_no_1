@@ -1,5 +1,7 @@
 # T5-B01 — NC No9: Đăng ký thiết bị với nhiều ảnh
 
+> **Đối chiếu02/01/2027:** PR79/B02 đã merged main `bd66fb1`/#63 Closed; PR80/CSV đã merged main `99ed16d`/#64 Closed; No15 PR77/#59 đã chốt. Các đoạn trạng thái01/01/before-merge dưới đây là lịch sử, không phủ nhận sự kiện mới; [ma trận tích hợp T5](<t5-final-acceptance.md>).
+
 > **Cập nhật 01/01/2027 UTC+7:** PR73 đã **approved/merged main `db79eeb`**, #62 Closed; [B02 #63/PR79](<t5-b02-device-multi-image-edit.md>) hiện **In Progress**, label blocked đã gỡ và [dependency được ghi nhận](https://github.com/Nanromii/team_16_no_1/issues/63#issuecomment-8272541494). Body #62 còn ô acceptance cuối chưa tick là metadata cũ cần đối chiếu bằng chứng, không gọi B01 thiếu gate kỹ thuật. Không suy smoke B01 mới từ kết quả lịch sử hoặc tự tick Completed; kết quả kiểm thử và giới hạn B02 theo checkpoint được dẫn.
 >
 > **Lưu trữ snapshot B01 trước merge:** toàn bộ mục1–6 bên dưới, kể cả In Progress/chờ merge/gate/checkbox cuối, giữ đúng lượt30/12 và SHA ghi trong hồ sơ; không phải trạng thái PR73 hiện tại và không được biến kết quả đó thành rerun B02.
