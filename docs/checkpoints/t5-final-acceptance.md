@@ -2,7 +2,7 @@
 
 ## 1. Trạng thái, phạm vi và baseline
 
-**In Progress — 02/01/2027 UTC+7**, [issue #69](https://github.com/Nanromii/team_16_no_1/issues/69), C điều phối/A-B-C phối hợp, A review PR tích hợp. Không tự nhận review chéo cuối, buổi demo nhóm, nộp bài hoặc giảng viên nghiệm thu. PR tích hợp chưa merge, chưa có smoke exact merged-main của PR này/Closed; **chưa Completed**.
+**In Progress — 02/01/2027 UTC+7**, [issue #69](https://github.com/Nanromii/team_16_no_1/issues/69), C điều phối/A-B-C phối hợp, A review PR tích hợp. Không tự nhận review chéo cuối, buổi demo nhóm, nộp bài hoặc giảng viên nghiệm thu. [PR tích hợp #82](https://github.com/Nanromii/team_16_no_1/pull/82) đã mở draft và request A, chưa merge/chưa có smoke exact merged-main của PR này/Closed; **chưa Completed**.
 
 - Git sạch trước thao tác; `git fetch origin --prune` → `git switch main` → `git pull --ff-only origin main` → **`test/t5-final-acceptance`** từ main **`99ed16d1305183bd6d4975379bf40f41ac66c81a`**. Không lấy nhánh chưa merge, không push thẳng/force-push main.
 - Tiên quyết #41/PR56, #59/PR77, #60/PR70 đã đủ checklist/test/merged/Closed. [No15 hậu merge](https://github.com/Nanromii/team_16_no_1/issues/59#issuecomment-8275446133) có87profile/207unit/build84, [CI main53094297130](https://github.com/Nanromii/team_16_no_1/actions/runs/53094297130) SUCCESS2/2. `blocked` của #69 đã gỡ [bằng comment](https://github.com/Nanromii/team_16_no_1/issues/69#issuecomment-8298554717), không phải Completed.
@@ -76,6 +76,11 @@ Các giá trị được chốt theo **suite/phase hoàn tất**, không cộng 
 | Classroom outcome probes | Known/unknown COMMIT/ROLLBACK không replay hoặc unlink mù | **42 PASS**, doubles không DB/HTTP |
 | No4 browser |3bước/real update/403/lifecycle/File/mobile | **36 PASS**, delayed/error probes gắn nhãn |
 | No3 browser | Native form/login/validate/create/clean2ownedrooms | **18 PASS** Vue/PHP/DB thật, `NO1_BROWSER_REAL=1`, không chạy mặc định mock;2rooms/avatar fixture đã dọn |
+| Device create/edit BB regression | Real HTTP/DB/concurrency/cleanup, CGI413 | **2800 PASS**, seed preservation verified; không cộng phủ với suite khác |
+| Multi-image + B02edge | Owned deletion/count/order/concurrency/10×2MiB/CGI413/rollback/BBcompat | **989 +378 PASS**, test phase files/DB cleaned |
+| History/CSV | Filter/paging/literal/privacy/projection/CSVall13columns/BOM/formula/read-only | **135 +77 PASS**, không nhận Excel thực/large-load |
+| Device/loan outcome probes | Known/unknown COMMIT/ROLLBACK/file retention/refcheck | **28 +70 PASS**, PDO doubles/tempfiles, không physical disconnect |
+| No9/No10+B01 browser | Real login/CRUD/ba bước/File/order/keyboard/mobile/lifecycle | **66 PASS**, delayed/error transport có nhãn |
 
 Account/catalog boundaries run8 đã kiểm seed counts/**105hash**/0triggers, dịch vụ finally dừng trước phase tiếp. Logs private trong `no1-t5-all01-20270102-run8`, source app main99ed16d + C01 test-only wait fix; không gọi số B03DB fixture trong No7 là endpoint-to-endpoint device acceptance. Harness còn hỗ trợ `-Phase accounts|catalog|devices|loans|overview|reminder` (mặc địnhall), mỗi phase tạo datadir mới và chỉ báo tên phase, không tự retry/skip hoặc dùng phase PASS thay full-run.
 
@@ -88,6 +93,7 @@ Account/catalog boundaries run8 đã kiểm seed counts/**105hash**/0triggers, d
 - Run7 C01 race thỉnh thoảng timeout quan sát lock trên host Windows bận dù run4/5 cùng test đã PASS644; tăng worker wait5→20s và quan sát4→15s, **giữ nguyên kiểm actual InnoDB wait**, không sleep giả/skip/retry assertion. Đây là sửa test-only, application không đổi; phải rerun suite sau sửa trước PASS.
 - Devices1: No2/No3 PASS nhưng No4CGI gửi12MiB dưới post32M nên422 thay413; sửa **test-only** cho payload đọc `NO1_TEST_POST_LIMIT_BYTES` (giữ default12MiB của suite độc lập). Devices2 phải chạy lại với32M+1, không hạ server limit làm hỏng NC multi-image.
 - Mọi run dùng datadir mới và giữ log ngoài Git. Không xóa log thất bại để giả không có lỗi; final harness có nested finally dừng private API/frontend/DB, xác minh ownedPID/config/cổng trước kết luận cleanup.
+- Đã nhìn ảnh mới devices2: No3 hoàn tất desktop1280×720, No4mobile375×1184, No9/10mobile375×1721, không lộ secret; form/ảnh/nút hiển thị trong viewport. Đây là visual review của điều phối, không phải reviewer A/B approve.
 - Chưa Oracle MySQL/OS crash/physical lost COMMIT ACK/Excel thực/load lớn/máy A-B mới; fault doubles/Playwright network injection không chứng minh physical failure. DB+FS/SMTP+DB không atomic/exactly-once.
 - BB mail có inbox thật **lịch sử21–23/12**, xem [T4 mail](<t4-a01-shared-mail.md>), [A02](<t4-a02-user-management-reset.md>), [A03](<t4-a03-register-activate.md>). Không gửi lại mail thật khi thiếu recipient/quyền hiện hành; loopback không thay receipt mới. NC C04 thiếu live là ngoài gate BB.
 
@@ -118,7 +124,8 @@ Harness tự sinh output mới dưới TEMP; không truyền DB làm việc ho�
 - [ ] Ma trận full regression/CGI/browser/cleanup hoàn chỉnh, links và final lint/diff đã đối chiếu.
 - [x] Clone sạch local main99ed16d bằng `git clone --no-hardlinks --single-branch --branch main` vào thư mục mới: npm ci/220unit/build85/PHP79lint/105seedfixtures PASS, tracked Git sạch; không copy private config. Application tree không đổi trong PR này. Browser/DB automated của source tương ứng ghi riêng mục4; không suy buổi demo nhóm hoặc máy A/B.
 - [ ] Review chéo cuối A→C/B→A/C→B đã thực sự phản hồi/xử lý, không giả APPROVED.
-- [ ] PR liên kết `Closes #69`, required PHP lint/Frontend build SUCCESS đúng final HEAD.
+- [x] PR82 liên kết `Closes #69`, reviewer A request;3commit tách test/docs/báo cáo, đã push. CI [53271307971](https://github.com/Nanromii/team_16_no_1/actions/runs/53271307971) **SUCCESS2/2 trên5d8e69f**, không dùng thay HEAD sau cập nhật evidence.
+- [ ] Required PHP lint/Frontend build SUCCESS đúng **final** HEAD sau mọi evidence/commit.
 - [ ] Merge theo quy trình, chạy smoke **exact merged-main mới**, CI main và #69 Closed rồi mới Completed.
 
 Giảng viên truy cập repo public/main theo quy ước; không thêm gửi riêng/khẳng định đã nộp. Lượt trước merge này không tự merge/close issue hoặc tạo thành tích nhóm.

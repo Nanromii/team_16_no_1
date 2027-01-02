@@ -118,6 +118,7 @@ Quy tắc bàn giao và nghiệm thu: [bàn giao nhóm](<docs/team-handoff.md#5-
 | [Giao diện tham khảo](<docs/requirements/No1_muon_tra_thiet_bi.html>) | Mẫu minh họa các màn hình |
 | [Tiến độ dự án](<PROGRESS.md>) | Trạng thái, checklist và bằng chứng kiểm thử |
 | [Nghiệm thu T5](<docs/checkpoints/t5-final-acceptance.md>) | Ma trận27BB/8NC, lệnh/kết quả/giới hạn, gate review/merge |
+| [Nghiệm thu sau toàn NC](<docs/checkpoints/t5-full-project-acceptance-plan.md>) | Kế hoạch #81, dependencies và checklist chưa thực hiện |
 | [Báo cáo cuối kỳ](<docs/final-report.md>) | Kiến trúc, nghiệp vụ, kết quả và hồ sơ bàn giao BB |
 | [Đóng góp thành viên](<docs/contributions.md>) | Issue/PR/commit/review thật theo A/B/C |
 
