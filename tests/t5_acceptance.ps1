@@ -8,7 +8,7 @@ param(
     [Parameter(Mandatory)][string]$PlaywrightModule,
     [Parameter(Mandatory)][string]$Chrome,
     [ValidateRange(1024,65535)][int]$DatabasePort = 43382,
-    [ValidateSet('all','accounts','catalog','devices','loans','overview','reminder')][string]$Phase = 'all',
+    [ValidateSet('all','accounts','catalog','devices','device-search','loans','overview','reminder')][string]$Phase = 'all',
     [string]$OutputRoot = (Join-Path $env:TEMP ('no1-t5-all01-' + [guid]::NewGuid().ToString('N')))
 )
 $ErrorActionPreference = 'Stop'
@@ -248,6 +248,12 @@ try {
         $accountFixture=$env:NO1_ACCOUNT_FIXTURE | ConvertFrom-Json
         try { Browser-Check 't4-accounts' }
         finally { & $Php -c $ini "$PSScriptRoot/t4_accounts_browser_fixture.php" $api cleanup $accountFixture.active.id $accountFixture.pending.id; if($LASTEXITCODE){throw 'Account cleanup failed'} }
+        Fixture check final_course_t4_b03
+    }
+    if ($Phase -in @('all','device-search')) {
+        Select-Database final_course_t4_b03 -Cgi
+        $env:NO1_TEST_BASE_URL='http://127.0.0.1:8000/app/controller/devices.php'
+        Php-Check 'device-search' 'device_check' @($api)
         Fixture check final_course_t4_b03
     }
     if ($Phase -in @('all','loans')) {
