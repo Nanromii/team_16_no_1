@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import api, { ApiError } from '../services/api.js'
 import { authSession, syncSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
+import ImageViewer from '../components/ImageViewer.vue'
 import { parseDeviceEditHash, resolveBackendOrigin } from '../utils/navigation.js'
 
 const props = defineProps({ id: { type: Number, default: null }, invalidRouteMessage: { type: String, default: '' } })
@@ -350,7 +351,9 @@ async function submit() {
                 <p id="image-hint" class="hint">Chọn Xóa cho từng ảnh. Không thay đổi khi không chọn ảnh mới và không chọn Xóa. Ảnh giữ nguyên thứ tự; ảnh mới được thêm cuối theo thứ tự đã chọn.</p>
                 <p id="image-count" role="status">Giữ {{ retainedImages.length }} ảnh; xóa {{ deletedImageIds.length }} ảnh; thêm {{ newImages.length }} ảnh; tổng cuối {{ finalImageCount }} / 10 ảnh.</p>
                 <div v-for="image in existingImages" :key="image.id" class="image-row">
-                  <img class="preview" :src="`${backendOrigin}/web/device/${encodeURIComponent(image.file_name)}`" :alt="`Ảnh thiết bị ${image.sort_order}`" />
+                  <ImageViewer :src="`${backendOrigin}/web/device/${encodeURIComponent(image.file_name)}`" :alt="`Ảnh thiết bị ${image.sort_order}`" :title="`Ảnh thiết bị ${image.sort_order}`">
+                    <img class="preview" :src="`${backendOrigin}/web/device/${encodeURIComponent(image.file_name)}`" :alt="`Ảnh thiết bị ${image.sort_order}`" />
+                  </ImageViewer>
                   <span class="image-label">Ảnh {{ image.sort_order }}</span>
                   <button type="button" class="secondary" :aria-label="`${deletedImageIds.includes(image.id) ? 'Bỏ chọn xóa' : 'Xóa'} ảnh ${image.sort_order}`" :aria-pressed="deletedImageIds.includes(image.id)" :disabled="busy" @click="toggleDeleteImage(image.id)">
                     {{ deletedImageIds.includes(image.id) ? 'Bỏ chọn Xóa' : 'Xóa' }}
@@ -361,7 +364,9 @@ async function submit() {
                 <input id="new_image" name="images[]" ref="newImageInput" type="file" multiple accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" :disabled="busy" :aria-invalid="!!imageError" :aria-describedby="imageError ? 'images-error image-hint' : 'image-hint'" @change="onNewImageChange" />
                 <p v-if="imageError" id="images-error" class="error" role="alert">{{ imageError }}</p>
                 <div v-if="newImagePreviews.length" class="new-image-list">
-                  <img v-for="(preview, index) in newImagePreviews" :key="preview" class="preview" :src="preview" :alt="`Xem trước ảnh mới ${index + 1}`" />
+                  <ImageViewer v-for="(preview, index) in newImagePreviews" :key="preview" :src="preview" :alt="`Xem trước ảnh mới ${index + 1}`" :title="`Ảnh thiết bị mới ${index + 1}`">
+                    <img class="preview" :src="preview" :alt="`Xem trước ảnh mới ${index + 1}`" />
+                  </ImageViewer>
                 </div>
               </fieldset>
             </div>

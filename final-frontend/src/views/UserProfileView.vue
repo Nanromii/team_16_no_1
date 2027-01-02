@@ -4,6 +4,7 @@ import api from '../services/api.js'
 import { syncSession } from '../services/authSession.js'
 import { buildUserAvatarUrl } from '../utils/navigation.js'
 import { createProfileState } from '../composables/profileState.js'
+import ImageViewer from '../components/ImageViewer.vue'
 
 const emit = defineEmits(['navigate', 'auth-lost'])
 
@@ -172,16 +173,22 @@ onBeforeUnmount(dispose)
                 Avatar <small class="field-hint">(tùy chọn — jpg, jpeg, png, gif, tối đa 2MB; bỏ trống để giữ ảnh cũ)</small>
               </label>
               <div class="avatar-row">
-                <span class="avatar-preview-frame" aria-hidden="true">
-                  <img
+                <span class="avatar-preview-frame">
+                  <ImageViewer
                     v-if="displayedAvatarUrl"
                     :src="displayedAvatarUrl"
                     :alt="`Ảnh đại diện của ${profileForm.name || profileEmail}`"
-                    class="avatar-preview-img"
-                    width="64"
-                    height="64"
-                    @error="avatarLoadFailed = true"
-                  />
+                    :title="`Ảnh đại diện: ${profileForm.name || profileEmail}`"
+                  >
+                    <img
+                      :src="displayedAvatarUrl"
+                      :alt="`Ảnh đại diện của ${profileForm.name || profileEmail}`"
+                      class="avatar-preview-img"
+                      width="64"
+                      height="64"
+                      @error="avatarLoadFailed = true"
+                    />
+                  </ImageViewer>
                   <svg
                     v-else
                     viewBox="0 0 40 40"

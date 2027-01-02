@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { resolveBackendOrigin } from '../utils/navigation.js'
+import ImageViewer from './ImageViewer.vue'
 const props = defineProps({ filename: String, name: String })
 const failed = ref(false)
 watch(() => props.filename, () => { failed.value = false })
@@ -11,7 +12,9 @@ const url = computed(() => {
 })
 </script>
 <template>
-  <img v-if="url && !failed" class="room-avatar" :src="url" :alt="`Ảnh ${name}`" width="72" height="54" loading="lazy" @error="failed = true">
+  <ImageViewer v-if="url && !failed" :src="url" :alt="`Ảnh ${name}`" :title="`Ảnh phòng học: ${name}`">
+    <img class="room-avatar" :src="url" :alt="`Ảnh ${name}`" width="72" height="54" loading="lazy" @error="failed = true">
+  </ImageViewer>
   <span v-else class="room-avatar fallback" role="img" :aria-label="`Chưa có ảnh ${name}`">
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 11 9-8 9 8M5 9v12h14V9M9 21v-8h6v8" /></svg>
     <small>Chưa có ảnh</small>

@@ -4,6 +4,7 @@ import api from '../services/api.js'
 import { authSession, syncSession } from '../services/authSession.js'
 import { createLoanState } from '../composables/loanState.js'
 import DeviceImage from '../components/DeviceImage.vue'
+import ImageViewer from '../components/ImageViewer.vue'
 import { resolveBackendOrigin } from '../utils/navigation.js'
 const props = defineProps({ action: { type: String, required: true }, id: { type: Number, required: true }, modal: Boolean })
 const emit = defineEmits(['complete', 'cancel', 'locked', 'reconcile'])
@@ -89,7 +90,9 @@ onUnmounted(() => { state.dispose(); releasePreview() })
           <p>Ảnh lúc mượn</p>
           <div v-if="originalImages.length" class="image-gallery">
             <template v-for="(image, index) in originalImages" :key="image.id">
-              <img v-if="!failedOriginals.includes(image.id)" class="preview" :src="loanImageUrl(image.file_name)" :alt="`Ảnh thiết bị lúc mượn ${index + 1}`" @error="failedOriginals.push(image.id)">
+              <ImageViewer v-if="!failedOriginals.includes(image.id)" :src="loanImageUrl(image.file_name)" :alt="`Ảnh thiết bị lúc mượn ${index + 1}`" :title="`Ảnh thiết bị lúc mượn ${index + 1}`">
+                <img class="preview" :src="loanImageUrl(image.file_name)" :alt="`Ảnh thiết bị lúc mượn ${index + 1}`" @error="failedOriginals.push(image.id)">
+              </ImageViewer>
               <p v-else role="img" aria-label="Không tải được ảnh lúc mượn">Không tải được ảnh {{ index + 1 }}</p>
             </template>
           </div>
@@ -121,7 +124,9 @@ onUnmounted(() => { state.dispose(); releasePreview() })
             <p v-if="imageError" id="loan-image-error" class="field-error">{{ imageError }}</p>
             <div class="image-gallery">
               <figure v-for="(item, index) in previews" :key="item.url">
-                <img v-if="!item.broken" class="preview" :src="item.url" :alt="`Xem trước ảnh ${index + 1}`" @error="item.broken = true">
+                <ImageViewer v-if="!item.broken" :src="item.url" :alt="`Xem trước ảnh ${index + 1}`" :title="`Ảnh xem trước ${index + 1}`">
+                  <img class="preview" :src="item.url" :alt="`Xem trước ảnh ${index + 1}`" @error="item.broken = true">
+                </ImageViewer>
                 <p v-else>Không xem trước được ảnh. Hãy chọn lại ảnh hợp lệ.</p>
                 <figcaption>{{ index + 1 }}. {{ item.name }}</figcaption>
               </figure>

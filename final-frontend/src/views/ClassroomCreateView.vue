@@ -3,6 +3,7 @@ import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import api, { ApiError } from '../services/api.js'
 import { authSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
+import ImageViewer from '../components/ImageViewer.vue'
 const successOpen = ref(false)
 
 const buildings = ['A5', 'T3', 'T4', 'T5']
@@ -240,7 +241,9 @@ onBeforeUnmount(resetCreateDraft)
           @change="onAvatarChange"
         />
         <p v-if="errors.avatar" class="error">{{ errors.avatar }}</p>
-        <img v-if="avatarPreview" class="preview" :src="avatarPreview" alt="Xem trước avatar phòng học" />
+        <ImageViewer v-if="avatarPreview" :src="avatarPreview" alt="Xem trước avatar phòng học" title="Xem trước avatar phòng học">
+          <img class="preview" :src="avatarPreview" alt="Xem trước avatar phòng học" />
+        </ImageViewer>
 
         <p v-if="requestError" class="error">{{ requestError }}</p>
         <button type="submit" :disabled="submitting">Xác nhận</button>
@@ -259,7 +262,9 @@ onBeforeUnmount(resetCreateDraft)
         <dd>{{ form.description }}</dd>
         <dt>Avatar</dt>
         <dd>
-          <img v-if="avatarPreview" class="preview" :src="avatarPreview" alt="Avatar phòng học đã chọn" />
+          <ImageViewer v-if="avatarPreview" :src="avatarPreview" alt="Avatar phòng học đã chọn" title="Avatar phòng học đã chọn">
+            <img class="preview" :src="avatarPreview" alt="Avatar phòng học đã chọn" />
+          </ImageViewer>
         </dd>
       </dl>
       <p v-if="requestError" class="error">{{ requestError }}</p>

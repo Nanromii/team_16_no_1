@@ -15,8 +15,8 @@ const { descriptor } = parse(await readFile(filename, 'utf8'), { filename: filen
 const compiled = compileScript(descriptor, { id: 'loan-action-review-test', inlineTemplate: true })
 const source = compiled.content.replace(/from (['"])([^'"]+)\1/g, (_, quote, specifier) => {
   const url = specifier === 'vue' ? pathToFileURL(require.resolve('vue')).href : new URL(specifier, filename).href
-  // DeviceImage is irrelevant to file selection; borrow fixtures have no images.
-  if (specifier.endsWith('.vue')) return `from 'data:text/javascript,export default {render(){return null}}'`
+  // SFC stubs pass their slots through for LoanActionView preview assertions.
+  if (specifier.endsWith('.vue')) return `from 'data:text/javascript,export default {inheritAttrs:false,setup(_props,{slots}){return()=>slots.default?.()||null}}'`
   return `from ${JSON.stringify(url)}`
 })
 const { default: LoanActionView } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
@@ -72,9 +72,9 @@ for (const action of ['borrow', 'return']) for (const modal of [true, false]) {
       await loginWithCredentials('fixture', 'fixture')
       app.mount(root); await flush()
       const multiple = modal
-      const input = find(root, n => n.props.id === 'loan-image')
+      const input = find(root, n => n.props?.id === 'loan-image')
       assert.equal(input.props.multiple, multiple)
-      assert.match(find(root, n => n.props.id === 'loan-image-rule').text, multiple ? /^Từ 1 đến 5 ảnh/ : /^Một ảnh/)
+      assert.match(find(root, n => n.props?.id === 'loan-image-rule').text, multiple ? /^Từ 1 đến 5 ảnh/ : /^Một ảnh/)
       const photo = n => new File(['png'], `${n}.png`, { type: 'image/png' })
       const files = multiple ? [photo(1), photo(2)] : [photo(1)]
       input.props.onChange({ target: { files } }); await nextTick()
@@ -83,7 +83,7 @@ for (const action of ['borrow', 'return']) for (const modal of [true, false]) {
       const previewUrl = find(preview, n => n.type === 'img').props.src
       if (action === 'borrow') {
         for (const [id, value] of [['loan-classroom', '1'], ['loan-start_transaction_plan', '2026-01-01T08:00'], ['loan-end_transaction_plan', '2026-01-01T09:00']]) {
-          find(root, n => n.props.id === id).props['onUpdate:modelValue'](value)
+          find(root, n => n.props?.id === id).props['onUpdate:modelValue'](value)
         }
       }
       await find(root, n => n.type === 'form').props.onSubmit({ preventDefault() {} }); await flush()
