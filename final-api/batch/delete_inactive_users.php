@@ -49,7 +49,15 @@ function inactive_cleanup_prepare_log_path(string $batchDir): string
         throw new RuntimeException('log_directory_failed');
     }
 
-    return $logDir . DIRECTORY_SEPARATOR . 'delete_inactive_users.log';
+    $logPath = $logDir . DIRECTORY_SEPARATOR . 'delete_inactive_users.log';
+    // Fail before deleting anything when the audit destination is already unusable.
+    $handle = @fopen($logPath, 'ab');
+    if ($handle === false) {
+        throw new RuntimeException('log_open_failed');
+    }
+    fclose($handle);
+
+    return $logPath;
 }
 
 /*
@@ -94,9 +102,10 @@ function inactive_cleanup_format_error_message(Throwable $exception, string $pha
         $suffix = $exception->outcome === 'unknown' ? ' reconcile_required' : '';
 
         return sprintf(
-            'ERROR reason=%s outcome=%s%s',
+            'ERROR reason=%s outcome=%s deleted_count=%d%s',
             $exception->reasonCode,
             $exception->outcome,
+            $exception->deletedCount,
             $suffix
         );
     }
@@ -138,7 +147,11 @@ function inactive_cleanup_run_cli(array $argv, string $batchDir): int
         $result = $model->run();
 
         $phase = 'log_write';
-        $line = inactive_cleanup_append_log($logPath, inactive_cleanup_format_success_message($result));
+        try {
+            $line = inactive_cleanup_append_log($logPath, inactive_cleanup_format_success_message($result));
+        } catch (Throwable $exception) {
+            throw new InactiveUserCleanupException('log_write_failed', 'committed', $result['deleted_count'], $exception);
+        }
         fwrite(STDOUT, $line);
 
         return 0;

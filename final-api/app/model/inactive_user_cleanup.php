@@ -52,7 +52,15 @@ class InactiveUserCleanupModel
 
         try {
             $deletion = $this->deleteExpiredUsersTransactionally($commitTransaction);
-            $cleanup = $this->cleanupDeletedAvatars($deletion['deleted_avatars'], $unlinkFile);
+            try {
+                $cleanup = $this->cleanupDeletedAvatars($deletion['deleted_avatars'], $unlinkFile);
+            } catch (Throwable $exception) {
+                // COMMIT was acknowledged. A later reference-read failure must never
+                // be reported as an aborted/rolled-back deletion; preserve remaining files.
+                throw new InactiveUserCleanupException(
+                    'post_commit_cleanup_failed', 'committed', $deletion['deleted_count'], $exception
+                );
+            }
 
             return [
                 'outcome' => 'committed',
@@ -83,7 +91,9 @@ class InactiveUserCleanupModel
     {
         $databaseName = (string) $this->db->query('SELECT DATABASE()')->fetchColumn();
 
-        return 'no1_delete_inactive_users:' . sha1($databaseName);
+        // MySQL limits advisory lock identifiers to 64 characters (MariaDB is
+        // more permissive). 26-character prefix + 32-character digest = 58.
+        return 'no1_delete_inactive_users:' . substr(sha1($databaseName), 0, 32);
     }
 
     /*

@@ -40,11 +40,16 @@ function resolve_isolated_api_root(): string
     $realApiRoot = realpath($apiRoot);
     $repoApiRoot = realpath(dirname(__DIR__) . '/final-api');
 
-    if ($realApiRoot === false || $repoApiRoot === false || $realApiRoot === $repoApiRoot) {
+    $repoRoot = realpath(dirname(__DIR__));
+    if ($realApiRoot === false || $repoApiRoot === false || $repoRoot === false
+        || strcasecmp($realApiRoot, $repoRoot) === 0
+        || str_starts_with(strtolower($realApiRoot), strtolower($repoRoot . DIRECTORY_SEPARATOR))
+        || is_link($apiRoot) || is_link($realApiRoot . '/web/avatar')
+        || realpath($realApiRoot . '/web/avatar') === realpath($repoApiRoot . '/web/avatar')) {
         throw new RuntimeException('NO1_TEST_API_ROOT must point to an isolated copy of final-api.');
     }
 
-    if (strtolower($expectedDb) === 'final_course') {
+    if ($expectedDb !== 'final_course_t5_a02_test') {
         throw new RuntimeException('Refusing to run destructive cleanup batch tests against the working final_course database; use a disposable database.');
     }
 
@@ -52,6 +57,8 @@ function resolve_isolated_api_root(): string
     $filesToVerify = [
         '/app/model/inactive_user_cleanup.php',
         '/batch/delete_inactive_users.php',
+        '/app/model/registration.php',
+        '/app/common/api.php',
     ];
     foreach ($filesToVerify as $relativePath) {
         $repoHash = @hash_file('sha256', $repoApiRoot . $relativePath);
@@ -94,6 +101,21 @@ function open_cleanup_test_pdo(): PDO
     $pdo->exec("SET time_zone = '+07:00'");
 
     return $pdo;
+}
+
+/* Fail closed before fixtures or CLI writers: the copy and DSN must identify
+ * the same disposable server/database, not merely two databases with similar seed. */
+function verify_cleanup_database_identity(string $apiRoot, PDO $pdo): void
+{
+    require_once $apiRoot . '/app/common/db.php';
+    $copyPdo = db();
+    $sql = 'SELECT DATABASE() AS db_name, @@hostname AS host_name, @@port AS port_number, @@datadir AS data_directory';
+    $expected = $pdo->query($sql)->fetch();
+    $actual = $copyPdo->query($sql)->fetch();
+    if ($expected !== $actual || $expected['db_name'] !== 'final_course_t5_a02_test'
+        || (int) $expected['port_number'] === 3306) {
+        throw new RuntimeException('API-copy/DSN server/database identity mismatch or unsafe port; no writes permitted.');
+    }
 }
 
 /*
@@ -306,6 +328,74 @@ function send_cleanup_http_request(int $port, string $method, string $path): int
     return (int) $match[1];
 }
 
+/* Real independent worker + observed InnoDB lock-wait barrier (not a timed sleep
+ * pretending to be a race). Every process/temp file is owned and reaped here. */
+function with_cleanup_waiting_worker(PDO $owner, string $mode, array $data, callable $release): array
+{
+    $prefix = tempnam(sys_get_temp_dir(), 'a02-worker-');
+    $command = [PHP_BINARY];
+    if (php_ini_loaded_file()) { array_push($command, '-c', php_ini_loaded_file()); }
+    array_push($command, __FILE__, '--worker', $mode, $prefix, json_encode($data, JSON_THROW_ON_ERROR));
+    $process = proc_open($command, [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'],
+        1 => ['file', $prefix . '.out', 'w'], 2 => ['file', $prefix . '.err', 'w']], $pipes);
+    if (!is_resource($process)) { throw new RuntimeException('Worker launch failed.'); }
+    try {
+        $deadline = microtime(true) + 10;
+        $waiting = false;
+        do {
+            $id = is_file($prefix . '.ready') ? (int) file_get_contents($prefix . '.ready') : 0;
+            if ($id) {
+                $s = $owner->prepare('SELECT COUNT(*) FROM information_schema.INNODB_LOCK_WAITS w '
+                    . 'JOIN information_schema.INNODB_TRX t ON t.trx_id=w.requesting_trx_id '
+                    . 'JOIN information_schema.INNODB_TRX b ON b.trx_id=w.blocking_trx_id '
+                    . 'WHERE t.trx_mysql_thread_id=? AND b.trx_mysql_thread_id=CONNECTION_ID()');
+                $s->execute([$id]);
+                $waiting = (int) $s->fetchColumn() > 0;
+            }
+            if (!$waiting) {
+                if (!proc_get_status($process)['running']) { throw new RuntimeException('Worker exited before lock-wait barrier.'); }
+                usleep(20000);
+            }
+        } while (!$waiting && microtime(true) < $deadline);
+        if (!$waiting) { throw new RuntimeException('No observed worker lock wait within deadline.'); }
+        $release();
+        $deadline = microtime(true) + 10;
+        while (proc_get_status($process)['running']) {
+            if (microtime(true) > $deadline) { throw new RuntimeException('Worker completion timed out.'); }
+            usleep(20000);
+        }
+        $result = json_decode((string) file_get_contents($prefix . '.out'), true, flags: JSON_THROW_ON_ERROR);
+        if (!is_array($result) || !($result['ok'] ?? false)) { throw new RuntimeException('Worker failed; inspect isolated diagnostics.'); }
+        return $result;
+    } finally {
+        if ($owner->inTransaction()) { $owner->rollBack(); }
+        if (proc_get_status($process)['running']) { proc_terminate($process); }
+        proc_close($process);
+        foreach (['', '.ready', '.out', '.err'] as $suffix) { if (is_file($prefix . $suffix)) { unlink($prefix . $suffix); } }
+    }
+}
+
+function run_cleanup_worker(string $mode, string $prefix, array $data): void
+{
+    $api = resolve_isolated_api_root();
+    require_once $api . '/app/common/api.php';
+    require_once $api . '/app/model/registration.php';
+    require_once $api . '/app/model/inactive_user_cleanup.php';
+    $pdo = open_cleanup_test_pdo();
+    verify_cleanup_database_identity($api, $pdo);
+    $pdo->exec('SET SESSION innodb_lock_wait_timeout=8');
+    file_put_contents($prefix . '.ready', (string) $pdo->query('SELECT CONNECTION_ID()')->fetchColumn());
+    if ($mode === 'cleanup') {
+        $result = (new InactiveUserCleanupModel($pdo, $api . '/web/avatar'))->run();
+    } elseif ($mode === 'activate') {
+        try { $result = (new RegistrationModel($pdo))->activateByToken($data['token']); }
+        catch (ApiException $e) { $result = ['status' => $e->status]; }
+    } elseif ($mode === 'reregister') {
+        $result = (new RegistrationModel($pdo))->createAccountWithMailer($data, static fn (): array => ['ok' => true]);
+    } else { throw new RuntimeException('Unknown worker mode.'); }
+    echo json_encode(['ok' => true, 'result' => $result], JSON_THROW_ON_ERROR);
+}
+
 /*
  * Run the complete T5-A02 verification suite.
  */
@@ -322,6 +412,7 @@ function run_t5_a02_checks(): void
 
     $pdo = open_cleanup_test_pdo();
     $pdo2 = open_cleanup_test_pdo();
+    verify_cleanup_database_identity($apiRoot, $pdo);
     $initialCounts = snapshot_cleanup_counts($pdo);
     $suffix = bin2hex(random_bytes(5));
     $results = [];
@@ -336,17 +427,21 @@ function run_t5_a02_checks(): void
     try {
         // Park any pre-existing seed status=0 users (e.g. user20, user21) so boundary counts are deterministic,
         // and restore their exact original created timestamps in finally.
-        $existingInactive = $pdo->query('SELECT id, created FROM users WHERE status = 0')->fetchAll();
+        $existingInactive = $pdo->query('SELECT id, created, updated FROM users WHERE status = 0')->fetchAll();
         foreach ($existingInactive as $row) {
             $parkedInactiveUsers[] = [
                 'id' => (int) $row['id'],
                 'created' => (string) $row['created'],
+                'updated' => (string) $row['updated'],
             ];
-            $pdo->prepare("UPDATE users SET created = '2099-01-01 00:00:00' WHERE id = :id")
+            $pdo->prepare("UPDATE users SET created = '2099-01-01 00:00:00', updated = updated WHERE id = :id")
                 ->execute(['id' => (int) $row['id']]);
         }
 
         $model = new InactiveUserCleanupModel($pdo, $avatarDir);
+        assert_a02_batch(strlen($model->buildLockName()) === 58
+            && $model->buildLockName() === 'no1_delete_inactive_users:' . substr(sha1('final_course_t5_a02_test'), 0, 32),
+            'GET_LOCK database-scoped deterministic va 58 ky tu, khong vuot MySQL64', $results);
 
         // 1. Deterministic SQL clock boundary tests: 25h deleted; exact 24h, <24h, status 1, status 2 kept.
         $pdo->exec("SET TIMESTAMP = UNIX_TIMESTAMP('2027-01-01 12:00:00')");
@@ -380,6 +475,7 @@ function run_t5_a02_checks(): void
         $seedPath = $avatarDir . DIRECTORY_SEPARATOR . 'seed-user-01.png';
         if (!is_file($seedPath)) {
             file_put_contents($seedPath, 'seed-placeholder');
+            $trackedFiles[] = $seedPath;
         }
 
         $idSharedExpired = insert_cleanup_fixture_user($pdo, "a02b.sh1.{$suffix}@example.invalid", 0, '2026-12-20 08:00:00', $sharedUserAvatar, bin2hex(random_bytes(32)), '2026-12-21 08:00:00', $trackedUserIds);
@@ -421,10 +517,9 @@ function run_t5_a02_checks(): void
         $pdo->beginTransaction();
         $pdo->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE')->execute(['id' => $idActivateRace]);
         $pdo->prepare('UPDATE users SET status = 1, activation_token = \'\', token_expired = NULL WHERE id = :id')->execute(['id' => $idActivateRace]);
-        $pdo->commit();
-
+        $raceWorker = with_cleanup_waiting_worker($pdo, 'cleanup', [], static function () use ($pdo): void { $pdo->commit(); });
         $modelConn2 = new InactiveUserCleanupModel($pdo2, $avatarDir);
-        $raceResult = $modelConn2->run();
+        $raceResult = $raceWorker['result'];
         assert_a02_batch($raceResult['deleted_count'] === 0 && user_row_exists($pdo, $idActivateRace) && is_file($avatarDir . DIRECTORY_SEPARATOR . $raceAvatar), 'User vua kich hoat truoc cong DELETE duoc giu nguyen cung avatar', $results);
 
         // 4. Two-connection reregister race: expired account replaced by fresh status=0 registration survives.
@@ -434,6 +529,7 @@ function run_t5_a02_checks(): void
         insert_cleanup_fixture_user($pdo, $reregEmail, 0, '2026-12-20 08:00:00', $oldReregAvatar, bin2hex(random_bytes(32)), '2026-12-21 08:00:00', $trackedUserIds);
 
         $regModel = new RegistrationModel($pdo);
+        $reregWorker = null;
         $reregCreated = $regModel->createAccountWithMailer(
             [
                 'email' => $reregEmail,
@@ -442,12 +538,46 @@ function run_t5_a02_checks(): void
                 'avatar' => $freshReregAvatar,
                 'introduction' => 'Fixture reregister race',
             ],
-            static fn (): array => ['ok' => true]
+            static fn (): array => ['ok' => true],
+            null,
+            static function () use ($pdo, &$reregWorker): bool {
+                $reregWorker = with_cleanup_waiting_worker($pdo, 'cleanup', [], static function () use ($pdo): void { $pdo->commit(); });
+                return true;
+            }
         );
         $trackedUserIds[] = (int) $reregCreated['id'];
 
-        $afterReregResult = $modelConn2->run();
+        $afterReregResult = $reregWorker['result'];
         assert_a02_batch($afterReregResult['deleted_count'] === 0 && user_row_exists($pdo, (int) $reregCreated['id']), 'Tai khoan vua dang ky lai (created moi) khong bi batch xoa', $results);
+
+        // Reverse ordering: cleanup owns row locks first; real activation/reregister wait.
+        $reverseAvatar = create_temp_avatar_file($avatarDir, $trackedFiles);
+        $reverseToken = bin2hex(random_bytes(32));
+        $reverseId = insert_cleanup_fixture_user($pdo, "a02b.reverse.{$suffix}@example.invalid", 0,
+            '2026-12-20 08:00:00', $reverseAvatar, $reverseToken, date('Y-m-d H:i:s', time() + 3600), $trackedUserIds);
+        $activationAfterDelete = null;
+        $model->run(static function (PDO $db) use ($reverseToken, &$activationAfterDelete): bool {
+            $activationAfterDelete = with_cleanup_waiting_worker($db, 'activate', ['token' => $reverseToken],
+                static function () use ($db): void { $db->commit(); });
+            return true;
+        });
+        assert_a02_batch($activationAfterDelete['result']['status'] === 400 && !user_row_exists($pdo, $reverseId),
+            'Cleanup-first: activation cho khoa that roi tra 400, khong hoi sinh user da xoa', $results);
+
+        $reverseEmail = "a02b.reverse.reg.{$suffix}@example.invalid";
+        insert_cleanup_fixture_user($pdo, $reverseEmail, 0, '2026-12-20 08:00:00', '', bin2hex(random_bytes(32)), '2026-12-21 08:00:00', $trackedUserIds);
+        $registrationAfterDelete = null;
+        $model->run(static function (PDO $db) use ($reverseEmail, &$registrationAfterDelete): bool {
+            $registrationAfterDelete = with_cleanup_waiting_worker($db, 'reregister', [
+                'email' => $reverseEmail, 'password' => 'FreshRegPass123', 'name' => 'Reverse race',
+                'avatar' => '', 'introduction' => '',
+            ], static function () use ($db): void { $db->commit(); });
+            return true;
+        });
+        $freshReverseId = (int) $registrationAfterDelete['result']['id'];
+        $trackedUserIds[] = $freshReverseId;
+        assert_a02_batch(user_row_exists($pdo, $freshReverseId) && $model->run()['deleted_count'] === 0,
+            'Cleanup-first: reregister cho khoa that roi tao user moi, batch lap giu nguyen', $results);
 
         // 5. Overlap advisory lock check: second runner fails cleanly without mutating DB.
         $lockName = $model->buildLockName();
@@ -468,8 +598,10 @@ function run_t5_a02_checks(): void
         $fkAvatar = create_temp_avatar_file($avatarDir, $trackedFiles);
         $siblingAvatar = create_temp_avatar_file($avatarDir, $trackedFiles);
 
-        $idFkUser = insert_cleanup_fixture_user($pdo, "a02b.fk.{$suffix}@example.invalid", 0, '2026-12-20 08:00:00', $fkAvatar, bin2hex(random_bytes(32)), '2026-12-21 08:00:00', $trackedUserIds);
+        // Insert deletable sibling first so FK failure must undo an earlier DELETE,
+        // not merely fail before the batch has changed any row.
         $idSiblingExpired = insert_cleanup_fixture_user($pdo, "a02b.sib.{$suffix}@example.invalid", 0, '2026-12-20 08:00:00', $siblingAvatar, bin2hex(random_bytes(32)), '2026-12-21 08:00:00', $trackedUserIds);
+        $idFkUser = insert_cleanup_fixture_user($pdo, "a02b.fk.{$suffix}@example.invalid", 0, '2026-12-20 08:00:00', $fkAvatar, bin2hex(random_bytes(32)), '2026-12-21 08:00:00', $trackedUserIds);
 
         $txStmt = $pdo->prepare(
             'INSERT INTO transactions (device_id, user_id, classroom_id, start_transaction_plan, end_transaction_plan, borrow_note, returned_date) '
@@ -536,6 +668,27 @@ function run_t5_a02_checks(): void
         assert_a02_batch($unlinkFaultResult['failed_avatar_cleanups'] === [$unlinkFailAvatar] && $unlinkFaultResult['removed_avatars'] === [$unlinkOkAvatar], 'Loi unlink ghi nhan tep loi nhung van tiep tuc don tep hop le khac', $results);
         assert_a02_batch(!user_row_exists($pdo, $idUnlink1) && !user_row_exists($pdo, $idUnlink2), 'Ca 2 user trong ca loi unlink da duoc commit xoa', $results);
 
+        // Confirmed rollback is distinct from lost ACK; no file may be removed.
+        $rollbackAvatar = create_temp_avatar_file($avatarDir, $trackedFiles);
+        $rollbackId = insert_cleanup_fixture_user($pdo, "a02b.rollback.{$suffix}@example.invalid", 0,
+            '2026-12-20 08:00:00', $rollbackAvatar, '', null, $trackedUserIds);
+        $rollbackOutcome = '';
+        try { $model->run(static fn (PDO $db): bool => false); }
+        catch (InactiveUserCleanupException $e) { $rollbackOutcome = $e->outcome; }
+        assert_a02_batch($rollbackOutcome === 'rolled_back' && user_row_exists($pdo, $rollbackId)
+            && is_file($avatarDir . '/' . $rollbackAvatar), 'COMMIT false: rollback confirmed giu DB va avatar', $results);
+
+        // Inject a post-COMMIT reference-read failure, not a COMMIT failure.
+        $refModel = new class($pdo, $avatarDir) extends InactiveUserCleanupModel {
+            public function avatarIsReferenced(string $filename): bool { throw new PDOException('Injected refcheck failure'); }
+        };
+        $postCommitError = null;
+        try { $refModel->run(); }
+        catch (InactiveUserCleanupException $e) { $postCommitError = $e; }
+        assert_a02_batch($postCommitError?->outcome === 'committed' && $postCommitError->deletedCount === 1
+            && $postCommitError->reasonCode === 'post_commit_cleanup_failed' && !user_row_exists($pdo, $rollbackId)
+            && is_file($avatarDir . '/' . $rollbackAvatar), 'Refcheck sau COMMIT loi: committed/count dung, giu avatar', $results);
+
         // 9. Real CLI subprocess checks (--help, invalid args 64, deleted 1 users, deleted 0 users, secret-free log).
         if (is_file($logFile)) {
             @unlink($logFile);
@@ -588,6 +741,34 @@ function run_t5_a02_checks(): void
             $results
         );
 
+        // Log destination invalid at startup: fail before DB mutation.
+        unlink($logFile);
+        mkdir($logFile);
+        $blockedLogId = insert_cleanup_fixture_user($pdo, "a02b.log.{$suffix}@example.invalid", 0,
+            '2026-12-20 08:00:00', '', '', null, $trackedUserIds);
+        try {
+            $blockedLogRun = run_batch_cli_subprocess($batchScript);
+            assert_a02_batch($blockedLogRun['exit_code'] === 1 && user_row_exists($pdo, $blockedLogId),
+                'Log unwritable truoc run: exit1 va khong xoa user', $results);
+        } finally { rmdir($logFile); }
+
+        // Simulate disk failure immediately after acknowledged COMMIT in the isolated
+        // CLI connection; restore its private db.php byte-for-byte even on failure.
+        $configPath = $apiRoot . '/app/common/db.php';
+        $originalConfig = file_get_contents($configPath);
+        $faultConfig = '<?php function db(): PDO { return new class(getenv("NO1_TEST_DSN"), getenv("NO1_TEST_USER") ?: "root", getenv("NO1_TEST_PASS") ?: "", [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]) extends PDO {'
+            . 'public function commit(): bool { $ok=parent::commit(); $p=dirname(__DIR__,2)."/batch/log/delete_inactive_users.log"; unlink($p); mkdir($p); return $ok; } }; }';
+        try {
+            file_put_contents($configPath, $faultConfig);
+            $diskFaultRun = run_batch_cli_subprocess($batchScript);
+            assert_a02_batch($diskFaultRun['exit_code'] === 1 && !user_row_exists($pdo, $blockedLogId)
+                && str_contains($diskFaultRun['stderr'], 'ERROR reason=log_write_failed outcome=committed deleted_count=1'),
+                'CLI log fail sau COMMIT: exit1 committed/count1, khong bao aborted/rollback', $results);
+        } finally {
+            file_put_contents($configPath, $originalConfig);
+            if (is_dir($logFile)) { rmdir($logFile); }
+        }
+
         // CLI error path (exit 1 + ERROR line) via overlap lock held on $pdo.
         $pdo->prepare('SELECT GET_LOCK(:name, 0)')->execute(['name' => $lockName]);
         try {
@@ -618,6 +799,9 @@ function run_t5_a02_checks(): void
             proc_close($httpServer);
         }
 
+        foreach ([$pdo, $pdo2] as $connection) {
+            if ($connection->inTransaction()) { $connection->rollBack(); }
+        }
         $pdo->exec('SET TIMESTAMP = DEFAULT');
         foreach ($trackedTransactionIds as $txId) {
             $pdo->prepare('DELETE FROM transactions WHERE id = :id')->execute(['id' => $txId]);
@@ -629,8 +813,9 @@ function run_t5_a02_checks(): void
             $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $userId]);
         }
         foreach ($parkedInactiveUsers as $parked) {
-            $pdo->prepare('UPDATE users SET created = :created WHERE id = :id')->execute([
+            $pdo->prepare('UPDATE users SET created = :created, updated = :updated WHERE id = :id')->execute([
                 'created' => $parked['created'],
+                'updated' => $parked['updated'],
                 'id' => $parked['id'],
             ]);
         }
@@ -650,4 +835,8 @@ function run_t5_a02_checks(): void
     echo 'Hoan tat xac minh ' . count($results) . ' kiem tra tu dong cho T5-A02 (Batch xoa user chua kich hoat).' . PHP_EOL;
 }
 
-run_t5_a02_checks();
+if (($argv[1] ?? '') === '--worker') {
+    run_cleanup_worker($argv[2], $argv[3], json_decode($argv[4], true, flags: JSON_THROW_ON_ERROR));
+} else {
+    run_t5_a02_checks();
+}

@@ -8,12 +8,20 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-require_once __DIR__ . '/../final-api/app/common/api.php';
-require_once __DIR__ . '/../final-api/app/common/auth.php';
-require_once __DIR__ . '/../final-api/app/common/upload.php';
-require_once __DIR__ . '/../final-api/app/model/registration.php';
-require_once __DIR__ . '/../final-api/app/controller/register.php';
-require_once __DIR__ . '/../final-api/app/controller/activate.php';
+$a03ApiRoot = realpath((string) getenv('NO1_TEST_API_ROOT'));
+$a03Repository = realpath(dirname(__DIR__));
+if ($a03ApiRoot === false || $a03Repository === false
+    || strcasecmp($a03ApiRoot, $a03Repository) === 0
+    || str_starts_with(strtolower($a03ApiRoot), strtolower($a03Repository . DIRECTORY_SEPARATOR))) {
+    throw new RuntimeException('A03 requires an isolated API copy outside the repository before loading upload helpers.');
+}
+define('A03_TEST_API_ROOT', $a03ApiRoot);
+require_once A03_TEST_API_ROOT . '/app/common/api.php';
+require_once A03_TEST_API_ROOT . '/app/common/auth.php';
+require_once A03_TEST_API_ROOT . '/app/common/upload.php';
+require_once A03_TEST_API_ROOT . '/app/model/registration.php';
+require_once A03_TEST_API_ROOT . '/app/controller/register.php';
+require_once A03_TEST_API_ROOT . '/app/controller/activate.php';
 
 /*
  * Record one passed assertion or abort immediately on failure.
@@ -607,7 +615,7 @@ function run_a03_checks(): void
     $activateController2 = new ActivateController($model2);
 
     $suffix = bin2hex(random_bytes(4));
-    $avatarDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'final-api' . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar';
+    $avatarDir = A03_TEST_API_ROOT . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'avatar';
     if (!is_dir($avatarDir)) {
         mkdir($avatarDir, 0775, true);
     }
