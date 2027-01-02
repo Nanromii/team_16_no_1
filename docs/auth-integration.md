@@ -121,3 +121,7 @@ Cả hai endpoint dùng `require_user($pdo)` và lấy chủ thể từ session.
 ## T5-SH01 — lifecycle viewer, không thay quyền server
 
 Trên PR83, viewer theo dõi singleton authenticated/role/account.id/logged_in_at ngay cả cùng hash/cùng filename; thay identity đóng dialog, gỡ src ảnh lớn, invalidate open đang chờ nextTick. Logout/route unmount không giữ protected viewer state; không lưu ảnh/URL/token vào storage. Viewer chỉ hiển thị dữ liệu màn đã nhận, không thay auth recheck DB hoặc biến static `/web/...` thành endpoint được bảo vệ. [Kiểm thử và giới hạn](<checkpoints/t5-sh01-image-viewer.md>).
+
+## T5-A02 — CLI batch dọn user chưa kích hoạt (In Progress trên branch)
+
+[Batch dọn user chưa kích hoạt](<inactive-user-cleanup.md>) (`final-api/batch/delete_inactive_users.php`) kiểm tra `PHP_SAPI !== 'cli'` và trả `404` ngay trước khi nạp DB hay ghi log; không tạo endpoint vượt quyền hay bypass session/CSRF. Transaction phối hợp khóa hàng với `activate.php` và `register.php` T4 (`FOR UPDATE` + lặp điều kiện `status = 0 AND created < NOW() - INTERVAL 1 DAY` tại `DELETE`) nên tài khoản vừa kích hoạt hoặc vừa đăng ký lại không bị xóa nhầm. Không thay đổi helper auth/session/CSRF. [Checkpoint](<checkpoints/t5-a02-inactive-user-cleanup.md>).

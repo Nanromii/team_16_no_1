@@ -480,3 +480,12 @@ Write-outcome & dọn ảnh theo mục 12: mọi ghi dùng transaction + `SELECT
 ## 20. T5-SH01 #68 — viewer ảnh lớn, PR83 chưa merge
 
 Không endpoint/input/response/schema mới. Danh sách vẫn dùng thumbnail `image`, History `borrow_image`/`return_image` đúng phase; detail/options dùng ordered `images`/`borrow_images` có quyền, không JOIN ảnh làm nhân row/count. Vue dựng URL từ backend origin và basename đã kiểm, preview dùng objectURL do form quản lý; không lấy URL từ query/user input trực tiếp. Mở/đóng viewer không gọi writer/upload hoặc thay tập ảnh. Static ảnh hiện hành không phải authenticated streaming endpoint; UI cleanup không thay server access control. [Wiring/test/giới hạn](<checkpoints/t5-sh01-image-viewer.md>).
+
+## 21. T5-A02 #61 — NC Batch xóa user chưa kích hoạt quá 1 ngày (In Progress trên branch)
+
+Trạng thái: **In Progress** trên `feat/t5-a02-inactive-user-cleanup` (tạo từ `main` `ad473d7`, owner A — `@tuan-hoang-le`, reviewer B — `@Snowyn-856`). [Runbook vận hành](<inactive-user-cleanup.md>), [checkpoint](<checkpoints/t5-a02-inactive-user-cleanup.md>).
+
+- **CLI-only, không HTTP endpoint hay UI mới:** `final-api/batch/delete_inactive_users.php` chặn mọi SAPI khác `cli` bằng HTTP `404` trước khi nạp DB hay ghi log.
+- **Điều kiện xóa UTC+7:** `status = 0 AND created < NOW() - INTERVAL 1 DAY` (`READ COMMITTED` + `GET_LOCK` chống chạy chồng lấn + `SELECT id, avatar ... ORDER BY id ASC FOR UPDATE` + xóa từng ID lặp lại điều kiện `status = 0 AND created < NOW() - INTERVAL 1 DAY`), giữ nguyên ràng buộc FK `fk_transactions_user`, phối hợp an toàn với `activate.php`/`register.php` T4.
+- **Dọn avatar & write-outcome:** chỉ xóa tệp 32-hex (`.jpg`/`.jpeg`/`.png`/`.gif`) sau khi `COMMIT` xác nhận và refcheck chéo không còn tham chiếu ở cả `users` và `classrooms` (bảo vệ `seed-*.png` và ảnh dùng chung). Lỗi mất ACK `COMMIT` ghi `outcome=unknown reconcile_required` và giữ tệp ảnh để đối soát; lỗi `unlink` sau commit không báo rollback giả.
+- **Nhật ký & exit code:** ghi vào `final-api/batch/log/delete_inactive_users.log` (gitignored qua `*.log`): `Y-m-d H:i:s  deleted N users` (`exit 0`) hoặc `Y-m-d H:i:s  ERROR reason=... outcome=...` (`exit 1`); sai tham số CLI trả `exit 64`; không ghi email/token/mật khẩu/secret. Không bật cron hay Windows Task Scheduler tự động.

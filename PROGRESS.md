@@ -515,3 +515,9 @@ Issue [#66](https://github.com/Nanromii/team_16_no_1/issues/66), branch `feat/t5
 - [x] Review chia riêng code/session, nested scroll/focus, test coverage và docs/checklist; không giả approval A/B.
 - [x] Component dùng chung cho phòng, thiết bị Admin/User, History hai phase, user/avatar/Header, preview No9/10/17/18; không API/schema/seed/CRUD/upload mới. Lifecycle auth identity/hash/unmount và scroll lease dùng chung với AppDialog.
 - [ ] Chốt acceptance sau required CI exact finalHEAD, merge/smoke main/#68Closed. [Matrix/lệnh/kết quả/giới hạn hiện hành](<docs/checkpoints/t5-sh01-image-viewer.md>); không dùng các số test T4/ALL01 làm rerun viewer.
+
+## T5-A02 #61 — Đóng góp riêng NC (In Progress, không tích các mục gộp)
+
+- **In Progress** trên `feat/t5-a02-inactive-user-cleanup` (đồng bộ từ `main` `ad473d7`), owner A — `tuan-hoang-le`, reviewer B — `Snowyn-856`; runbook vận hành tại [docs/inactive-user-cleanup.md](<docs/inactive-user-cleanup.md>), hồ sơ kiểm chứng tại [docs/checkpoints/t5-a02-inactive-user-cleanup.md](<docs/checkpoints/t5-a02-inactive-user-cleanup.md>).
+- Phạm vi trên nhánh: `final-api/app/model/inactive_user_cleanup.php` (`GET_LOCK`, `READ COMMITTED`, `FOR UPDATE`, xóa theo từng ID kèm điều kiện `status = 0 AND created < NOW() - INTERVAL 1 DAY`, giữ FK, phân biệt `committed`/`rolled_back`/`unknown`, dọn ảnh 32-hex sau commit xác nhận + refcheck chéo `users`/`classrooms`), `final-api/batch/delete_inactive_users.php` (CLI-only, HTTP `404`, log UTC+7 gitignored, exit `0`/`1`/`64`) và bộ kiểm thử cách ly `tests/inactive_user_cleanup_check.php`.
+- Giữ nguyên các ô gộp `T5-01…07` và `A-NC` chưa tích cho tới khi hoàn tất kiểm thử cục bộ, mở PR `Closes #61`, CI `2/2` xanh trên HEAD cuối, review B, merge `main`, smoke sau merge và đóng Issue `#61`; không tự cài/bật lịch cron hay Task Scheduler.
