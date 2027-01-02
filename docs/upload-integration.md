@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp helper upload ảnh dùng chung
 
-> **Hiện trạng 02/01/2027 (UTC+7):** toàn bộ feature BB đã có trên main, gồm No15 qua PR77/main `1dfcb7f`/#59 Closed và Tổng quan qua PR70/#60 Closed. T5-ALL01 #69 đang kiểm chứng tích hợp/hồ sơ, **chưa Completed** trước review/CI/merge/smoke/Closed. CSV PR80 đã merged main `99ed16d`/#64 Closed; không còn PR77/80 OPEN. NC còn thiếu batch #61, viewer #68 và live inbox #67 (Closed thủ công không đủ nghiệm thu). [Ma trận trạng thái, kết quả mới và giới hạn](<checkpoints/t5-final-acceptance.md>). Nghiệm thu sau toàn bộ NC theo [T5-ALL02 #81](https://github.com/Nanromii/team_16_no_1/issues/81), không chặn BB.
+> **Hiện trạng 02/01/2027 (UTC+7):** toàn bộ feature BB đã có trên main, gồm No15 qua PR77/main `1dfcb7f`/#59 Closed và Tổng quan qua PR70/#60 Closed. T5-ALL01 #69 đang kiểm chứng tích hợp/hồ sơ, **chưa Completed** trước review/CI/merge/smoke/Closed. CSV PR80 đã merged main `99ed16d`/#64 Closed; không còn PR77/80 OPEN. NC còn thiếu batch #61 và live inbox #67 (Closed thủ công không đủ nghiệm thu). Viewer #68 đã triển khai trên PR83, đang bổ sung review/test/docs; chưa merge/main smoke/Closed, không Completed. [Ma trận trạng thái, kết quả mới và giới hạn](<checkpoints/t5-final-acceptance.md>). Nghiệm thu sau toàn bộ NC theo [T5-ALL02 #81](https://github.com/Nanromii/team_16_no_1/issues/81), không chặn BB.
 
 > **T5-B01 — 30/12/2026:** orchestration No9 nhiều ảnh ở Controller/Model, helper dưới đây vẫn chỉ1file/lần. [HTTP337/outcome17/browser66](<checkpoints/t5-b01-device-multi-image-create.md>) đã PASS trên runtime pin;10×2MiB và JSON413CGI đều bật. Field create `images[]` hoặc `image` cũ; No10 chỉ `image` là snapshot B01/main trước PR79, B02 đã merge PR79/main `bd66fb1`, xem mục cuối. DB/files chưa atomic qua crash, unknown giữ file đối soát.
 
@@ -186,3 +186,7 @@ Model giữ current rows dưới parent→device lock; append sau **pre-delete m
 ## Liên thông T5-B03 — CSV không upload ảnh
 
 PR80 merged/#64 đọc số ảnh phase1/2 bằng subquery COUNT theo transaction, không JOIN ảnh nhân rows và không tải ảnh/file binary vào CSV. Không sửa helper, budgets, ordering hoặc quyền ảnh của B01/B02/C02/C03. Kết quả CSV riêng tại [checkpoint B03](<checkpoints/t5-b03-history-csv.md>), không lấy số test upload cũ làm CSV PASS.
+
+## T5-SH01 — hiển thị ảnh lớn trên PR83
+
+Viewer không upload/move/delete/resize hoặc thay preset. Các wrapper giữ regex basename và backend origin hiện có; không nhận arbitrary path/URL từ query. Preview local dùng objectURL của form; đóng viewer không revoke URL còn cần cho draft, form vẫn revoke khi đổi File/thành công/logout/dispose. History giữ thumbnail phase1/phase2; No17/18 mở từng ảnh trong ordered collection, không carousel. [Ma trận ảnh API/blob/lifecycle](<checkpoints/t5-sh01-image-viewer.md>); không yêu cầu import DB/fixture mới để sử dụng viewer sau merge.

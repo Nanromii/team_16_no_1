@@ -17,7 +17,7 @@ Mỗi dependency phải có **checklist đủ + test có nguồn + PR merged mai
 | B tạo ảnh / sửa ảnh / CSV | #62/#63/#64 | Code đã main/Closed; smoke/review/checklist cụ thể theo checkpoint, không chỉ tick từ Closed |
 | C popup mượn/trả | #65/#66 | Completed có nguồn riêng, cần hồi quy bản cuối |
 | C batch reminder | #67 | Code đã main/Closed thủ công; **thiếu live inbox acceptance**, không đủ gate ALL02 |
-| Viewer ảnh lớn | #68 | OPEN/chưa triển khai |
+| Viewer ảnh lớn | #68 | Lúc lập chưa triển khai; cập nhật02/01: [PR83](https://github.com/Nanromii/team_16_no_1/pull/83) In Progress, [matrix riêng](<t5-sh01-image-viewer.md>); chưa merge/main smoke/Closed, chưa đủ gate ALL02 |
 
 ## 3. Phụ trách, nhánh và review
 

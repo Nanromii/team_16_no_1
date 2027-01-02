@@ -7,6 +7,7 @@ import {
     getAccountMenuItems,
     getHeaderNavLinks,
 } from '../utils/navigation.js'
+import ImageViewer from './ImageViewer.vue'
 
 const props = defineProps({
     role: {
@@ -158,16 +159,22 @@ onUnmounted(() => {
             </div>
 
             <div ref="accountMenuRef" class="account-box">
-                <span class="avatar-circle" aria-hidden="true">
-                    <img
+                <span class="avatar-circle">
+                    <ImageViewer
                         v-if="showAvatarImage"
                         :src="avatarUrl"
-                        :alt="displayName"
-                        class="avatar-image"
-                        width="32"
-                        height="32"
-                        @error="handleAvatarError"
-                    />
+                        :alt="`Ảnh đại diện ${displayName}`"
+                        :title="`Ảnh đại diện: ${displayName}`"
+                    >
+                        <img
+                            :src="avatarUrl"
+                            :alt="`Ảnh đại diện ${displayName}`"
+                            class="avatar-image"
+                            width="32"
+                            height="32"
+                            @error="handleAvatarError"
+                        />
+                    </ImageViewer>
                     <svg
                         v-else
                         class="avatar-fallback"

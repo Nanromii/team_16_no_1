@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import api, { ApiError } from '../services/api.js'
 import { authSession, syncSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
+import ImageViewer from '../components/ImageViewer.vue'
 
 const successOpen = ref(false)
 
@@ -458,7 +459,9 @@ onBeforeUnmount(() => { active = false; resetCreateDraft() })
         <p v-if="errors.images || errors.image" id="images-error" class="error">{{ errors.images || errors.image }}</p>
         <ol v-if="images.length" class="image-list" aria-label="Thứ tự ảnh đã chọn">
           <li v-for="(item, index) in images" :key="item.id" class="image-item">
-            <img class="preview" :src="item.preview" :alt="`Xem trước ảnh ${index + 1}`" />
+            <ImageViewer :src="item.preview" :alt="`Xem trước ảnh ${index + 1}`" :title="`Ảnh thiết bị đã chọn ${index + 1}`">
+              <img class="preview" :src="item.preview" :alt="`Xem trước ảnh ${index + 1}`" />
+            </ImageViewer>
             <div class="image-meta">
               <span class="image-order">{{ index + 1 }}<template v-if="index === 0"> · Ảnh đại diện</template></span>
               <span class="image-name">{{ item.file.name }}</span>
@@ -495,7 +498,9 @@ onBeforeUnmount(() => { active = false; resetCreateDraft() })
         <dd>
           <ol v-if="images.length" class="image-list confirm-images">
             <li v-for="(item, index) in images" :key="item.id" class="image-item">
-              <img class="preview" :src="item.preview" :alt="`Ảnh thiết bị đã chọn ${index + 1}`" />
+              <ImageViewer :src="item.preview" :alt="`Ảnh thiết bị đã chọn ${index + 1}`" :title="`Ảnh thiết bị đã chọn ${index + 1}`">
+                <img class="preview" :src="item.preview" :alt="`Ảnh thiết bị đã chọn ${index + 1}`" />
+              </ImageViewer>
               <div class="image-meta">
                 <span class="image-order">{{ index + 1 }}<template v-if="index === 0"> · Ảnh đại diện</template></span>
                 <span class="image-name">{{ item.file.name }}</span>

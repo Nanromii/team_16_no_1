@@ -4,6 +4,7 @@ import api, { ApiError } from '../services/api.js'
 import { authSession } from '../services/authSession.js'
 import AppDialog from '../components/AppDialog.vue'
 import ClassroomAvatar from '../components/ClassroomAvatar.vue'
+import ImageViewer from '../components/ImageViewer.vue'
 
 const props = defineProps({
   classroomId: {
@@ -456,7 +457,9 @@ onBeforeUnmount(() => {
             <p v-if="errors.avatar" class="error">{{ errors.avatar }}</p>
 
             <div v-if="avatarPreview" class="avatar-preview-wrap">
-              <img class="preview" :src="avatarPreview" alt="Xem trước avatar phòng học mới" />
+              <ImageViewer :src="avatarPreview" alt="Xem trước avatar phòng học mới" title="Avatar phòng học mới">
+                <img class="preview" :src="avatarPreview" alt="Xem trước avatar phòng học mới" />
+              </ImageViewer>
               <button
                 type="button"
                 class="ui-button clear-avatar"
@@ -497,7 +500,9 @@ onBeforeUnmount(() => {
               <dt>Avatar</dt>
               <dd>
                 <template v-if="avatarPreview">
-                  <img class="preview" :src="avatarPreview" alt="Avatar phòng học mới đã chọn" />
+                  <ImageViewer :src="avatarPreview" alt="Avatar phòng học mới đã chọn" title="Avatar phòng học mới đã chọn">
+                    <img class="preview" :src="avatarPreview" alt="Avatar phòng học mới đã chọn" />
+                  </ImageViewer>
                   <p class="hint">Ảnh mới sẽ thay thế ảnh hiện tại.</p>
                 </template>
                 <template v-else>

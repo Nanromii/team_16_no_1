@@ -1,6 +1,6 @@
 # Hướng dẫn tích hợp Auth, Session, CSRF và Phân quyền (T2-A01)
 
-> **Hiện trạng 02/01/2027 (UTC+7):** toàn bộ feature BB đã có trên main, gồm No15 qua PR77/main `1dfcb7f`/#59 Closed và Tổng quan qua PR70/#60 Closed. T5-ALL01 #69 đang kiểm chứng tích hợp/hồ sơ, **chưa Completed** trước review/CI/merge/smoke/Closed. CSV PR80 đã merged main `99ed16d`/#64 Closed; không còn PR77/80 OPEN. NC còn thiếu batch #61, viewer #68 và live inbox #67 (Closed thủ công không đủ nghiệm thu). [Ma trận trạng thái, kết quả mới và giới hạn](<checkpoints/t5-final-acceptance.md>). Nghiệm thu sau toàn bộ NC theo [T5-ALL02 #81](https://github.com/Nanromii/team_16_no_1/issues/81), không chặn BB.
+> **Hiện trạng 02/01/2027 (UTC+7):** toàn bộ feature BB đã có trên main, gồm No15 qua PR77/main `1dfcb7f`/#59 Closed và Tổng quan qua PR70/#60 Closed. T5-ALL01 #69 đang kiểm chứng tích hợp/hồ sơ, **chưa Completed** trước review/CI/merge/smoke/Closed. CSV PR80 đã merged main `99ed16d`/#64 Closed; không còn PR77/80 OPEN. NC còn thiếu batch #61 và live inbox #67 (Closed thủ công không đủ nghiệm thu). Viewer #68 đã triển khai trên PR83, đang bổ sung review/test/docs; chưa merge/main smoke/Closed, không Completed. [Ma trận trạng thái, kết quả mới và giới hạn](<checkpoints/t5-final-acceptance.md>). Nghiệm thu sau toàn bộ NC theo [T5-ALL02 #81](https://github.com/Nanromii/team_16_no_1/issues/81), không chặn BB.
 
 > **T5-B01 — 30/12/2026:** No9 nhiều ảnh giữ nguyên Admin/CSRF/session helpers và guard route; không tin UI để cấp quyền. HTTP337 và browser66 đã kiểm guest/User/sai-CSRF/phiên bị thu hồi/no-replay/lifecycle. [Kết quả và source](<checkpoints/t5-b01-device-multi-image-create.md>); không auth feature mới hoặc thay hợp đồng session.
 
@@ -117,3 +117,7 @@ Cả hai endpoint dùng `require_user($pdo)` và lấy chủ thể từ session.
 ## T5-B03 — CSV read-only Admin
 
 `history_csv.php` gọi api_init/GET/auth_prepare_db/require_admin trước xuất; **sau guard** gọi session_write_close để download dài không giữ khóa phiên. Không thay helpers/role/public account/CSRF. Cookie include từ api.download, không query token hoặc auth storage; server vẫn recheck actived_flag mỗi request. 403 ở export phải xóa History rows/count và vô hiệu pending GET như list, cho shell kiểm phiên; dispose/logout/identity chặn late blob. [Contract và bằng chứng](<checkpoints/t5-b03-history-csv.md>) trên PR80 merged, không Completed.
+
+## T5-SH01 — lifecycle viewer, không thay quyền server
+
+Trên PR83, viewer theo dõi singleton authenticated/role/account.id/logged_in_at ngay cả cùng hash/cùng filename; thay identity đóng dialog, gỡ src ảnh lớn, invalidate open đang chờ nextTick. Logout/route unmount không giữ protected viewer state; không lưu ảnh/URL/token vào storage. Viewer chỉ hiển thị dữ liệu màn đã nhận, không thay auth recheck DB hoặc biến static `/web/...` thành endpoint được bảo vệ. [Kiểm thử và giới hạn](<checkpoints/t5-sh01-image-viewer.md>).

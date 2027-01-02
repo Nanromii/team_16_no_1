@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body><div id="probe"></div><script type="module">
+// Test-only fixture; Vite's HTML transform resolves the same Vue module as SFCs.
+import { createApp, h, ref } from 'vue'
+import ImageViewer from '../../src/components/ImageViewer.vue'
+import AppDialog from '../../src/components/AppDialog.vue'
+import api from '../../src/services/api.js'
+import { syncSession } from '../../src/services/authSession.js'
+const parent = ref(true), src = ref('/viewer-probe.png')
+window.probe = { parent, src, async identity(role, id) {
+  api.refreshSession = async () => ({ data: { authenticated: !!role, role, account: role ? { id, logged_in_at: 'probe' } : null } })
+  await syncSession()
+} }
+createApp({ setup: () => () => parent.value ? h(AppDialog, { title: 'Probe parent', onClose: () => { parent.value = false } }, {
+  default: () => [h('input', { value: 'draft' }), h(ImageViewer, { src: src.value, alt: 'Probe' }, { default: () => h('img', { src: src.value, width: 80, height: 60 }) })],
+}) : null }).mount('#probe')
+</script></body></html>

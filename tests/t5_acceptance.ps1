@@ -8,7 +8,7 @@ param(
     [Parameter(Mandatory)][string]$PlaywrightModule,
     [Parameter(Mandatory)][string]$Chrome,
     [ValidateRange(1024,65535)][int]$DatabasePort = 43382,
-    [ValidateSet('all','accounts','catalog','devices','device-search','loans','overview','reminder')][string]$Phase = 'all',
+    [ValidateSet('all','accounts','catalog','devices','device-search','loans','overview','reminder','viewer')][string]$Phase = 'all',
     [string]$OutputRoot = (Join-Path $env:TEMP ('no1-t5-all01-' + [guid]::NewGuid().ToString('N')))
 )
 $ErrorActionPreference = 'Stop'
@@ -265,6 +265,14 @@ try {
         try { Browser-Check 'borrow-popup'; Browser-Check 'return-popup' }
         finally { & $Php -c $ini "$PSScriptRoot/borrow_popup_fixture.php" $api cleanup 't5-borrow-0123456789abcdef'; if($LASTEXITCODE){throw 'Popup cleanup failed'} }
         try { Browser-Check 'loan' } finally { Fixture loan-browser-cleanup final_course_t4_c03 }
+        Fixture check final_course_t4_c03
+    }
+    if ($Phase -in @('all','viewer')) {
+        Select-Database final_course_t4_c03 -Cgi
+        $env:NO1_BORROW_FIXTURE=(& $Php -c $ini "$PSScriptRoot/borrow_popup_fixture.php" $api create 't5-borrow-0123456789abcdef')
+        if($LASTEXITCODE){throw 'Viewer fixture failed'}
+        try { Browser-Check 'image-viewer' }
+        finally { & $Php -c $ini "$PSScriptRoot/borrow_popup_fixture.php" $api cleanup 't5-borrow-0123456789abcdef'; if($LASTEXITCODE){throw 'Viewer cleanup failed'} }
         Fixture check final_course_t4_c03
     }
     if ($Phase -in @('all','overview')) {

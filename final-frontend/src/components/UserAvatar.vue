@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import ImageViewer from './ImageViewer.vue'
 import { resolveBackendOrigin } from '../utils/navigation.js'
 
 const props = defineProps({
@@ -27,16 +28,17 @@ const imageUrl = computed(() => {
 </script>
 
 <template>
-  <img
-    v-if="imageUrl && !failed"
-    class="user-avatar"
-    :src="imageUrl"
-    :alt="`Ảnh đại diện ${props.name}`"
-    width="44"
-    height="44"
-    loading="lazy"
-    @error="failed = true"
-  />
+  <ImageViewer v-if="imageUrl && !failed" :src="imageUrl" :alt="`Ảnh đại diện ${props.name}`" :title="`Ảnh đại diện: ${props.name}`">
+    <img
+      class="user-avatar"
+      :src="imageUrl"
+      :alt="`Ảnh đại diện ${props.name}`"
+      width="44"
+      height="44"
+      loading="lazy"
+      @error="failed = true"
+    />
+  </ImageViewer>
   <span v-else class="user-avatar fallback" role="img" :aria-label="`Chưa có ảnh đại diện ${props.name}`">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <circle cx="12" cy="8" r="4" />
