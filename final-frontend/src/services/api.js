@@ -150,11 +150,19 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = globalThis
     }
 
     const disposition = response.headers.get('content-disposition') || ''
-    const match = /(?:^|;)\s*filename="([^"]+)"/i.exec(disposition)
-    return {
-      blob: await response.blob(),
-      filename: match?.[1] || 'borrow_history.csv',
+    const match = /^attachment;\s*filename="(borrow_history_\d{8}_\d{6}\.csv)"$/i.exec(disposition.trim())
+    if (!match) {
+      throw new ApiError('Máy chủ thiếu tên tệp CSV hợp lệ.', {
+        status: response.status, kind: 'response',
+      })
     }
+    let blob
+    try {
+      blob = await response.blob()
+    } catch {
+      throw new ApiError('Kết nối bị gián đoạn khi tải CSV.', { kind: 'network' })
+    }
+    return { blob, filename: match[1] }
   }
 
   return {

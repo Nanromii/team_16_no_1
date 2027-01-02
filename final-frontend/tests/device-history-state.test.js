@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createDeviceState } from '../src/composables/deviceState.js'
-import { buildHistoryCsvUrl, createHistoryState } from '../src/composables/historyState.js'
+import { createHistoryState } from '../src/composables/historyState.js'
 import { ApiError } from '../src/services/api.js'
 const response = (items = [], page = 1, total = items.length, size = 10) => ({ data: { items, pagination: { page, per_page: size, total, total_pages: Math.max(1, Math.ceil(total / size)) } } })
 const denied = () => new ApiError('Forbidden', { status: 403, errors: {} })
@@ -100,19 +100,63 @@ test('No11 checkbox all -> overdue -> all sends only string 1 when checked', asy
   assert.deepEqual(calls.map(q => q.overdue), [undefined, '1', undefined])
 })
 
-test('No11 CSV URL uses applied filters only and encodes UTF-8 values', async () => {
-  const state = createHistoryState({ api: { get: (_, query) => response([], 1, 0, query.per_page) } })
+test('No11 CSV snapshots draft filters, exports all pages without applying search, blocks double clicks', async () => {
+  const pending = Promise.withResolvers(), calls = [], saved = []
+  const state = createHistoryState({ api: { get: (_, query) => response([], 1, 30, query.per_page),
+    download: (endpoint, query) => { calls.push({ endpoint, query }); return pending.promise } },
+    saveDownload: value => saved.push(value) })
+  state.draftFilters.device_q = 'applied'; await state.search()
   state.draftFilters.device_q = 'Máy & 100%'
   state.draftFilters.borrower_q = 'Người + tên'
   state.draftFilters.overdue = '1'
-  await state.search()
-  state.draftFilters.device_q = 'draft only'
-  const url = new URL(buildHistoryCsvUrl('http://127.0.0.1:8000/app/controller/', state.appliedFilters.value))
-  assert.equal(url.pathname, '/app/controller/history_csv.php')
-  assert.equal(url.searchParams.get('device_q'), 'Máy & 100%')
-  assert.equal(url.searchParams.get('borrower_q'), 'Người + tên')
-  assert.equal(url.searchParams.get('overdue'), '1')
+  const task = state.exportCsv(); await state.exportCsv()
+  state.draftFilters.device_q = 'edited during download'
+  assert.deepEqual(calls, [{ endpoint: 'history_csv.php', query: {
+    device_q: 'Máy & 100%', borrower_q: 'Người + tên', overdue: '1',
+  } }])
+  assert.equal(state.appliedFilters.value.device_q, 'applied')
+  pending.resolve({ blob: 'fixture', filename: 'fixture.csv' }); await task
+  assert.equal(saved.length, 1); assert.equal(state.exporting.value, false)
 })
+
+for (const invalidation of ['dispose', 'identity', '403']) {
+  test(`No11 pending CSV is discarded after ${invalidation}`, async () => {
+    const pending = Promise.withResolvers(), saved = []; let allowed = true
+    const state = createHistoryState({ api: { get: () => Promise.reject(denied()), download: () => pending.promise },
+      canDownload: () => allowed, saveDownload: value => saved.push(value) })
+    const task = state.exportCsv()
+    if (invalidation === 'dispose') state.dispose()
+    else if (invalidation === 'identity') allowed = false
+    else await state.load()
+    pending.resolve({ blob: 'fixture' }); await task
+    assert.deepEqual(saved, []); assert.equal(state.exporting.value, false)
+  })
+}
+
+test('No11 CSV 403 clears protected rows, invalidates pending list and exposes session recovery', async () => {
+  const list = Promise.withResolvers(), deniedExport = Promise.withResolvers()
+  const state = createHistoryState({ api: { get: () => list.promise, download: () => deniedExport.promise } })
+  state.items.value = [{ id: 1 }]; state.pagination.total = 30
+  const task = state.exportCsv(), loading = state.load()
+  deniedExport.reject(denied()); await task
+  list.resolve(response([{ id: 2 }])); await loading
+  assert.equal(state.permissionDenied.value, true)
+  assert.deepEqual(state.items.value, []); assert.equal(state.pagination.total, 0)
+  assert.match(state.error.value, /kiểm tra lại phiên/)
+  await state.exportCsv(); assert.equal(state.exporting.value, false)
+})
+
+for (const error of [new ApiError('Invalid filter', { status: 422 }), new ApiError('Network', { kind: 'network' }), new Error('broken')]) {
+  test(`No11 CSV ${error.message} is visible, preserves rows and permits explicit retry only`, async () => {
+    let calls = 0
+    const state = createHistoryState({ api: { download: () => { calls++; throw error } } })
+    state.items.value = [{ id: 1 }]
+    await state.exportCsv()
+    assert.ok(state.exportError.value); assert.equal(state.items.value.length, 1)
+    assert.equal(state.permissionDenied.value, false); assert.equal(calls, 1)
+    await state.exportCsv(); assert.equal(calls, 2)
+  })
+}
 
 test('No11 403 clears data, blocks later requests and pending response after unmount', async () => {
   let calls = 0

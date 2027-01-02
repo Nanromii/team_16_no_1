@@ -84,16 +84,27 @@ class HistoryModel
     public function exportRows(string $deviceQ, string $borrowerQ, ?bool $overdue): iterable
     {
         [$where, $params] = $this->conditions($deviceQ, $borrowerQ, $overdue);
-        $statement = $this->db->prepare(self::SELECT . ' ' . self::BASE . $where
-            . ' ORDER BY t.id DESC');
-        foreach ($params as $key => $value) {
-            $statement->bindValue(':' . $key, $value, PDO::PARAM_STR);
+        // Execute eagerly so SQL errors remain JSON, before any CSV headers/body.
+        // An unbuffered cursor bounds PDO memory as well as PHP row processing.
+        $buffered = $this->db->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
+        $this->db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+        try {
+            $statement = $this->db->prepare(self::SELECT . ' ' . self::BASE . $where
+                . ' ORDER BY t.id DESC');
+            $statement->execute($params);
+        } catch (Throwable $error) {
+            $this->db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
+            throw $error;
         }
-        $statement->execute();
 
-        return (function () use ($statement): Generator {
-            while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
-                yield $this->normalize($row);
+        return (function () use ($statement, $buffered): Generator {
+            try {
+                while (($row = $statement->fetch(PDO::FETCH_ASSOC)) !== false) {
+                    yield $this->normalize($row);
+                }
+            } finally {
+                $statement->closeCursor();
+                $this->db->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
             }
         })();
     }

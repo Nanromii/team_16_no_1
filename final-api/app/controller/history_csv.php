@@ -13,6 +13,8 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     require_method(['GET']);
     $pdo = auth_prepare_db(db());
     require_admin($pdo);
+    // Long read-only exports must not block logout or other requests for this session.
+    session_write_close();
 
     $controller = new HistoryController(new HistoryModel($pdo));
     $controller->export($_GET);

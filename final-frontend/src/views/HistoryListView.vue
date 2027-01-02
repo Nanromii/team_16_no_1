@@ -1,23 +1,26 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import api, { ApiError } from '../services/api.js'
+import { computed, onMounted, onUnmounted } from 'vue'
+import api from '../services/api.js'
 import { createHistoryState } from '../composables/historyState.js'
+import { authSession } from '../services/authSession.js'
+import { saveDownload } from '../services/saveDownload.js'
 import AppPagination from '../components/AppPagination.vue'
 import DeviceImage from '../components/DeviceImage.vue'
 
 const props = defineProps({ storageKey: String, routeOverdue: { type: String, default: null } })
 const emit = defineEmits(['retry-session'])
+const sessionKey = () => JSON.stringify([authSession.role, authSession.account?.id, authSession.account?.logged_in_at])
+const owner = sessionKey()
 let storage
 try { storage = window.sessionStorage } catch { /* Optional preferences. */ }
 const {
   draftFilters: filters, items, loading, error, permissionDenied,
-  page, perPageDraft, pagination, paginationOffset, appliedFilters,
+  page, perPageDraft, pagination, paginationOffset, exporting, exportError, exportCsv,
   load, search, changePerPage, goToPage, dispose,
-} = createHistoryState({ api, storage, storageKey: props.storageKey, routeOverdue: props.routeOverdue })
+} = createHistoryState({ api, storage, storageKey: props.storageKey, routeOverdue: props.routeOverdue,
+  saveDownload, canDownload: () => authSession.authenticated && authSession.role === 'admin' && sessionKey() === owner,
+})
 const busy = computed(() => loading.value)
-const exportBusy = computed(() => exporting.value)
-const exporting = ref(false)
-const exportError = ref('')
 onMounted(() => load())
 onUnmounted(dispose)
 
@@ -39,28 +42,6 @@ function overdueClass(item) {
   return item.is_overdue ? 'overdue' : 'borrowed'
 }
 
-async function exportCsv() {
-  if (exporting.value || busy.value || permissionDenied.value) return
-  exporting.value = true
-  exportError.value = ''
-  try {
-    const download = await api.download('history_csv.php', appliedFilters.value)
-    const url = URL.createObjectURL(download.blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = download.filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-  } catch (requestError) {
-    exportError.value = requestError instanceof ApiError
-      ? requestError.message
-      : 'Không thể tải tệp CSV.'
-  } finally {
-    exporting.value = false
-  }
-}
 </script>
 
 <template>
@@ -91,7 +72,7 @@ async function exportCsv() {
       <div class="catalog-summary">
         <p role="status">{{ loading ? 'Đang tải...' : `Số lượt mượn tìm thấy: ${pagination.total}` }}</p>
         <div class="history-summary-actions">
-          <button type="button" class="ui-button" :disabled="busy || exportBusy || permissionDenied" @click="exportCsv">{{ exportBusy ? 'Đang xuất...' : 'Export CSV' }}</button>
+          <button type="button" class="ui-button" aria-describedby="history-export-rule" :aria-busy="exporting" :disabled="busy || exporting || permissionDenied" @click="exportCsv">{{ exporting ? 'Đang xuất...' : 'Export CSV' }}</button>
           <label for="per-page">Số dòng mỗi trang
             <select id="per-page" v-model.number="perPageDraft" :disabled="busy || permissionDenied" @change="changePerPage">
               <option :value="10">10</option><option :value="20">20</option>
@@ -99,6 +80,7 @@ async function exportCsv() {
           </label>
         </div>
       </div>
+      <p id="history-export-rule">CSV xuất toàn bộ kết quả theo bộ lọc đang nhập, không chỉ trang đang xem.</p>
       <div v-if="!permissionDenied" class="catalog-table-wrap">
         <table class="catalog-table history-table" aria-label="Danh sách lịch sử mượn">
           <thead><tr><th>STT</th><th>Thiết bị</th><th>Ảnh mượn</th><th>Ảnh trả</th><th>Người mượn</th><th>Phòng học</th><th>Thời gian dự kiến</th><th>Ngày trả</th><th>Tình trạng</th></tr></thead>
@@ -139,7 +121,7 @@ async function exportCsv() {
 .loan-badge.returned { background: #e6f6ef; color: #176746; }
 .catalog-filters .check { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; }
 .catalog-filters .check input { width: 18px; height: 18px; accent-color: #1a609f; }
-.history-summary-actions { display: flex; align-items: center; gap: 12px; }
+.history-summary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 @media(max-width: 760px) {
   .history-table, .history-table tbody, .history-table tr, .history-table td { display: block; width: 100%; }
   .history-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

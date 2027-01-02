@@ -85,6 +85,34 @@ test('download CSV dùng credentials, kiểm content-type/attachment và không 
   })
 })
 
+test('CSV rejects HTML/JSON successes, missing/unsafe attachment metadata and interrupted bodies', async () => {
+  for (const [contentType, disposition] of [
+    ['application/json', 'attachment; filename="borrow_history_20270102_120000.csv"'],
+    ['text/html', ''], ['text/csv', ''],
+    ['text/csv', 'inline; filename="borrow_history_20270102_120000.csv"'],
+    ['text/csv', 'attachment; filename="../secret.csv"'],
+  ]) {
+    const { client } = harness([new Response('body', { headers: {
+      'Content-Type': contentType, 'Content-Disposition': disposition,
+    } })])
+    await assert.rejects(client.download('history_csv.php'), e => checkError(e, 200, 'response'))
+  }
+  const { client } = harness([new TypeError('network'), new Response('<html>Error</html>', { status: 500 })])
+  await assert.rejects(client.download('history_csv.php'), e => checkError(e, 0, 'network'))
+  await assert.rejects(client.download('history_csv.php'), e => checkError(e, 500, 'response'))
+  const broken = new Response('csv', { headers: { 'Content-Type': 'text/csv',
+    'Content-Disposition': 'attachment; filename="borrow_history_20270102_120000.csv"' } })
+  broken.blob = async () => { throw new TypeError('interrupted') }
+  await assert.rejects(harness([broken]).client.download('history_csv.php'), e => checkError(e, 0, 'network'))
+})
+
+test('CSV validates endpoint/query before fetch and omits only empty filters', async () => {
+  const { client, calls } = harness([])
+  for (const endpoint of ['../secret.php', 'history_csv.php?page=1']) await assert.rejects(client.download(endpoint), TypeError)
+  for (const query of [null, [], { q: {} }, { overdue: true }, { q: Infinity }]) await assert.rejects(client.download('history_csv.php', query), TypeError)
+  assert.equal(calls.length, 0)
+})
+
 test('base URL môi trường và query UTF-8, số, flag 0/1, mảng PHP; không tự đổi snake_case', async () => {
   const { client, calls } = harness([jsonResponse(announcementPage)], 'http://127.0.0.1:9000/app/controller/')
   await client.get('devices.php', {

@@ -17,32 +17,7 @@ class HistoryController
     {
         $this->allowOnly($query, ['device_q', 'borrower_q', 'overdue', 'page', 'per_page']);
 
-        $deviceQ = $query['device_q'] ?? '';
-        if (!is_string($deviceQ) || !mb_check_encoding($deviceQ, 'UTF-8')) {
-            throw new ApiException(422, 'Mã/tên thiết bị không hợp lệ.', ['device_q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
-        }
-        $deviceQ = trim($deviceQ);
-        if (mb_strlen($deviceQ, 'UTF-8') > 100) {
-            throw new ApiException(422, 'Mã/tên thiết bị không hợp lệ.', ['device_q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
-        }
-
-        $borrowerQ = $query['borrower_q'] ?? '';
-        if (!is_string($borrowerQ) || !mb_check_encoding($borrowerQ, 'UTF-8')) {
-            throw new ApiException(422, 'Tên/email người mượn không hợp lệ.', ['borrower_q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
-        }
-        $borrowerQ = trim($borrowerQ);
-        if (mb_strlen($borrowerQ, 'UTF-8') > 100) {
-            throw new ApiException(422, 'Tên/email người mượn không hợp lệ.', ['borrower_q' => 'Hãy nhập tối đa 100 ký tự UTF-8.']);
-        }
-
-        $overdue = null;
-        if (array_key_exists('overdue', $query)) {
-            $value = $query['overdue'];
-            if (!is_string($value) || !in_array($value, ['', '0', '1'], true)) {
-                throw new ApiException(422, 'Bộ lọc quá hạn không hợp lệ.', ['overdue' => 'Chỉ nhận 0 hoặc 1.']);
-            }
-            $overdue = $value === '1' ? true : null;
-        }
+        [$deviceQ, $borrowerQ, $overdue] = $this->filters($query);
 
         $page = $this->queryInteger($query['page'] ?? '1', 'page');
         $perPage = $query['per_page'] ?? '10';
@@ -75,6 +50,8 @@ class HistoryController
         $timezone = new DateTimeZone('Asia/Ho_Chi_Minh');
         $filename = 'borrow_history_' . (new DateTimeImmutable('now', $timezone))->format('Ymd_His') . '.csv';
 
+        // Expose only this endpoint's download metadata; do not change starter CORS.
+        header('Access-Control-Expose-Headers: Content-Disposition');
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         header('Cache-Control: no-store');
@@ -89,7 +66,7 @@ class HistoryController
         $headers = [
             'STT', 'Mã thiết bị', 'Tên thiết bị', 'Email người mượn', 'Tên người mượn',
             'Phòng học', 'Bắt đầu dự kiến', 'Kết thúc dự kiến', 'Thời điểm trả',
-            'Ghi chú mượn', 'Ghi chú trả', 'Số ảnh mượn', 'Số ảnh trả',
+            'Ghi chú lúc mượn', 'Ghi chú lúc trả', 'Số ảnh lúc mượn', 'Số ảnh lúc trả',
         ];
         fputcsv($output, $headers, ',', '"', '');
 

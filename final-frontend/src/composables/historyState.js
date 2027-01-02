@@ -1,16 +1,8 @@
 import { computed, reactive, ref } from 'vue'
 import { ApiError } from '../services/api.js'
 
-export function buildHistoryCsvUrl(apiBaseUrl, filters) {
-  const url = new URL(`${String(apiBaseUrl).replace(/\/+$/, '')}/history_csv.php`)
-  for (const key of ['device_q', 'borrower_q', 'overdue']) {
-    const value = filters?.[key]
-    if (typeof value === 'string' && value !== '') url.searchParams.set(key, value)
-  }
-  return url.toString()
-}
-
-export function createHistoryState({ api, storage, storageKey = 'no11.search.v1', routeOverdue = null }) {
+export function createHistoryState({ api, storage, storageKey = 'no11.search.v1', routeOverdue = null,
+  saveDownload, canDownload = () => true }) {
   let saved
   try { saved = JSON.parse(storage?.getItem(storageKey) || 'null') } catch { /* Optional preferences. */ }
   const valid = saved && typeof saved.device_q === 'string' && saved.device_q.length <= 200
@@ -27,6 +19,8 @@ export function createHistoryState({ api, storage, storageKey = 'no11.search.v1'
   const items = ref([])
   const loading = ref(false)
   const error = ref('')
+  const exporting = ref(false)
+  const exportError = ref('')
   const permissionDenied = ref(false)
   const page = ref(1)
   const perPage = ref(valid && [10, 20].includes(saved.per_page) ? saved.per_page : 10)
@@ -119,6 +113,27 @@ export function createHistoryState({ api, storage, storageKey = 'no11.search.v1'
     if (!loading.value) return load(targetPage)
   }
 
+  async function exportCsv() {
+    if (!canLoad() || loading.value || exporting.value || !canDownload()) return
+    exporting.value = true
+    exportError.value = ''
+    // Spec No11 exports the currently entered filters, not the last successful search.
+    // Snapshot them so edits during the download cannot change this request.
+    const query = { device_q: draftFilters.device_q, borrower_q: draftFilters.borrower_q }
+    if (draftFilters.overdue === '1') query.overdue = '1'
+    try {
+      const download = await api.download('history_csv.php', query)
+      if (canLoad() && canDownload()) await saveDownload(download)
+    } catch (requestError) {
+      if (!active || !canDownload()) return
+      if (requestError instanceof ApiError && requestError.status === 403) applyError(requestError)
+      else exportError.value = requestError instanceof ApiError
+        ? requestError.message : 'Không thể tải tệp CSV.'
+    } finally {
+      exporting.value = false
+    }
+  }
+
   function dispose() {
     active = false
     ++requestRevision
@@ -141,6 +156,9 @@ export function createHistoryState({ api, storage, storageKey = 'no11.search.v1'
     changePerPage,
     goToPage,
     appliedFilters,
+    exporting,
+    exportError,
+    exportCsv,
     dispose,
   }
 }
